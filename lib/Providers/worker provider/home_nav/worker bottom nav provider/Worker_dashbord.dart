@@ -1,0 +1,133 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/model/Worker/onbording/Dashbord/worker%20chat%20model/worker_chat_list.dart';
+import 'package:sahulatgher/model/Worker/onbording/worker%20bottom%20modal/worker_Dashbord.dart';
+
+class WorkerDashboardNotifier extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void toggleOnline(bool value) {
+    state = value;
+  }
+}
+
+final workerOnlineProvider = NotifierProvider<WorkerDashboardNotifier, bool>(
+  WorkerDashboardNotifier.new,
+);
+
+final workerDashboardProvider = Provider<WorkerDashboardModel>((ref) {
+  return const WorkerDashboardModel(
+    greeting: 'Good morning,',
+    workerName: 'Muhammad Asif',
+    totalEarnings: 'Rs 4,500',
+    completedJobs: '3',
+    rating: '4.9',
+  );
+});
+
+final workerDashboardJobsProvider = Provider<List<WorkerDashboardJob>>((ref) {
+  return const [
+    WorkerDashboardJob(
+      id: '1',
+      title: 'Electrical Wiring Issue',
+      location: 'DHA Phase 5, Lahore (2.1 km)',
+      estimatedBudget: 'Rs 2.5k - 4k',
+      timeFrame: 'Same Day',
+      description:
+          'Smoke is coming from the main switchboard and lights in three rooms are not working. Urgent wiring inspection and repair required.',
+      postedTime: '2 hours ago',
+      isUrgent: true,
+    ),
+    WorkerDashboardJob(
+      id: '2',
+      title: 'UPS and Inverter Wiring Check',
+      location: 'Gulberg III, Lahore (3.5 km)',
+      estimatedBudget: 'Rs 1.5k - 2.5k',
+      timeFrame: 'Today Evening',
+      description:
+          'UPS battery backup is not working properly. Wiring and load connections need to be checked.',
+      postedTime: '2 hours ago',
+    ),
+  ];
+});
+
+// worker chat details provider
+
+class WorkerChatListNotifier extends Notifier<List<WorkerChatListModel>> {
+  @override
+  List<WorkerChatListModel> build() {
+    return const [
+      WorkerChatListModel(
+        id: '1',
+        name: 'Ahmed Khan',
+        time: '12:15 PM',
+        urduTime: '12:15 دوپہر',
+        message: 'Please check the wiring issue urgently.',
+        urduMessage: 'براہ کرم وائرنگ کا مسئلہ فوری چیک کریں۔',
+        unreadCount: 2,
+        role: 'Client (DHA Phase 5)',
+        urduRole: 'کلائنٹ (ڈی ایچ اے فیز 5)',
+      ),
+      WorkerChatListModel(
+        id: '2',
+        name: 'Sajid Khan',
+        time: '11:30 AM',
+        urduTime: '11:30 صبح',
+        message: 'How much will the AC gas refill cost?',
+        urduMessage: 'اے سی گیس ری فل کے کتنے پیسے ہوں گے؟',
+        unreadCount: 1,
+        role: 'Client (Gulberg)',
+        urduRole: 'کلائنٹ (گلبرگ)',
+      ),
+      WorkerChatListModel(
+        id: '3',
+        name: 'Kashif Butt',
+        time: 'Yesterday',
+        urduTime: 'کل',
+        message: 'You did an excellent wiring job. Thank you.',
+        urduMessage: 'آپ نے وائرنگ کا بہترین کام کیا۔ شکریہ۔',
+        unreadCount: 0,
+        role: 'Client (Model Town)',
+        urduRole: 'کلائنٹ (ماڈل ٹاؤن)',
+      ),
+      WorkerChatListModel(
+        id: '4',
+        name: 'Zainab Bibi',
+        time: '2 days ago',
+        urduTime: '2 دن پہلے',
+        message: 'Please come tomorrow at 10 AM to check the switchboard.',
+        urduMessage: 'براہ کرم کل صبح 10 بجے سوئچ بورڈ چیک کرنے آ جائیں۔',
+        unreadCount: 0,
+        role: 'Client (Johar Town)',
+        urduRole: 'کلائنٹ (جوہر ٹاؤن)',
+      ),
+    ];
+  }
+
+  void markAsRead(String id) {
+    state = [
+      for (final chat in state)
+        if (chat.id == id) chat.copyWith(unreadCount: 0) else chat,
+    ];
+  }
+}
+
+final workerChatListProvider =
+    NotifierProvider<WorkerChatListNotifier, List<WorkerChatListModel>>(
+  WorkerChatListNotifier.new,
+);
+
+final workerChatSearchProvider = StateProvider<String>((ref) => '');
+
+final filteredWorkerChatsProvider = Provider<List<WorkerChatListModel>>((ref) {
+  final chats = ref.watch(workerChatListProvider);
+  final search = ref.watch(workerChatSearchProvider).trim().toLowerCase();
+
+  if (search.isEmpty) return chats;
+
+  return chats.where((chat) {
+    return chat.name.toLowerCase().contains(search) ||
+        chat.message.toLowerCase().contains(search) ||
+        chat.role.toLowerCase().contains(search);
+  }).toList();
+});

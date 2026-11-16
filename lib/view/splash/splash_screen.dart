@@ -1,0 +1,150 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/svg.dart';
+import 'package:sahulatgher/Providers/Home_provider/provider.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/theme/app_color.dart';
+
+class SplashScreen extends ConsumerStatefulWidget {
+  const SplashScreen({super.key});
+
+  @override
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
+}
+
+class _SplashScreenState extends ConsumerState<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _progressController;
+  late final Animation<double> _progressAnimation;
+
+  @override
+  void initState() {
+    super.initState();
+    _progressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2700),
+    );
+    _progressAnimation = CurvedAnimation(
+      parent: _progressController,
+      curve: Curves.easeInOut,
+    );
+    _progressController.forward();
+  }
+
+  @override
+  void dispose() {
+    _progressController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
+
+    ref.listen(splashprovider, (previous, next) {
+      next.whenData((_) {
+        if (!context.mounted) return;
+
+        Navigator.pushReplacementNamed(context, AppRoutes.language);
+      });
+    });
+
+    final width = Responsive.width(context);
+
+    return Scaffold(
+      backgroundColor: AppColors.splashBackground,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: width * 0.08),
+            child: Column(
+              children: [
+                const Spacer(),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    SvgPicture.asset(
+                      'assets/images/auth_icons/Frame.svg',
+                      width: width * 0.13,
+                      height: width * 0.13,
+                    ),
+                    SizedBox(width: width * 0.025),
+                    Flexible(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            const TextSpan(
+                              text: 'Sahulat',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                            TextSpan(
+                              text: 'Ghar',
+                              style: TextStyle(color: AppColors.orange),
+                            ),
+                          ],
+                        ),
+                        style: TextStyle(
+                          fontSize: Responsive.fontSize(context, 32),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                SizedBox(height: Responsive.height(context) * 0.025),
+
+                Text(
+                  'Connecting Homes, Businesses &\nWorkers Across Pakistan',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: AppColors.tagline,
+                    fontSize: Responsive.fontSize(context, 15),
+                    height: 1.5,
+                  ),
+                ),
+
+                const Spacer(),
+
+                SizedBox(
+                  width: 140,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: AnimatedBuilder(
+                      animation: _progressAnimation,
+                      builder: (context, child) {
+                        return LinearProgressIndicator(
+                          value: _progressAnimation.value,
+                          minHeight: 4,
+                          backgroundColor: AppColors.splashTrack,
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            AppColors.orange,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+
+                SizedBox(height: Responsive.height(context) * 0.02),
+
+                Text(
+                  strings.loadingSahulat,
+                  style: TextStyle(
+                    color: AppColors.background,
+                    fontSize: Responsive.fontSize(context, 13),
+                  ),
+                ),
+
+                const Spacer(),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,630 @@
+import 'dart:math' as math;
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/model/business%20modal/dashbord.dart';
+import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/view/Business%20Screens/profile_managment/business_alert.dart';
+
+class BusinessDashboardHeader extends ConsumerWidget {
+  final String companyName;
+  final String businessName;
+  final int activeStaff;
+  final int openPosts;
+  final String monthlySpend;
+
+  const BusinessDashboardHeader({
+    super.key,
+    required this.companyName,
+    required this.businessName,
+    required this.activeStaff,
+    required this.openPosts,
+    required this.monthlySpend,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return Container(
+      width: double.infinity,
+      color: AppColors.splashBackground,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        companyName,
+                        style: const TextStyle(
+                          color: AppColors.orange,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              businessName,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(width: 5),
+                          const Icon(
+                            Icons.verified,
+                            color: AppColors.green,
+                            size: 15,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) {
+                            return BusinessAlertsScreen();
+                          },
+                        ),
+                      );
+                    },
+                    icon: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: Colors.white,
+                      size: 21,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                Expanded(
+                  child: _HeaderStatCard(
+                    title: strings.activeStaff,
+                    value: '$activeStaff',
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _HeaderStatCard(
+                    title: strings.openPosts,
+                    value: '$openPosts',
+                    valueColor: AppColors.orange,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _HeaderStatCard(
+                    title: strings.monthlySpend,
+                    value: monthlySpend,
+                    valueColor: AppColors.green,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeaderStatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final Color? valueColor;
+
+  const _HeaderStatCard({
+    required this.title,
+    required this.value,
+    this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF304D68),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              title,
+              maxLines: 1,
+              style: const TextStyle(color: Color(0xFFD1DCE6), fontSize: 11.5),
+            ),
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: TextStyle(
+                color: valueColor ?? Colors.white,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BusinessStaffChartCard extends ConsumerWidget {
+  final List<StaffChartItem> data;
+
+  const BusinessStaffChartCard({super.key, required this.data});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x10000000),
+            blurRadius: 5,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            strings.staffOverview,
+            style: const TextStyle(
+              color: AppColors.navy,
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 9),
+          Text(
+            strings.staffHeadcount,
+            style: const TextStyle(color: AppColors.navy, fontSize: 11.5),
+          ),
+          const SizedBox(height: 7),
+          SizedBox(
+            height: 132,
+            width: double.infinity,
+            child: CustomPaint(painter: StaffLineChartPainter(data)),
+          ),
+          const SizedBox(height: 7),
+          Text(
+            strings.attendanceThisMonth,
+            style: const TextStyle(color: AppColors.navy, fontSize: 11.5),
+          ),
+          const SizedBox(height: 10),
+          const BusinessAttendanceGauge(),
+          const SizedBox(height: 13),
+          Text(
+            strings.spendByCategory,
+            style: const TextStyle(color: AppColors.navy, fontSize: 11.5),
+          ),
+          const SizedBox(height: 8),
+          BusinessSpendingBars(),
+          const SizedBox(height: 16),
+          Text(
+            strings.totalSpend,
+            style: const TextStyle(
+              color: AppColors.green,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class StaffLineChartPainter extends CustomPainter {
+  final List<StaffChartItem> data;
+
+  StaffLineChartPainter(this.data);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (data.isEmpty) return;
+
+    const left = 24.0;
+    const right = 7.0;
+    const top = 8.0;
+    const bottom = 23.0;
+
+    final chartWidth = size.width - left - right;
+    final chartHeight = size.height - top - bottom;
+
+    final gridPaint = Paint()
+      ..color = const Color(0xFFE9EDF1)
+      ..strokeWidth = 0.8;
+
+    final textStyle = const TextStyle(color: Color(0xFF788494), fontSize: 8.5);
+
+    for (int i = 0; i <= 3; i++) {
+      final y = top + chartHeight * i / 3;
+
+      canvas.drawLine(
+        Offset(left, y),
+        Offset(size.width - right, y),
+        gridPaint,
+      );
+
+      final value = (15 - i * 5).toString();
+      _drawText(canvas, value, Offset(0, y - 5), textStyle);
+    }
+
+    final points = <Offset>[];
+
+    for (int i = 0; i < data.length; i++) {
+      final x = data.length == 1
+          ? left + chartWidth / 2
+          : left + chartWidth * i / (data.length - 1);
+
+      final y = top + chartHeight * (15 - data[i].value) / 15;
+
+      points.add(Offset(x, y));
+    }
+
+    final linePaint = Paint()
+      ..color = AppColors.green
+      ..strokeWidth = 2
+      ..style = PaintingStyle.stroke;
+
+    if (points.length > 1) {
+      final path = Path()..moveTo(points.first.dx, points.first.dy);
+
+      for (int i = 1; i < points.length; i++) {
+        path.lineTo(points[i].dx, points[i].dy);
+      }
+
+      canvas.drawPath(path, linePaint);
+    }
+
+    for (int i = 0; i < points.length; i++) {
+      canvas.drawCircle(points[i], 2.2, Paint()..color = AppColors.green);
+
+      _drawText(
+        canvas,
+        '${data[i].value}',
+        Offset(points[i].dx - 4, points[i].dy - 14),
+        const TextStyle(color: AppColors.green, fontSize: 8.5),
+      );
+
+      _drawText(
+        canvas,
+        data[i].month,
+        Offset(points[i].dx - 9, size.height - 15),
+        textStyle,
+      );
+    }
+  }
+
+  void _drawText(Canvas canvas, String text, Offset offset, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+    )..layout();
+
+    painter.paint(canvas, offset);
+  }
+
+  @override
+  bool shouldRepaint(covariant StaffLineChartPainter oldDelegate) {
+    return oldDelegate.data != data;
+  }
+}
+
+class BusinessAttendanceGauge extends ConsumerWidget {
+  const BusinessAttendanceGauge({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return Row(
+      children: [
+        SizedBox(
+          width: 112,
+          height: 62,
+          child: CustomPaint(
+            painter: AttendanceGaugePainter(),
+            child: const Center(
+              child: Padding(
+                padding: EdgeInsets.only(top: 17),
+                child: Text(
+                  '87%',
+                  style: TextStyle(
+                    color: AppColors.green,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                strings.attendance,
+                style: const TextStyle(color: Color(0xFF7B8794), fontSize: 10.5),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                strings.absentStat,
+                style: const TextStyle(color: Color(0xFF7B8794), fontSize: 10.5),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class AttendanceGaugePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 10.0;
+
+    final rect = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      (size.height * 2) - stroke,
+    );
+
+    final backgroundPaint = Paint()
+      ..color = const Color(0xFFE5E7EB)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+
+    final valuePaint = Paint()
+      ..color = AppColors.green
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+
+    canvas.drawArc(rect, math.pi, math.pi, false, backgroundPaint);
+
+    canvas.drawArc(rect, math.pi, math.pi * 0.87, false, valuePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant AttendanceGaugePainter oldDelegate) => false;
+}
+
+class BusinessSpendingBars extends ConsumerWidget {
+  const BusinessSpendingBars({super.key});
+
+  final List<Color> colors = const [
+    Color(0xFF16365C),
+    Color(0xFFE8803A),
+    Color(0xFF1E7A45),
+    Color(0xFF4386B9),
+    Color(0xFF9B68B5),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final items = [
+      BusinessSpendItem(
+        category: strings.isUrdu ? 'صفائی' : 'Cleaning',
+        amount: strings.isUrdu ? '18 ہزار' : '18k',
+        value: 18000,
+      ),
+      BusinessSpendItem(
+        category: strings.isUrdu ? 'نل والا' : 'Plumber',
+        amount: strings.isUrdu ? '12 ہزار' : '12k',
+        value: 12000,
+      ),
+      BusinessSpendItem(
+        category: strings.isUrdu ? 'ڈرائیور' : 'Driver',
+        amount: strings.isUrdu ? '8 ہزار' : '8k',
+        value: 8000,
+      ),
+      BusinessSpendItem(
+        category: strings.isUrdu ? 'باورچی' : 'Cook',
+        amount: strings.isUrdu ? '4.5 ہزار' : '4.5k',
+        value: 4500,
+      ),
+      BusinessSpendItem(
+        category: strings.isUrdu ? 'چوکیدار' : 'Guard',
+        amount: strings.isUrdu ? '2.5 ہزار' : '2.5k',
+        value: 2500,
+      ),
+    ];
+
+    return Column(
+      children: List.generate(items.length, (index) {
+        final item = items[index];
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 5),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 62,
+                child: Text(
+                  item.category,
+                  style: const TextStyle(
+                    color: Color(0xFF7B8794),
+                    fontSize: 9.5,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(2),
+                  child: LinearProgressIndicator(
+                    value: item.value / 18000,
+                    minHeight: 8,
+                    backgroundColor: const Color(0xFFF0F1F3),
+                    valueColor: AlwaysStoppedAnimation<Color>(colors[index]),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: 28,
+                child: Text(
+                  item.amount,
+                  style: const TextStyle(color: AppColors.navy, fontSize: 9.5),
+                ),
+              ),
+            ],
+          ),
+        );
+      }),
+    );
+  }
+}
+
+class BusinessQuickActions extends ConsumerWidget {
+  final VoidCallback onAddStaff;
+  final VoidCallback onCreatePost;
+
+  const BusinessQuickActions({
+    super.key,
+    required this.onAddStaff,
+    required this.onCreatePost,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          strings.quickActions,
+          style: const TextStyle(
+            color: AppColors.navy,
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: _QuickActionButton(
+                title: strings.addStaff,
+                icon: Icons.person_add_alt_1_rounded,
+                background: Colors.white,
+                foreground: AppColors.orange,
+                borderColor: AppColors.orange,
+                onTap: onAddStaff,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: _QuickActionButton(
+                title: strings.createPost,
+                icon: Icons.add_rounded,
+                background: AppColors.green,
+                foreground: Colors.white,
+                borderColor: AppColors.green,
+                onTap: onCreatePost,
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickActionButton extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final Color borderColor;
+  final VoidCallback onTap;
+
+  const _QuickActionButton({
+    required this.title,
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.borderColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 46,
+      child: OutlinedButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon, size: 17),
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            title,
+            maxLines: 1,
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+        ),
+        style: OutlinedButton.styleFrom(
+          backgroundColor: background,
+          foregroundColor: foreground,
+          side: BorderSide(color: borderColor),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+    );
+  }
+}
