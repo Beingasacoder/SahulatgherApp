@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sahulatgher/Providers/Home_provider/provider.dart';
-import 'package:sahulatgher/model/language.dart';
-export 'package:sahulatgher/Providers/Home_provider/provider.dart' show languageProvider;
-export 'package:sahulatgher/model/language.dart' show AppLanguage;
+import 'package:sahulatgher/viewmodels/home/provider.dart';
+import 'package:sahulatgher/models/language.dart';
+export 'package:sahulatgher/viewmodels/home/provider.dart' show languageProvider;
+export 'package:sahulatgher/models/language.dart' show AppLanguage;
 
 class AppStrings {
   final AppLanguage language;

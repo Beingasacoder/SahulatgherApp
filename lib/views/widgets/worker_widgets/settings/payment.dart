@@ -1,0 +1,488 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/models/worker/worker_profile/worker_payment.dart';
+import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/views/worker/dashbord/settings/payout.dart';
+import 'package:sahulatgher/views/worker/dashbord/settings/seeting.dart';
+
+class WorkerEarningsProfile extends StatelessWidget {
+  final String name;
+  final String profession;
+
+  const WorkerEarningsProfile({
+    super.key,
+    required this.name,
+    required this.profession,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        InkWell(
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const WorkerSettingsScreen(),
+              ),
+            );
+          },
+          child: Container(
+            width: 42,
+            height: 42,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.person_outline_rounded,
+              color: AppColors.navy,
+              size: 27,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Row(
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: const BoxDecoration(
+                      color: AppColors.green,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    profession,
+                    style: const TextStyle(
+                      color: AppColors.green,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class WorkerEarningSummaryCards extends ConsumerWidget {
+  final String monthlyEarning;
+  final String totalEarning;
+
+  const WorkerEarningSummaryCards({
+    super.key,
+    required this.monthlyEarning,
+    required this.totalEarning,
+  });
+
+  Widget _summaryCard(String title, String amount) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+        decoration: BoxDecoration(
+          color: const Color(0xFF245171),
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFFB5C9D8),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                amount,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return Row(
+      children: [
+        _summaryCard(strings.thisMonth, monthlyEarning),
+        const SizedBox(width: 14),
+        _summaryCard(strings.totalEarnings, totalEarning),
+      ],
+    );
+  }
+}
+
+class WorkerMonthlyEarningsChart extends ConsumerWidget {
+  final List<WorkerEarningMonth> data;
+  final String growth;
+
+  const WorkerMonthlyEarningsChart({
+    super.key,
+    required this.data,
+    required this.growth,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(15, 15, 15, 13),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            strings.monthlyEarnings,
+            style: const TextStyle(
+              color: AppColors.navy,
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 120,
+            width: double.infinity,
+            child: CustomPaint(painter: _EarningsChartPainter(data)),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            growth,
+            style: const TextStyle(
+              color: AppColors.green,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EarningsChartPainter extends CustomPainter {
+  final List<WorkerEarningMonth> data;
+
+  _EarningsChartPainter(this.data);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (data.isEmpty) return;
+
+    const leftSpace = 30.0;
+    const rightSpace = 2.0;
+    const topSpace = 15.0;
+    const bottomSpace = 22.0;
+
+    final chartWidth = size.width - leftSpace - rightSpace;
+    final chartHeight = size.height - topSpace - bottomSpace;
+
+    const maxValue = 50000.0;
+
+    final gridPaint = Paint()
+      ..color = const Color(0xFFE8EDF0)
+      ..strokeWidth = 0.8;
+
+    final barPaint = Paint()..color = const Color(0xFF9DBEAD);
+
+    final lastBarPaint = Paint()..color = const Color(0xFF218052);
+
+    const labelStyle = TextStyle(fontSize: 8, color: Color(0xFF87909B));
+
+    const valueStyle = TextStyle(fontSize: 8, color: Color(0xFF7D8993));
+
+    final levels = [0, 15000, 30000, 45000, 50000];
+
+    for (final level in levels) {
+      final y = topSpace + chartHeight - (level / maxValue) * chartHeight;
+
+      canvas.drawLine(
+        Offset(leftSpace, y),
+        Offset(size.width - rightSpace, y),
+        gridPaint,
+      );
+
+      final text = level == 0 ? '0' : '${level ~/ 1000}k';
+
+      final textPainter = TextPainter(
+        text: TextSpan(text: text, style: labelStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+      textPainter.paint(canvas, Offset(0, y - 5));
+    }
+
+    final slotWidth = chartWidth / data.length;
+    final barWidth = slotWidth * 0.56;
+
+    for (int i = 0; i < data.length; i++) {
+      final item = data[i];
+      final barHeight = (item.amount / maxValue) * chartHeight;
+
+      final x = leftSpace + (i * slotWidth) + (slotWidth - barWidth) / 2;
+
+      final y = topSpace + chartHeight - barHeight;
+
+      final rect = Rect.fromLTWH(x, y, barWidth, barHeight);
+
+      canvas.drawRect(rect, i == data.length - 1 ? lastBarPaint : barPaint);
+
+      final valuePainter = TextPainter(
+        text: TextSpan(
+          text: item.label,
+          style: i == data.length - 1
+              ? const TextStyle(
+                  fontSize: 8,
+                  color: AppColors.green,
+                  fontWeight: FontWeight.w700,
+                )
+              : valueStyle,
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+      valuePainter.paint(
+        canvas,
+        Offset(x + (barWidth - valuePainter.width) / 2, y - 11),
+      );
+
+      final monthPainter = TextPainter(
+        text: TextSpan(text: item.month, style: labelStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+
+      monthPainter.paint(
+        canvas,
+        Offset(
+          x + (barWidth - monthPainter.width) / 2,
+          topSpace + chartHeight + 5,
+        ),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _EarningsChartPainter oldDelegate) {
+    return oldDelegate.data != data;
+  }
+}
+
+class WorkerWithdrawButton extends ConsumerWidget {
+  final VoidCallback onPressed;
+
+  const WorkerWithdrawButton({super.key, required this.onPressed});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return SizedBox(
+      width: double.infinity,
+      height: 43,
+      child: ElevatedButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const WorkerPayoutSetupScreen(),
+            ),
+          );
+        },
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.green,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(11),
+          ),
+        ),
+        child: Text(
+          strings.withdrawEarnings,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
+
+class WorkerRecentPaymentsHeader extends ConsumerWidget {
+  final VoidCallback onSeeAll;
+
+  const WorkerRecentPaymentsHeader({super.key, required this.onSeeAll});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          strings.recentPayments,
+          style: const TextStyle(
+            color: Color(0xFF202124),
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        GestureDetector(
+          onTap: onSeeAll,
+          child: Text(
+            strings.seeAll,
+            style: const TextStyle(
+              color: AppColors.orange,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class WorkerPaymentCard extends ConsumerWidget {
+  final WorkerPaymentModel payment;
+
+  const WorkerPaymentCard({super.key, required this.payment});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+
+    final displayTitle = strings.isUrdu && payment.urduTitle != null
+        ? payment.urduTitle!
+        : payment.title;
+    final displayStatus = strings.isUrdu && payment.urduStatus != null
+        ? payment.urduStatus!
+        : payment.status;
+    final displayAmount = strings.isUrdu
+        ? '${payment.amount.replaceAll('Rs', '')} روپے'
+        : payment.amount;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5ED),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              color: AppColors.green,
+              size: 21,
+            ),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayTitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF202124),
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  payment.date,
+                  style: const TextStyle(
+                    color: Color(0xFF87909B),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 5),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                displayAmount,
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                displayStatus,
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

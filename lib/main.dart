@@ -2,10 +2,10 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sahulatgher/Providers/Home_provider/provider.dart';
+import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/core/routes/app_router.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
-import 'package:sahulatgher/model/language.dart';
+import 'package:sahulatgher/models/language.dart';
 import 'package:sahulatgher/theme/theme.dart';
 
 void main() {

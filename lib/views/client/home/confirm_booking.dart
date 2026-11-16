@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/models/confim_booking.dart';
+import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/views/widgets/confirm_booking_widget.dart';
+
+class ConfirmBookingScreen extends ConsumerWidget {
+  const ConfirmBookingScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final hPad = Responsive.horizontalPadding(context);
+    final strings = ref.watch(appStringsProvider);
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+
+      appBar: AppBar(
+        backgroundColor: AppColors.navy,
+        foregroundColor: Colors.white,
+        centerTitle: true,
+        elevation: 0,
+        title: Text(
+          strings.isUrdu ? 'بکنگ کی تصدیق' : 'Confirm Booking',
+          style: TextStyle(
+            fontSize: Responsive.fontSize(context, 18),
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        actions: [
+          IconButton(
+            onPressed: () {
+              Navigator.pop(context);
+            },
+            icon: const Icon(Icons.more_horiz),
+          ),
+        ],
+      ),
+
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Responsive.contentMaxWidth(context),
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(hPad, 16, hPad, 20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // Worker Profile
+                        const ConfirmWorkerCard(booking: confirmBookingData),
+
+                        const SizedBox(height: 16),
+
+                        // Booking Details
+                        const ConfirmBookingDetails(
+                          booking: confirmBookingData,
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // Payment Summary Heading
+                        Text(
+                          strings.isUrdu ? 'ادائیگی کی تفصیلات' : 'Payment Summary',
+                          style: TextStyle(
+                            color: AppColors.navy,
+                            fontSize: Responsive.fontSize(context, 16),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+
+                        const SizedBox(height: 10),
+
+                        // Payment Summary
+                        const ConfirmPaymentSummary(
+                          booking: confirmBookingData,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // Fixed Bottom Button
+                Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.fromLTRB(hPad, 10, hPad, 10),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    border: Border(top: BorderSide(color: AppColors.border)),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: SizedBox(
+                      height: Responsive.buttonHeight(context),
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context, rootNavigator: true).pushNamed(
+                            AppRoutes.clientBookingSuccess,
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.green,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          strings.isUrdu ? 'بکنگ کی تصدیق کریں' : 'Confirm Booking',
+                          style: TextStyle(
+                            fontSize: Responsive.fontSize(context, 15),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
