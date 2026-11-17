@@ -25,6 +25,7 @@ import 'package:sahulatgher/views/client/home/worker_screen.dart';
 import 'package:sahulatgher/views/client/booking/bid_secreen.dart';
 import 'package:sahulatgher/views/client/booking/booking_nav_secreen.dart';
 import 'package:sahulatgher/views/client/booking/my_booking.dart';
+import 'package:sahulatgher/views/client/booking/booking_change.dart';
 import 'package:sahulatgher/views/client/booking/book_tracking.dart';
 import 'package:sahulatgher/views/client/booking/job_detail_secreen.dart';
 import 'package:sahulatgher/views/client/chat_nav/chat_screen.dart' as client_chat;
@@ -145,6 +146,9 @@ class AppRouter {
 
       case AppRoutes.clientMyBookings:
         return _buildRoute(const MyBookingsScreen(), settings);
+
+      case AppRoutes.clientBookingChange:
+        return _buildRoute(const BookingChangeScreen(), settings);
 
       case AppRoutes.clientBusinessBookings:
         return _buildRoute(const BusinessBookingsScreen(), settings);

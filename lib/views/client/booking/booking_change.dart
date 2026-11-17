@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/booking/booking_change_provider.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/booking/booking_change_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -77,6 +78,7 @@ class BookingChangeScreen extends ConsumerWidget {
   void _submit(BuildContext context, BookingChangeState state) {
     if (state.cancelSelected) {
       _showMessage(context, 'Booking cancellation request submitted.');
+      Navigator.of(context).pushNamed(AppRoutes.clientJobDetail);
       return;
     }
 
@@ -86,6 +88,7 @@ class BookingChangeScreen extends ConsumerWidget {
     }
 
     _showMessage(context, 'Reschedule request submitted successfully.');
+    Navigator.of(context).pushNamed(AppRoutes.clientJobDetail);
   }
 
   @override
@@ -112,7 +115,7 @@ class BookingChangeScreen extends ConsumerWidget {
           onPressed: () => Navigator.maybePop(context),
         ),
         title: const Text(
-          'Manage Booking',
+          'Change Booking',
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,
@@ -141,7 +144,11 @@ class BookingChangeScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const BookingSummaryCard(),
+                  BookingSummaryCard(
+                    onTap: () {
+                      Navigator.of(context).pushNamed(AppRoutes.clientJobDetail);
+                    },
+                  ),
 
                   const SizedBox(height: 16),
 
@@ -154,7 +161,7 @@ class BookingChangeScreen extends ConsumerWidget {
 
                   if (state.cancelSelected) ...[
                     const Text(
-                      'Select Cancellation Reason',
+                      'Select Reason for Cancellation:',
                       style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,

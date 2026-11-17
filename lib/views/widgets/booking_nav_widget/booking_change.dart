@@ -3,111 +3,121 @@ import 'package:sahulatgher/models/booking/booking_change_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
 class BookingSummaryCard extends StatelessWidget {
-  const BookingSummaryCard({super.key});
+  final VoidCallback? onTap;
+
+  const BookingSummaryCard({super.key, this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final booking = bookingChangeData;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  booking.serviceName,
-                  style: const TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.navy,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.green,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  booking.status,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 19,
-                backgroundColor: AppColors.navy,
-                child: Text(
-                  booking.providerInitials,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      booking.providerName,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.navy,
-                      ),
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: _cardDecoration(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    booking.serviceName,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.navy,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '★ ${booking.providerRating} · ${booking.providerRole}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.textGrey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                size: 18,
-                color: AppColors.navy,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  booking.bookingDate,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    color: AppColors.textGrey,
                   ),
                 ),
-              ),
-            ],
-          ),
-        ],
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.green,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    booking.status,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppColors.navy,
+                  child: Text(
+                    booking.providerInitials,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        booking.providerName,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '★ ${booking.providerRating} · ${booking.providerRole}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.textGrey,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 10),
+              child: Divider(height: 1, color: Color(0xFFECEFF2)),
+            ),
+            Row(
+              children: [
+                const Icon(
+                  Icons.calendar_month_outlined,
+                  size: 16,
+                  color: AppColors.navy,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    booking.bookingDate,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppColors.textGrey,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -260,7 +270,7 @@ class RefundNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF8E6),
         borderRadius: BorderRadius.circular(10),
@@ -273,12 +283,12 @@ class RefundNotice extends StatelessWidget {
             children: [
               Icon(
                 Icons.warning_amber_rounded,
-                size: 17,
+                size: 16,
                 color: Color(0xFFB7791F),
               ),
               SizedBox(width: 6),
               Text(
-                'Refund Notice',
+                'Refund Notice:',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
@@ -287,7 +297,7 @@ class RefundNotice extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 6),
+          SizedBox(height: 5),
           Text(
             'Cancel at least 24 hours before the booking to receive a full refund.',
             style: TextStyle(

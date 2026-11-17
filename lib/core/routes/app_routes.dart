@@ -24,6 +24,7 @@ class AppRoutes {
   static const String clientJobDetail = '/client/job-detail';
   static const String clientAllBids = '/client/all-bids';
   static const String clientMyBookings = '/client/my-bookings';
+  static const String clientBookingChange = '/client/booking-change';
   static const String clientBusinessBookings = '/client/business-bookings';
   static const String clientMessages = '/client/messages';
   static const String clientChat = '/client/chat';

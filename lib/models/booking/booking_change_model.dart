@@ -20,7 +20,7 @@ class BookingChangeModel {
 
 const bookingChangeData = BookingChangeModel(
   serviceName: 'Electrician Service',
-  status: 'Confirmed',
+  status: 'Active',
   providerInitials: 'IS',
   providerName: 'Imran Sheikh',
   providerRating: '4.9',
