@@ -1,0 +1,154 @@
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/auth_service.dart';
+import 'package:sahulatgher/core/services/firestore_service.dart';
+
+// ---------------------------------------------------------------------------
+// Providers
+// ---------------------------------------------------------------------------
+
+final authServiceProvider = Provider<AuthService>((ref) => AuthService());
+
+final firestoreServiceProvider =
+    Provider<FirestoreService>((ref) => FirestoreService());
+
+final firebaseUserProvider = StreamProvider<User?>((ref) {
+  return ref.read(authServiceProvider).authStateChanges;
+});
+
+final authViewModelProvider =
+    NotifierProvider<AuthViewModel, AuthState>(AuthViewModel.new);
+
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+
+enum AuthStatus { idle, loading, codeSent, success, error }
+
+class AuthState {
+  const AuthState({
+    this.status = AuthStatus.idle,
+    this.verificationId,
+    this.errorMessage,
+    this.phoneNumber,
+  });
+
+  final AuthStatus status;
+  final String? verificationId;
+  final String? errorMessage;
+  final String? phoneNumber;
+
+  AuthState copyWith({
+    AuthStatus? status,
+    String? verificationId,
+    String? errorMessage,
+    String? phoneNumber,
+  }) {
+    return AuthState(
+      status: status ?? this.status,
+      verificationId: verificationId ?? this.verificationId,
+      errorMessage: errorMessage ?? this.errorMessage,
+      phoneNumber: phoneNumber ?? this.phoneNumber,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// ViewModel
+// ---------------------------------------------------------------------------
+
+class AuthViewModel extends Notifier<AuthState> {
+  @override
+  AuthState build() => const AuthState();
+
+  AuthService get _authService => ref.read(authServiceProvider);
+  FirestoreService get _firestoreService => ref.read(firestoreServiceProvider);
+
+  /// Send an OTP to [phoneNumber] (must include country code, e.g. '+923001234567').
+  Future<void> sendOtp(String phoneNumber) async {
+    state = state.copyWith(
+      status: AuthStatus.loading,
+      phoneNumber: phoneNumber,
+      errorMessage: null,
+    );
+
+    await _authService.verifyPhoneNumber(
+      phoneNumber: phoneNumber,
+      onCodeSent: (String verificationId, int? resendToken) {
+        state = state.copyWith(
+          status: AuthStatus.codeSent,
+          verificationId: verificationId,
+        );
+      },
+      onError: (String error) {
+        state = state.copyWith(
+          status: AuthStatus.error,
+          errorMessage: error,
+        );
+      },
+      onAutoVerified: (PhoneAuthCredential credential) async {
+        // Auto-retrieval (Android) — sign in immediately
+        try {
+          final result = await _authService.signInWithCredential(credential);
+          if (result != null) {
+            state = state.copyWith(status: AuthStatus.success);
+          }
+        } catch (e) {
+          state = state.copyWith(
+            status: AuthStatus.error,
+            errorMessage: e.toString(),
+          );
+        }
+      },
+    );
+  }
+
+  /// Verify the user-entered [smsCode] and sign in.
+  /// Returns [UserCredential] on success, null on failure.
+  Future<UserCredential?> verifyOtp(String smsCode) async {
+    final vId = state.verificationId;
+    if (vId == null || vId.isEmpty) {
+      state = state.copyWith(
+        status: AuthStatus.error,
+        errorMessage: 'Verification ID not found. Please request OTP again.',
+      );
+      return null;
+    }
+
+    state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
+
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: vId,
+        smsCode: smsCode,
+      );
+      final result = await _authService.signInWithCredential(credential);
+      state = state.copyWith(status: AuthStatus.success);
+      return result;
+    } on FirebaseAuthException catch (e) {
+      state = state.copyWith(
+        status: AuthStatus.error,
+        errorMessage: e.message ?? 'OTP verification failed',
+      );
+      return null;
+    } catch (e) {
+      state = state.copyWith(
+        status: AuthStatus.error,
+        errorMessage: e.toString(),
+      );
+      return null;
+    }
+  }
+
+  /// Save the selected [role] for [uid] / [phone] to Firestore.
+  Future<void> saveUserRole(String uid, String phone, String role) async {
+    try {
+      await _firestoreService.saveUser(uid: uid, phone: phone, role: role);
+    } catch (e) {
+      state = state.copyWith(
+        status: AuthStatus.error,
+        errorMessage: e.toString(),
+      );
+    }
+  }
+}

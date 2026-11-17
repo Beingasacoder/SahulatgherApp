@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -32,8 +33,22 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   Widget build(BuildContext context) {
     final otp = ref.watch(otpProvider);
     final strings = ref.watch(appStringsProvider);
+    final authState = ref.watch(authViewModelProvider);
+    final isLoading = authState.status == AuthStatus.loading;
 
     final boxSize = Responsive.wp(context, 16).clamp(52.0, 68.0).toDouble();
+
+    ref.listen(authViewModelProvider, (prev, next) {
+      if (next.status == AuthStatus.error && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.errorMessage ?? 'OTP verification failed'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -174,12 +189,23 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                                   ),
                                 ],
                               ),
-                              Text(
-                                'Send OTP',
-                                style: TextStyle(
-                                  fontSize: Responsive.fontSize(context, 14),
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.navy,
+                              GestureDetector(
+                                onTap: isLoading
+                                    ? null
+                                    : () {
+                                        ref
+                                            .read(authViewModelProvider.notifier)
+                                            .sendOtp(widget.phone);
+                                      },
+                                child: Text(
+                                  strings.isUrdu ? 'OTP دوبارہ بھیجیں' : 'Resend OTP',
+                                  style: TextStyle(
+                                    fontSize: Responsive.fontSize(context, 14),
+                                    fontWeight: FontWeight.w700,
+                                    color: isLoading
+                                        ? AppColors.textGrey
+                                        : AppColors.navy,
+                                  ),
                                 ),
                               ),
                             ],
@@ -194,29 +220,48 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                       width: double.infinity,
                       height: Responsive.buttonHeight(context),
                       child: ElevatedButton(
-                        onPressed: otp.every((digit) => digit.isNotEmpty)
-                            ? () {
-                                Navigator.pushReplacementNamed(
-                                  context,
-                                  AppRoutes.locationPermission,
-                                );
+                        onPressed: (otp.every((digit) => digit.isNotEmpty) &&
+                                !isLoading)
+                            ? () async {
+                                final smsCode = otp.join();
+                                final notifier =
+                                    ref.read(authViewModelProvider.notifier);
+                                final credential =
+                                    await notifier.verifyOtp(smsCode);
+                                if (credential != null && context.mounted) {
+                                  Navigator.pushReplacementNamed(
+                                    context,
+                                    AppRoutes.locationPermission,
+                                  );
+                                }
                               }
                             : null,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.green,
                           foregroundColor: Colors.white,
+                          disabledBackgroundColor:
+                              AppColors.green.withValues(alpha: 0.6),
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: Text(
-                          strings.verifyAndProceed,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                        child: isLoading
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                strings.verifyAndProceed,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
                       ),
                     ),
                   ),

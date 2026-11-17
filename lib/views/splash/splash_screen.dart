@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/firestore_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
@@ -44,10 +46,38 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final strings = ref.watch(appStringsProvider);
 
     ref.listen(splashprovider, (previous, next) {
-      next.whenData((_) {
+      next.whenData((_) async {
         if (!context.mounted) return;
 
-        Navigator.pushReplacementNamed(context, AppRoutes.language);
+        final firebaseUser = ref.read(firebaseUserProvider).value;
+        if (firebaseUser != null) {
+          // User is logged in — look up their role
+          final firestoreService = FirestoreService();
+          final role = await firestoreService.getUserRole(firebaseUser.uid);
+          if (!context.mounted) return;
+          if (role == 'client') {
+            Navigator.pushReplacementNamed(
+              context,
+              AppRoutes.clientMainShell,
+            );
+          } else if (role == 'worker') {
+            Navigator.pushReplacementNamed(
+              context,
+              AppRoutes.workerMainShell,
+            );
+          } else if (role == 'business') {
+            Navigator.pushReplacementNamed(
+              context,
+              AppRoutes.businessMainShell,
+            );
+          } else {
+            // Logged in but no role assigned yet
+            Navigator.pushReplacementNamed(context, AppRoutes.roleSelection);
+          }
+        } else {
+          // Not logged in — show language selection
+          Navigator.pushReplacementNamed(context, AppRoutes.language);
+        }
       });
     });
 

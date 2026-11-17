@@ -5,6 +5,7 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
 class PhoneLoginScreen extends ConsumerStatefulWidget {
   const PhoneLoginScreen({super.key});
@@ -57,43 +58,45 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
     return null;
   }
 
-  void _submitPhone() {
+  Future<void> _submitPhone() async {
     final strings = ref.read(appStringsProvider);
     final error = _validatePhone(_phoneController.text, strings);
-
     if (error != null) {
-      setState(() {
-        _errorMessage = error;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error),
-          backgroundColor: Colors.red.shade700,
-          duration: const Duration(seconds: 3),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+      setState(() => _errorMessage = error);
       return;
     }
-
-    setState(() {
-      _errorMessage = null;
-    });
+    setState(() => _errorMessage = null);
 
     final raw = _phoneController.text.trim();
     final normalized = raw.startsWith('0') ? raw.substring(1) : raw;
-    final formattedPhone = '+92 $normalized';
+    final formattedPhone = '+92$normalized';
 
-    Navigator.pushReplacementNamed(
-      context,
-      AppRoutes.otpVerification,
-      arguments: formattedPhone,
-    );
+    await ref.read(authViewModelProvider.notifier).sendOtp(formattedPhone);
   }
 
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
+    final authState = ref.watch(authViewModelProvider);
+    final isLoading = authState.status == AuthStatus.loading;
+
+    ref.listen(authViewModelProvider, (prev, next) {
+      if (next.status == AuthStatus.codeSent) {
+        Navigator.pushReplacementNamed(
+          context,
+          AppRoutes.otpVerification,
+          arguments: next.phoneNumber,
+        );
+      } else if (next.status == AuthStatus.error) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(next.errorMessage ?? 'Error'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    });
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -244,22 +247,33 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                     width: double.infinity,
                     height: Responsive.buttonHeight(context),
                     child: ElevatedButton(
-                      onPressed: _submitPhone,
+                      onPressed: isLoading ? null : _submitPhone,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.green,
                         foregroundColor: Colors.white,
+                        disabledBackgroundColor:
+                            AppColors.green.withValues(alpha: 0.6),
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: Text(
-                        strings.sendOtp,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              strings.sendOtp,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(height: 20),

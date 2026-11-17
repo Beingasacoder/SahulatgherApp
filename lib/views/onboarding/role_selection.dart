@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -165,7 +166,24 @@ class RoleSelectionScreen extends ConsumerWidget {
                         width: double.infinity,
                         height: Responsive.buttonHeight(context),
                         child: ElevatedButton(
-                          onPressed: () {
+                          onPressed: () async {
+                            final user =
+                                ref.read(authServiceProvider).currentUser;
+                            if (user != null) {
+                              final roleName = selectedRole == 0
+                                  ? 'client'
+                                  : selectedRole == 1
+                                      ? 'worker'
+                                      : 'business';
+                              await ref
+                                  .read(authViewModelProvider.notifier)
+                                  .saveUserRole(
+                                    user.uid,
+                                    user.phoneNumber ?? '',
+                                    roleName,
+                                  );
+                            }
+                            if (!context.mounted) return;
                             switch (selectedRole) {
                               case 0:
                                 Navigator.pushNamed(
@@ -173,14 +191,12 @@ class RoleSelectionScreen extends ConsumerWidget {
                                   AppRoutes.clientMainShell,
                                 );
                                 break;
-
                               case 1:
                                 Navigator.pushNamed(
                                   context,
                                   AppRoutes.workerCertificates,
                                 );
                                 break;
-
                               case 2:
                                 Navigator.pushNamed(
                                   context,
