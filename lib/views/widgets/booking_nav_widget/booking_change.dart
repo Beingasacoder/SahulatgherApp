@@ -1,15 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/models/booking/booking_change_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
-class BookingSummaryCard extends StatelessWidget {
+class BookingSummaryCard extends ConsumerWidget {
   final VoidCallback? onTap;
 
   const BookingSummaryCard({super.key, this.onTap});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
     final booking = bookingChangeData;
+
+    final serviceName = isUrdu ? booking.urduServiceName : booking.serviceName;
+    final statusText = isUrdu ? booking.urduStatus : booking.status;
+    final providerName = isUrdu ? booking.urduProviderName : booking.providerName;
+    final roleText = isUrdu ? booking.urduProviderRole : booking.providerRole;
+    final dateText = isUrdu ? booking.urduBookingDate : booking.bookingDate;
 
     return InkWell(
       onTap: onTap,
@@ -24,7 +34,7 @@ class BookingSummaryCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    booking.serviceName,
+                    serviceName,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -42,7 +52,7 @@ class BookingSummaryCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    booking.status,
+                    statusText,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11,
@@ -73,16 +83,16 @@ class BookingSummaryCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        booking.providerName,
+                        providerName,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
                           color: AppColors.navy,
                         ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 2),
                       Text(
-                        '★ ${booking.providerRating} · ${booking.providerRole}',
+                        '★ ${booking.providerRating} · $roleText',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textGrey,
@@ -107,7 +117,7 @@ class BookingSummaryCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    booking.bookingDate,
+                    dateText,
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textGrey,
@@ -123,7 +133,7 @@ class BookingSummaryCard extends StatelessWidget {
   }
 }
 
-class BookingModeToggle extends StatelessWidget {
+class BookingModeToggle extends ConsumerWidget {
   final bool cancelSelected;
   final ValueChanged<bool> onChanged;
 
@@ -134,7 +144,10 @@ class BookingModeToggle extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -145,14 +158,14 @@ class BookingModeToggle extends StatelessWidget {
         children: [
           Expanded(
             child: _ToggleItem(
-              label: 'Reschedule',
+              label: isUrdu ? 'وقت بدلیں' : 'Reschedule',
               selected: !cancelSelected,
               onTap: () => onChanged(false),
             ),
           ),
           Expanded(
             child: _ToggleItem(
-              label: 'Cancel Booking',
+              label: isUrdu ? 'کینسل کریں' : 'Cancel Booking',
               selected: cancelSelected,
               onTap: () => onChanged(true),
             ),
@@ -216,13 +229,13 @@ class CancellationReasonTile extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: selected ? AppColors.green : AppColors.border,
-            width: selected ? 1.5 : 1,
+            width: selected ? 1.6 : 1,
           ),
         ),
         child: Row(
@@ -253,7 +266,11 @@ class CancellationReasonTile extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(fontSize: 14, color: AppColors.navy),
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.navy,
+                ),
               ),
             ),
           ],
@@ -263,11 +280,14 @@ class CancellationReasonTile extends StatelessWidget {
   }
 }
 
-class RefundNotice extends StatelessWidget {
+class RefundNotice extends ConsumerWidget {
   const RefundNotice({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -276,20 +296,20 @@ class RefundNotice extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFF2D9A0)),
       ),
-      child: const Column(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(
+              const Icon(
                 Icons.warning_amber_rounded,
                 size: 16,
                 color: Color(0xFFB7791F),
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(
-                'Refund Notice:',
-                style: TextStyle(
+                isUrdu ? 'رقم واپسی کا نوٹس:' : 'Refund Notice:',
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.bold,
                   color: Color(0xFFB7791F),
@@ -297,10 +317,12 @@ class RefundNotice extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: 5),
+          const SizedBox(height: 5),
           Text(
-            'Cancel at least 24 hours before the booking to receive a full refund.',
-            style: TextStyle(
+            isUrdu
+                ? 'مکمل رقم واپسی حاصل کرنے کے لیے بکنگ سے کم از کم 24 گھنٹے پہلے منسوخ کریں۔'
+                : 'Cancel at least 24 hours before the booking to receive a full refund.',
+            style: const TextStyle(
               fontSize: 12,
               height: 1.4,
               color: Color(0xFF7A5A1E),
