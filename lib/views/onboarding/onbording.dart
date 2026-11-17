@@ -123,51 +123,66 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     itemBuilder: (context, index) {
                       final item = onboardingItems[index];
 
-                      return SingleChildScrollView(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: Responsive.horizontalPadding(context),
-                        ),
-                        child: Column(
-                          children: [
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              height: 260,
-                              width: double.infinity,
-                              child: item.image.endsWith('.svg')
-                                  ? SvgPicture.asset(
-                                      item.image,
-                                      fit: BoxFit.contain,
-                                    )
-                                  : ClipRRect(
-                                      borderRadius: BorderRadius.circular(22),
-                                      child: Image.asset(
-                                        item.image,
-                                        fit: BoxFit.cover,
+                      return LayoutBuilder(
+                        builder: (context, constraints) {
+                          return SingleChildScrollView(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: Responsive.horizontalPadding(context),
+                            ),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: constraints.maxHeight,
+                              ),
+                              child: IntrinsicHeight(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const SizedBox(height: 16),
+                                    SizedBox(
+                                      height: 270,
+                                      width: double.infinity,
+                                      child: item.image.endsWith('.svg')
+                                          ? SvgPicture.asset(
+                                              item.image,
+                                              fit: BoxFit.contain,
+                                            )
+                                          : ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(22),
+                                              child: Image.asset(
+                                                item.image,
+                                                fit: BoxFit.cover,
+                                              ),
+                                            ),
+                                    ),
+                                    const SizedBox(height: 32),
+                                    Text(
+                                      getTitle(index),
+                                      textAlign: TextAlign.center,
+                                      style: TextStyle(
+                                        fontSize:
+                                            Responsive.fontSize(context, 22),
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.navy,
                                       ),
                                     ),
-                            ),
-                            const SizedBox(height: 32),
-                            Text(
-                              getTitle(index),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: Responsive.fontSize(context, 22),
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.navy,
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      getDesc(index),
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        height: 1.5,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 24),
+                                  ],
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              getDesc(index),
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                height: 1.5,
-                                color: Color(0xFF64748B),
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       );
                     },
                   ),
