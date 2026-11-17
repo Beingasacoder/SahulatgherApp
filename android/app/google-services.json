@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "143860479261",
+    "project_id": "sahulatgher",
+    "storage_bucket": "sahulatgher.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:143860479261:android:0574c97f2e2adf9d085df4",
+        "android_client_info": {
+          "package_name": "com.example.sahulatgher"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBNpYsJJF3kGHA6PXeVjc14nxIDeKek03Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

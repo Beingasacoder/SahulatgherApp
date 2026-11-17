@@ -17,7 +17,8 @@ class BookingSummaryCard extends ConsumerWidget {
 
     final serviceName = isUrdu ? booking.urduServiceName : booking.serviceName;
     final statusText = isUrdu ? booking.urduStatus : booking.status;
-    final providerName = isUrdu ? booking.urduProviderName : booking.providerName;
+    final providerName =
+        isUrdu ? booking.urduProviderName : booking.providerName;
     final roleText = isUrdu ? booking.urduProviderRole : booking.providerRole;
     final dateText = isUrdu ? booking.urduBookingDate : booking.bookingDate;
 
