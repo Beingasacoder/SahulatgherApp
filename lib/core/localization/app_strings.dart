@@ -401,7 +401,7 @@ class AppStrings {
   String get monthlyBudgetHint => isUrdu ? 'مثلاً 15,000 - 18,000' : 'e.g. 15,000 - 18,000';
   String get householdGuaranteeNotice => isUrdu ? 'ہماری ٹیم آپ کی ضروریات کے مطابق تصدیق شدہ کارکن فراہم کرے گی۔ آپ کو براہ راست کارکنوں سے نمٹنے کی ضرورت نہیں ہے۔' : 'Our team will assign a verified worker according to your requirements. You do not need to deal with workers directly.';
   String get submitRequest => isUrdu ? 'درخواست جمع کروائیں' : 'Submit Request';
-  String get loadingSahulat => isUrdu ? 'سہولت گھر لوڈ ہو رہا ہے...' : 'Loading Sahulat...';
+  String get loadingSahulat => 'Loading Sahulat...';
 }
 
 final appStringsProvider = Provider<AppStrings>((ref) {
