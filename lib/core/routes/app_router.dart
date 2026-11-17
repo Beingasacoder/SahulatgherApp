@@ -37,6 +37,7 @@ import 'package:sahulatgher/views/client/profile/home_profile_secreen.dart';
 import 'package:sahulatgher/views/client/profile/notifecation_secreen.dart';
 import 'package:sahulatgher/views/client/profile/profile_edit.dart';
 import 'package:sahulatgher/views/client/profile/payment/payment.dart';
+import 'package:sahulatgher/views/client/profile/payment/payment_history.dart';
 import 'package:sahulatgher/views/client/profile/payment/recipet.dart';
 import 'package:sahulatgher/views/client/profile/payment/status_payment.dart';
 
@@ -176,6 +177,9 @@ class AppRouter {
 
       case AppRoutes.clientPayment:
         return _buildRoute(const PaymentScreen(), settings);
+
+      case AppRoutes.clientPaymentHistory:
+        return _buildRoute(const PaymentHistoryScreen(), settings);
 
       case AppRoutes.clientReceipt:
         return _buildRoute(const ReceiptScreen(), settings);

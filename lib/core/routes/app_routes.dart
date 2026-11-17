@@ -33,6 +33,7 @@ class AppRoutes {
   static const String clientSavedAddresses = '/client/saved-addresses';
   static const String clientNotifications = '/client/notifications';
   static const String clientPayment = '/client/payment';
+  static const String clientPaymentHistory = '/client/payment-history';
   static const String clientReceipt = '/client/receipt';
   static const String clientPaymentStatus = '/client/payment-status';
   static const String clientHelp = '/client/help';

@@ -34,6 +34,13 @@ class PaymentScreen extends ConsumerWidget {
         ),
         title: Text(strings.paymentMethods),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Payment History',
+            onPressed: () {
+              Navigator.pushNamed(context, AppRoutes.clientPaymentHistory);
+            },
+          ),
           IconButton(icon: const Icon(Icons.more_horiz), onPressed: () {}),
         ],
       ),
@@ -142,7 +149,7 @@ class PaymentScreen extends ConsumerWidget {
                       onPressed: () {
                         Navigator.pushNamed(
                           context,
-                          AppRoutes.clientPaymentStatus,
+                          AppRoutes.clientPaymentHistory,
                         );
                       },
                       child: Text('Pay Rs ${formatAmount(total)}'),
