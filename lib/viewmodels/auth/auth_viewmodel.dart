@@ -158,4 +158,15 @@ class AuthViewModel extends Notifier<AuthState> {
       );
     }
   }
+
+  /// Reset auth state back to idle
+  void reset() {
+    state = const AuthState();
+  }
+
+  /// Sign out the current user and reset state to idle
+  Future<void> signOut() async {
+    await _authService.signOut();
+    state = const AuthState();
+  }
 }

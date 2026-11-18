@@ -135,11 +135,11 @@ class ProfileTabScreen extends ConsumerWidget {
               ProfileLogoutButton(
                 label: strings.logout,
                 onPressed: () async {
-                  await ref.read(authServiceProvider).signOut();
+                  await ref.read(authViewModelProvider.notifier).signOut();
                   if (!context.mounted) return;
                   Navigator.of(context, rootNavigator: true)
                       .pushNamedAndRemoveUntil(
-                    AppRoutes.language,
+                    AppRoutes.phoneLogin,
                     (route) => false,
                   );
                 },

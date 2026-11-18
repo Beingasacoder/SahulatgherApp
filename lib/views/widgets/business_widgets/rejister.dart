@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/views/business/bussiness_routing.dart';
 
 class BusinessRegistrationHeader extends ConsumerWidget {
   final VoidCallback onBack;
@@ -276,13 +275,15 @@ class BusinessVerificationNotice extends ConsumerWidget {
 }
 
 class BusinessRegisterButton extends ConsumerWidget {
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final double height;
+  final bool isLoading;
 
   const BusinessRegisterButton({
     super.key,
     required this.onPressed,
     required this.height,
+    this.isLoading = false,
   });
 
   @override
@@ -293,24 +294,26 @@ class BusinessRegisterButton extends ConsumerWidget {
       width: double.infinity,
       height: height,
       child: ElevatedButton(
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) {
-              return WorkerMainShell();
-            },
-          ),
-        ),
+        onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.green,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
         ),
-        child: Text(
-          strings.registerBusiness,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-        ),
+        child: isLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : Text(
+                strings.registerBusiness,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
       ),
     );
   }

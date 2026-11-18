@@ -194,12 +194,12 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                                 onPressed: () async {
                                   Navigator.pop(context);
                                   await ref
-                                      .read(authServiceProvider)
+                                      .read(authViewModelProvider.notifier)
                                       .signOut();
                                   if (!context.mounted) return;
                                   Navigator.pushNamedAndRemoveUntil(
                                     context,
-                                    AppRoutes.language,
+                                    AppRoutes.phoneLogin,
                                     (route) => false,
                                   );
                                 },

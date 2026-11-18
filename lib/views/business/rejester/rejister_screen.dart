@@ -11,20 +11,70 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/business_widgets/rejister.dart';
 
-class BusinessRegistrationScreen extends ConsumerWidget {
+class BusinessRegistrationScreen extends ConsumerStatefulWidget {
   const BusinessRegistrationScreen({super.key});
 
-  Future<void> _registerBusiness(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<BusinessRegistrationScreen> createState() =>
+      _BusinessRegistrationScreenState();
+}
+
+class _BusinessRegistrationScreenState
+    extends ConsumerState<BusinessRegistrationScreen> {
+  bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final notifier = ref.read(businessRegistrationProvider.notifier);
+        // Pre-fill phone if available from auth
+        if (user.phoneNumber != null && user.phoneNumber!.isNotEmpty) {
+          final digits =
+              user.phoneNumber!.replaceAll(RegExp(r'\D'), '');
+          final local = digits.startsWith('92') ? digits.substring(2) : digits;
+          notifier.updatePhoneNumber(local);
+        }
+
+        // Check if existing business data exists in Firestore
+        try {
+          final existing =
+              await ref.read(businessServiceProvider).getBusiness(user.uid);
+          if (existing != null && mounted) {
+            if ((existing['companyName'] as String?)?.isNotEmpty == true) {
+              notifier.updateCompanyName(existing['companyName']);
+            }
+            if ((existing['contactPerson'] as String?)?.isNotEmpty == true) {
+              notifier.updateContactPerson(existing['contactPerson']);
+            }
+            if ((existing['businessType'] as String?)?.isNotEmpty == true) {
+              notifier.updateBusinessType(existing['businessType']);
+            }
+            if ((existing['city'] as String?)?.isNotEmpty == true) {
+              notifier.updateCity(existing['city']);
+            }
+            if ((existing['ntnNumber'] as String?)?.isNotEmpty == true) {
+              notifier.updateNtnNumber(existing['ntnNumber']);
+            }
+          }
+        } catch (_) {}
+      }
+    });
+  }
+
+  Future<void> _registerBusiness() async {
     final business = ref.read(businessRegistrationProvider);
     final strings = ref.read(appStringsProvider);
 
     if (business.companyName.trim().isEmpty ||
-        business.contactPerson.trim().isEmpty ||
-        business.phoneNumber.trim().isEmpty ||
-        business.businessType.trim().isEmpty ||
-        business.city.trim().isEmpty) {
+        business.contactPerson.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.pleaseCompleteRequiredFields)),
+        SnackBar(
+          content: Text(strings.pleaseCompleteRequiredFields),
+          backgroundColor: Colors.red.shade700,
+        ),
       );
       return;
     }
@@ -43,32 +93,44 @@ class BusinessRegistrationScreen extends ConsumerWidget {
       return;
     }
 
+    setState(() => _isLoading = true);
+
     try {
-      // 1. Save to businesses/{uid}
+      final phone = business.phoneNumber.trim().isNotEmpty
+          ? business.phoneNumber.trim()
+          : (user.phoneNumber ?? '');
+
+      // 1. Save to businesses/{uid} in Firestore
       await ref.read(businessServiceProvider).saveBusinessProfile(
             uid: user.uid,
             companyName: business.companyName.trim(),
             contactPerson: business.contactPerson.trim(),
-            phone: business.phoneNumber.trim(),
-            businessType: business.businessType.trim(),
+            phone: phone,
+            businessType: business.businessType.trim().isNotEmpty
+                ? business.businessType.trim()
+                : 'Construction & Real Estate',
             ntnNumber: business.ntnNumber.trim(),
-            city: business.city.trim(),
+            city: business.city.trim().isNotEmpty
+                ? business.city.trim()
+                : 'Lahore',
           );
 
       // 2. Save user role to users/{uid}
       await ref.read(firestoreServiceProvider).saveUser(
             uid: user.uid,
-            phone: user.phoneNumber ?? business.phoneNumber.trim(),
+            phone: phone,
             role: 'business',
           );
       await ref.read(firestoreServiceProvider).updateUserProfile(
             uid: user.uid,
             name: business.companyName.trim(),
-            phone: user.phoneNumber ?? business.phoneNumber.trim(),
-            city: business.city.trim(),
+            phone: phone,
+            city: business.city.trim().isNotEmpty
+                ? business.city.trim()
+                : 'Lahore',
           );
 
-      if (!context.mounted) return;
+      if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -83,18 +145,24 @@ class BusinessRegistrationScreen extends ConsumerWidget {
         (route) => false,
       );
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error registering business: $e'),
+          content: Text(strings.isUrdu
+              ? 'خرابی پیش آئی: $e'
+              : 'Error registering business: $e'),
           backgroundColor: Colors.red.shade700,
         ),
       );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
     final buttonHeight = Responsive.buttonHeight(context);
@@ -193,7 +261,8 @@ class BusinessRegistrationScreen extends ConsumerWidget {
                   constraints: BoxConstraints(maxWidth: maxWidth),
                   child: BusinessRegisterButton(
                     height: buttonHeight,
-                    onPressed: () => _registerBusiness(context, ref),
+                    isLoading: _isLoading,
+                    onPressed: _registerBusiness,
                   ),
                 ),
               ),

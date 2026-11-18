@@ -155,11 +155,11 @@ class WorkerSettingsScreen extends ConsumerWidget {
 
                       WorkerLogoutButton(
                         onPressed: () async {
-                          await ref.read(authServiceProvider).signOut();
+                          await ref.read(authViewModelProvider.notifier).signOut();
                           if (!context.mounted) return;
                           Navigator.pushNamedAndRemoveUntil(
                             context,
-                            AppRoutes.language,
+                            AppRoutes.phoneLogin,
                             (route) => false,
                           );
                         },

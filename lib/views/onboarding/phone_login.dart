@@ -19,6 +19,17 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
   String? _errorMessage;
 
   @override
+  void initState() {
+    super.initState();
+    // Ensure previous auth state is reset so user is never auto-redirected to OTP on logout
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(authViewModelProvider.notifier).reset();
+      }
+    });
+  }
+
+  @override
   void dispose() {
     _phoneController.dispose();
     super.dispose();
@@ -86,8 +97,10 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
     final authState = ref.watch(authViewModelProvider);
     final isLoading = authState.status == AuthStatus.loading;
 
-    ref.listen(authViewModelProvider, (prev, next) {
-      if (next.status == AuthStatus.codeSent) {
+    ref.listen<AuthState>(authViewModelProvider, (prev, next) {
+      if (prev?.status != AuthStatus.codeSent &&
+          next.status == AuthStatus.codeSent &&
+          next.phoneNumber != null) {
         Navigator.pushReplacementNamed(
           context,
           AppRoutes.otpVerification,
