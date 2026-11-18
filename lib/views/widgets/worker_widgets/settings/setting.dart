@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
 class WorkerSettingsHeader extends ConsumerWidget {
   final VoidCallback onBack;
@@ -63,26 +65,57 @@ class WorkerSettingsProfile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    final userProfile = ref.watch(currentUserProfileProvider).value;
+
+    final name = (worker?.name != null && worker!.name.trim().isNotEmpty)
+        ? worker.name.trim()
+        : ((userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+            ? userProfile.name!.trim()
+            : (strings.isUrdu ? 'کاریگر' : 'Worker'));
+
+    final profession = (worker?.profession != null &&
+            worker!.profession.trim().isNotEmpty)
+        ? worker.profession.trim()
+        : (strings.isUrdu ? 'ماہر کاریگر' : 'Skilled Worker');
+
+    final city = (worker?.city != null && worker!.city.trim().isNotEmpty)
+        ? worker.city.trim()
+        : ((userProfile?.city != null && userProfile!.city!.trim().isNotEmpty)
+            ? userProfile.city!.trim()
+            : '');
+
+    final initial = name.isNotEmpty ? name[0].toUpperCase() : 'W';
+    final hasPhoto = worker?.profilePicUrl != null &&
+        worker!.profilePicUrl!.trim().isNotEmpty;
 
     return Row(
       children: [
         Container(
           width: 50,
           height: 50,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.splashBackground,
+            image: hasPhoto
+                ? DecorationImage(
+                    image: NetworkImage(worker.profilePicUrl!),
+                    fit: BoxFit.cover,
+                  )
+                : null,
           ),
-          child: Center(
-            child: Text(
-              strings.isUrdu ? 'آ' : 'AA',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          child: !hasPhoto
+              ? Center(
+                  child: Text(
+                    initial,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                )
+              : null,
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -90,7 +123,7 @@ class WorkerSettingsProfile extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                strings.isUrdu ? 'آصف علی' : 'Asif Ali',
+                name,
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -99,9 +132,7 @@ class WorkerSettingsProfile extends ConsumerWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                strings.isUrdu
-                    ? 'ماہر پلمبر • لاہور'
-                    : 'Plumbing Specialist • Lahore',
+                city.isNotEmpty ? '$profession • $city' : profession,
                 style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
               ),
             ],

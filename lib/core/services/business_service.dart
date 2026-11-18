@@ -7,7 +7,8 @@ final businessServiceProvider =
 
 final currentBusinessProfileProvider =
     StreamProvider<Map<String, dynamic>?>((ref) {
-  final user = ref.watch(authServiceProvider).currentUser;
+  final user = ref.watch(firebaseUserProvider).value ??
+      ref.watch(authServiceProvider).currentUser;
   if (user == null) return Stream.value(null);
   return FirebaseFirestore.instance
       .collection('businesses')

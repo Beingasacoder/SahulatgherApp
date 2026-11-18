@@ -112,7 +112,6 @@ class BusinessRegistrationScreen extends ConsumerWidget {
             BusinessRegistrationHeader(
               onBack: () => Navigator.maybePop(context),
             ),
-
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -131,34 +130,26 @@ class BusinessRegistrationScreen extends ConsumerWidget {
                         initialValue: business.companyName,
                         onChanged: notifier.updateCompanyName,
                       ),
-
                       const SizedBox(height: 16),
-
                       BusinessFormField(
                         label: strings.contactPerson,
                         hint: strings.contactPersonHint,
                         initialValue: business.contactPerson,
                         onChanged: notifier.updateContactPerson,
                       ),
-
                       const SizedBox(height: 16),
-
                       BusinessPhoneField(
                         initialValue: business.phoneNumber,
                         onChanged: notifier.updatePhoneNumber,
                       ),
-
                       const SizedBox(height: 18),
-
                       BusinessFormField(
                         label: strings.businessType,
                         hint: strings.businessTypeHint,
                         initialValue: business.businessType,
                         onChanged: notifier.updateBusinessType,
                       ),
-
                       const SizedBox(height: 16),
-
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -183,16 +174,13 @@ class BusinessRegistrationScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-
                       const SizedBox(height: 12),
-
                       const BusinessVerificationNotice(),
                     ],
                   ),
                 ),
               ),
             ),
-
             Padding(
               padding: EdgeInsets.fromLTRB(
                 horizontalPadding,

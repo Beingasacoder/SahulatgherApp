@@ -7,6 +7,7 @@ import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashbord.dart';
 
 class WorkerDashboardScreen extends ConsumerWidget {
@@ -37,10 +38,13 @@ class WorkerDashboardScreen extends ConsumerWidget {
     final isOnline = ref.watch(workerOnlineProvider);
     final strings = ref.watch(appStringsProvider);
     final worker = ref.watch(currentWorkerProfileProvider).value;
+    final userProfile = ref.watch(currentUserProfileProvider).value;
 
     final workerName = (worker?.name != null && worker!.name.trim().isNotEmpty)
         ? worker.name.trim()
-        : dashboard.workerName;
+        : ((userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+            ? userProfile.name!.trim()
+            : (strings.isUrdu ? 'کاریگر' : 'Worker'));
 
     final content = Container(
       width: double.infinity,

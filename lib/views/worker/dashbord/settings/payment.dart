@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker_profile/setting_provide.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -22,16 +24,27 @@ class WorkerEarningsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final earnings = ref.watch(workerEarningsProvider);
     final strings = ref.watch(appStringsProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    final userProfile = ref.watch(currentUserProfileProvider).value;
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
 
-    final displayName = strings.isUrdu && earnings.urduWorkerName != null
-        ? earnings.urduWorkerName!
-        : earnings.workerName;
-    final displayProfession = strings.isUrdu && earnings.urduProfession != null
-        ? earnings.urduProfession!
-        : earnings.profession;
+    final displayName = (worker?.name != null && worker!.name.trim().isNotEmpty)
+        ? worker.name.trim()
+        : ((userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+            ? userProfile.name!.trim()
+            : (strings.isUrdu && earnings.urduWorkerName != null
+                ? earnings.urduWorkerName!
+                : earnings.workerName));
+
+    final displayProfession = (worker?.profession != null &&
+            worker!.profession.trim().isNotEmpty)
+        ? worker.profession.trim()
+        : (strings.isUrdu && earnings.urduProfession != null
+            ? earnings.urduProfession!
+            : earnings.profession);
+
     final displayGrowth = strings.isUrdu && earnings.urduMonthlyGrowth != null
         ? earnings.urduMonthlyGrowth!
         : earnings.monthlyGrowth;

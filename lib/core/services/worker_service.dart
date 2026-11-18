@@ -6,7 +6,8 @@ import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 final workerServiceProvider = Provider<WorkerService>((ref) => WorkerService());
 
 final currentWorkerProfileProvider = StreamProvider<WorkerModel?>((ref) {
-  final user = ref.watch(authServiceProvider).currentUser;
+  final user = ref.watch(firebaseUserProvider).value ??
+      ref.watch(authServiceProvider).currentUser;
   if (user == null) return Stream.value(null);
   return ref.watch(workerServiceProvider).workerStream(user.uid);
 });

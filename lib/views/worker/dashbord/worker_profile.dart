@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -17,16 +18,22 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
     final profile = ref.watch(workerProfileProviderA);
     final strings = ref.watch(appStringsProvider);
     final worker = ref.watch(currentWorkerProfileProvider).value;
+    final userProfile = ref.watch(currentUserProfileProvider).value;
 
     final workerName = (worker?.name != null && worker!.name.trim().isNotEmpty)
         ? worker.name.trim()
-        : (strings.isUrdu ? 'محمد آصف' : profile.name);
-    final workerProfession = (worker?.profession != null && worker!.profession.trim().isNotEmpty)
+        : ((userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+            ? userProfile.name!.trim()
+            : (strings.isUrdu ? 'کاریگر' : 'Worker'));
+    final workerProfession = (worker?.profession != null &&
+            worker!.profession.trim().isNotEmpty)
         ? worker.profession.trim()
-        : (strings.isUrdu ? 'ماہر کاریگر' : profile.profession);
+        : (strings.isUrdu ? 'ماہر کاریگر' : 'Skilled Worker');
     final workerLocation = (worker?.city != null && worker!.city.trim().isNotEmpty)
         ? '${worker.city.trim()}, Pakistan'
-        : (strings.isUrdu ? 'لاہور، پاکستان' : profile.location);
+        : ((userProfile?.city != null && userProfile!.city!.trim().isNotEmpty)
+            ? '${userProfile.city!.trim()}, Pakistan'
+            : (strings.isUrdu ? 'پاکستان' : 'Pakistan'));
     final workerSkills = (worker?.skills != null && worker!.skills.isNotEmpty)
         ? worker.skills
         : (strings.isUrdu
