@@ -186,21 +186,24 @@ class RoleSelectionScreen extends ConsumerWidget {
                             if (!context.mounted) return;
                             switch (selectedRole) {
                               case 0:
-                                Navigator.pushNamed(
+                                Navigator.pushNamedAndRemoveUntil(
                                   context,
                                   AppRoutes.clientMainShell,
+                                  (route) => false,
                                 );
                                 break;
                               case 1:
-                                Navigator.pushNamed(
+                                Navigator.pushNamedAndRemoveUntil(
                                   context,
                                   AppRoutes.workerCertificates,
+                                  (route) => false,
                                 );
                                 break;
                               case 2:
-                                Navigator.pushNamed(
+                                Navigator.pushNamedAndRemoveUntil(
                                   context,
                                   AppRoutes.businessRegistration,
+                                  (route) => false,
                                 );
                                 break;
                             }

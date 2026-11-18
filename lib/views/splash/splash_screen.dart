@@ -1,8 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
-import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/firestore_service.dart';
@@ -49,12 +49,36 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       next.whenData((_) async {
         if (!context.mounted) return;
 
-        final firebaseUser = ref.read(firebaseUserProvider).value;
-        if (firebaseUser != null) {
-          // User is logged in — look up their role
-          final firestoreService = FirestoreService();
-          final role = await firestoreService.getUserRole(firebaseUser.uid);
+        // 1. Direct synchronous check for persisted Firebase user
+        User? user = FirebaseAuth.instance.currentUser;
+        if (user == null) {
+          try {
+            user = await FirebaseAuth.instance
+                .authStateChanges()
+                .first
+                .timeout(
+                  const Duration(milliseconds: 1500),
+                  onTimeout: () => null,
+                );
+          } catch (_) {}
+        }
+
+        if (!context.mounted) return;
+
+        if (user != null) {
+          // 2. User is logged in! Fetch their saved role from Firestore
+          String? role;
+          try {
+            role = await FirestoreService().getUserRole(user.uid).timeout(
+              const Duration(seconds: 3),
+              onTimeout: () => null,
+            );
+          } catch (e) {
+            debugPrint('Error fetching role: $e');
+          }
+
           if (!context.mounted) return;
+
           if (role == 'client') {
             Navigator.pushReplacementNamed(
               context,
@@ -71,11 +95,11 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               AppRoutes.businessMainShell,
             );
           } else {
-            // Logged in but no role assigned yet
+            // User is authenticated but hasn't picked a role yet
             Navigator.pushReplacementNamed(context, AppRoutes.roleSelection);
           }
         } else {
-          // Not logged in — show language selection
+          // 3. Not logged in — show language selection / onboarding
           Navigator.pushReplacementNamed(context, AppRoutes.language);
         }
       });
