@@ -19,7 +19,7 @@ class OtpVerificationScreen extends ConsumerStatefulWidget {
 }
 
 class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
-  final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
+  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
 
   @override
   void dispose() {
@@ -36,7 +36,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     final authState = ref.watch(authViewModelProvider);
     final isLoading = authState.status == AuthStatus.loading;
 
-    final boxSize = Responsive.wp(context, 16).clamp(52.0, 68.0).toDouble();
+    final boxSize = Responsive.wp(context, 12).clamp(42.0, 56.0).toDouble();
 
     ref.listen(authViewModelProvider, (prev, next) {
       if (next.status == AuthStatus.error && context.mounted) {
@@ -112,7 +112,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                           const SizedBox(height: 32),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: List.generate(4, (index) {
+                            children: List.generate(6, (index) {
                               return SizedBox(
                                 width: boxSize,
                                 height: boxSize,
@@ -122,7 +122,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                                   autofocus: index == 0,
                                   textAlign: TextAlign.center,
                                   keyboardType: TextInputType.number,
-                                  textInputAction: index == 3
+                                  textInputAction: index == 5
                                       ? TextInputAction.done
                                       : TextInputAction.next,
                                   maxLength: 1,

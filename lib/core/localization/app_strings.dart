@@ -60,7 +60,7 @@ class AppStrings {
   String get phoneHint => '3XX XXXXXXX';
   String get sendOtp => isUrdu ? 'کوڈ حاصل کریں' : 'Send OTP';
   String get otpTitle => isUrdu ? 'تصدیقی کوڈ' : 'Send us';
-  String get otpSubtitle => isUrdu ? 'ہم نے آپ کے نمبر پر 4 ہندسوں کا تصدیقی کوڈ بھیجا ہے:' : 'We sent a 4-digit code to';
+  String get otpSubtitle => isUrdu ? 'ہم نے آپ کے نمبر پر 6 ہندسوں کا تصدیقی کوڈ بھیجا ہے:' : 'We sent a 6-digit code to';
   String get verifyAndProceed => isUrdu ? 'تصدیق کریں اور آگے بڑھیں' : 'Verify & Continue';
   String get resendCode => isUrdu ? 'دوبارہ کوڈ بھیجیں' : 'Resend Code';
   String get didntGetCode => isUrdu ? 'کوڈ موصول نہیں ہوا؟' : "Didn't receive code?";

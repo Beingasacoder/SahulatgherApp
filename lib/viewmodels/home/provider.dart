@@ -31,7 +31,7 @@ final otpProvider = NotifierProvider<OtpNotifier, List<String>>(
 
 class OtpNotifier extends Notifier<List<String>> {
   @override
-  List<String> build() => ['', '', '', ''];
+  List<String> build() => ['', '', '', '', '', ''];
 
   void updateDigit(int index, String value) {
     final updatedOtp = List<String>.from(state);
