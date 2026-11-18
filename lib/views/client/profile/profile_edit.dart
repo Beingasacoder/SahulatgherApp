@@ -23,6 +23,8 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   File? _profileImage;
+  String? _existingProfilePicUrl;
+  bool _isExistingProfile = false;
   bool _isLoading = false;
 
   final _nameController = TextEditingController();
@@ -32,10 +34,42 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       final user = ref.read(authServiceProvider).currentUser;
-      if (user != null && user.phoneNumber != null && user.phoneNumber!.isNotEmpty) {
-        _phoneController.text = user.phoneNumber!;
+      if (user != null) {
+        if (user.phoneNumber != null && user.phoneNumber!.isNotEmpty) {
+          _phoneController.text = user.phoneNumber!;
+        }
+
+        // Load existing Firestore profile if available
+        try {
+          final doc =
+              await ref.read(firestoreServiceProvider).getUser(user.uid);
+          if (doc != null && mounted) {
+            final name = doc['name'] as String?;
+            final email = doc['email'] as String?;
+            final phone = doc['phone'] as String?;
+            final city = doc['city'] as String?;
+            final pic = doc['profilePicUrl'] as String?;
+
+            if (name != null && name.trim().isNotEmpty) {
+              setState(() {
+                _isExistingProfile = true;
+                _nameController.text = name;
+                if (email != null) _emailController.text = email;
+                if (phone != null && phone.isNotEmpty) {
+                  _phoneController.text = phone;
+                }
+                _existingProfilePicUrl = pic;
+              });
+              if (city != null && profileCities.contains(city)) {
+                ref.read(selectedCityProvider.notifier).changeCity(city);
+              }
+            }
+          }
+        } catch (e) {
+          debugPrint('Error loading existing profile: $e');
+        }
       }
     });
   }
@@ -59,7 +93,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         throw Exception('User is not logged in');
       }
 
-      String? profilePicUrl;
+      String? profilePicUrl = _existingProfilePicUrl;
       if (_profileImage != null) {
         final storageService = StorageService();
         profilePicUrl = await storageService.uploadProfilePicture(
@@ -89,18 +123,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           content: Text(
             ref.read(appStringsProvider).isUrdu
                 ? 'پروفائل کامیابی سے محفوظ ہو گئی!'
-                : 'Profile created successfully!',
+                : 'Profile updated successfully!',
           ),
           backgroundColor: AppColors.green,
           behavior: SnackBarBehavior.floating,
         ),
       );
 
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        AppRoutes.clientMainShell,
-        (route) => false,
-      );
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.pushNamedAndRemoveUntil(
+          context,
+          AppRoutes.clientMainShell,
+          (route) => false,
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -122,6 +160,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final selectedCity = ref.watch(selectedCityProvider);
     final strings = ref.watch(appStringsProvider);
 
+    final title =
+        _isExistingProfile ? strings.editProfile : strings.createProfile;
+    final buttonLabel =
+        _isExistingProfile ? strings.saveProfile : strings.createProfile;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
@@ -129,7 +172,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         foregroundColor: Colors.white,
         centerTitle: true,
         title: Text(
-          strings.createProfile,
+          title,
           style: TextStyle(
             color: Colors.white,
             fontSize: Responsive.fontSize(context, 18),
@@ -163,6 +206,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         children: [
                           ProfileSetupAvatar(
                             imageFile: _profileImage,
+                            networkImageUrl: _existingProfilePicUrl,
                             onTap: () async {
                               final file =
                                   await ImagePickerHelper.pickImageWithDialog(
@@ -240,7 +284,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                             )
                           : Text(
-                              strings.createProfile,
+                              buttonLabel,
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,

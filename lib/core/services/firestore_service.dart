@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:sahulatgher/models/firebase/user_model.dart';
 
 class FirestoreService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -60,5 +61,13 @@ class FirestoreService {
       return doc.data();
     }
     return null;
+  }
+
+  /// Live Stream of a user's profile document from Firestore
+  Stream<UserModel?> userStream(String uid) {
+    return _db.collection('users').doc(uid).snapshots().map((doc) {
+      if (!doc.exists) return null;
+      return UserModel.fromFirestore(doc);
+    });
   }
 }

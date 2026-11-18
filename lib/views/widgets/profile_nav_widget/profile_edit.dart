@@ -7,11 +7,13 @@ import 'package:sahulatgher/theme/app_color.dart';
 
 class ProfileSetupAvatar extends ConsumerWidget {
   final File? imageFile;
+  final String? networkImageUrl;
   final VoidCallback? onTap;
 
   const ProfileSetupAvatar({
     super.key,
     this.imageFile,
+    this.networkImageUrl,
     this.onTap,
   });
 
@@ -45,11 +47,25 @@ class ProfileSetupAvatar extends ConsumerWidget {
                             fit: BoxFit.cover,
                           ),
                         )
-                      : const Icon(
-                          Icons.person_outline,
-                          size: 40,
-                          color: AppColors.navy,
-                        ),
+                      : (networkImageUrl != null && networkImageUrl!.isNotEmpty)
+                          ? ClipOval(
+                              child: Image.network(
+                                networkImageUrl!,
+                                width: size,
+                                height: size,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, __, ___) => const Icon(
+                                  Icons.person_outline,
+                                  size: 40,
+                                  color: AppColors.navy,
+                                ),
+                              ),
+                            )
+                          : const Icon(
+                              Icons.person_outline,
+                              size: 40,
+                              color: AppColors.navy,
+                            ),
                 ),
                 Positioned(
                   right: 2,
@@ -72,12 +88,12 @@ class ProfileSetupAvatar extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              imageFile != null
+              (imageFile != null || (networkImageUrl != null && networkImageUrl!.isNotEmpty))
                   ? strings.changeProfilePhoto
                   : strings.uploadProfilePhoto,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: imageFile != null ? AppColors.green : null,
-                    fontWeight: imageFile != null ? FontWeight.w600 : null,
+                    color: (imageFile != null || (networkImageUrl != null && networkImageUrl!.isNotEmpty)) ? AppColors.green : null,
+                    fontWeight: (imageFile != null || (networkImageUrl != null && networkImageUrl!.isNotEmpty)) ? FontWeight.w600 : null,
                   ),
             ),
           ],

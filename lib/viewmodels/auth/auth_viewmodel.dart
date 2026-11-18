@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/services/auth_service.dart';
 import 'package:sahulatgher/core/services/firestore_service.dart';
+import 'package:sahulatgher/models/firebase/user_model.dart';
 
 // ---------------------------------------------------------------------------
 // Providers
@@ -14,6 +15,12 @@ final firestoreServiceProvider =
 
 final firebaseUserProvider = StreamProvider<User?>((ref) {
   return ref.read(authServiceProvider).authStateChanges;
+});
+
+final currentUserProfileProvider = StreamProvider<UserModel?>((ref) {
+  final user = ref.watch(firebaseUserProvider).value;
+  if (user == null) return Stream.value(null);
+  return ref.read(firestoreServiceProvider).userStream(user.uid);
 });
 
 final authViewModelProvider =

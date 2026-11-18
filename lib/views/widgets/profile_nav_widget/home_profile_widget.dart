@@ -1,15 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/profile/home_peofile.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
-class ProfileHeader extends StatelessWidget {
+class ProfileHeader extends ConsumerWidget {
   const ProfileHeader({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final userProfile = ref.watch(currentUserProfileProvider).value;
     final hPad = Responsive.horizontalPadding(context);
     final avatarSize = Responsive.wp(context, 16).clamp(56.0, 84.0);
+
+    final displayName = (userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+        ? userProfile.name!.trim()
+        : ((userProfile?.phone != null && userProfile!.phone.isNotEmpty)
+            ? userProfile.phone
+            : 'Sahulat User');
+
+    final displayPhone = (userProfile?.phone != null && userProfile!.phone.isNotEmpty)
+        ? userProfile.phone
+        : '';
+
+    final hasPhoto = userProfile?.profilePicUrl != null &&
+        userProfile!.profilePicUrl!.trim().isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -23,9 +39,9 @@ class ProfileHeader extends StatelessWidget {
               CircleAvatar(
                 radius: avatarSize / 2,
                 backgroundColor: AppColors.splashTrack,
-                backgroundImage: const AssetImage(
-                  'assets/images/Profile/profile.png',
-                ),
+                backgroundImage: hasPhoto
+                    ? NetworkImage(userProfile.profilePicUrl!)
+                    : const AssetImage('assets/images/Profile/profile.png') as ImageProvider,
                 onBackgroundImageError: (error, stackTrace) {
                   debugPrint('Image Error: $error');
                 },
@@ -36,7 +52,7 @@ class ProfileHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Ahmed Khan',
+                      displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -44,11 +60,16 @@ class ProfileHeader extends StatelessWidget {
                         fontWeight: FontWeight.w500,
                       ),
                     ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      '+92 300 1234567',
-                      style: TextStyle(color: Color(0xFF7FB2F0), fontSize: 14),
-                    ),
+                    if (displayPhone.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        displayPhone,
+                        style: const TextStyle(
+                          color: Color(0xFF7FB2F0),
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -59,12 +80,16 @@ class ProfileHeader extends StatelessWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.green,
+                  color: (userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+                      ? AppColors.green
+                      : AppColors.orange,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Text(
-                  'Pending',
-                  style: TextStyle(
+                child: Text(
+                  (userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+                      ? 'Active'
+                      : 'Pending',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
                     fontWeight: FontWeight.w500,

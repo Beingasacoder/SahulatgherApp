@@ -186,6 +186,25 @@ class RoleSelectionScreen extends ConsumerWidget {
                             if (!context.mounted) return;
                             switch (selectedRole) {
                               case 0:
+                                if (user != null) {
+                                  final userDoc = await ref
+                                      .read(firestoreServiceProvider)
+                                      .getUser(user.uid);
+                                  final hasProfile = userDoc != null &&
+                                      (userDoc['name'] as String?)
+                                              ?.trim()
+                                              .isNotEmpty ==
+                                          true;
+                                  if (!context.mounted) return;
+                                  if (hasProfile) {
+                                    Navigator.pushNamedAndRemoveUntil(
+                                      context,
+                                      AppRoutes.clientMainShell,
+                                      (route) => false,
+                                    );
+                                    break;
+                                  }
+                                }
                                 Navigator.pushNamedAndRemoveUntil(
                                   context,
                                   AppRoutes.clientEditProfile,
