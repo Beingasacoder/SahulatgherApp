@@ -5,6 +5,7 @@ import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/role_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -212,9 +213,25 @@ class RoleSelectionScreen extends ConsumerWidget {
                                 );
                                 break;
                               case 1:
+                                if (user != null) {
+                                  final worker = await ref
+                                      .read(workerServiceProvider)
+                                      .getWorker(user.uid);
+                                  final hasProfile = worker != null &&
+                                      worker.name.trim().isNotEmpty;
+                                  if (!context.mounted) return;
+                                  if (hasProfile) {
+                                    Navigator.pushNamedAndRemoveUntil(
+                                      context,
+                                      AppRoutes.workerMainShell,
+                                      (route) => false,
+                                    );
+                                    break;
+                                  }
+                                }
                                 Navigator.pushNamedAndRemoveUntil(
                                   context,
-                                  AppRoutes.workerCertificates,
+                                  AppRoutes.workerStep1,
                                   (route) => false,
                                 );
                                 break;

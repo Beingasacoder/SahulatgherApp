@@ -174,7 +174,7 @@ class WorkerCertificatesUploadScreen extends ConsumerWidget {
                         onPressed: () {
                           Navigator.pushNamedAndRemoveUntil(
                             context,
-                            AppRoutes.workerStep1,
+                            AppRoutes.workerVerification,
                             (route) => false,
                           );
                         },

@@ -13,6 +13,8 @@ class WorkerModel {
   final double dailyRate;
   final bool isAvailable;
   final String verificationStatus; // 'pending', 'verified', 'rejected'
+  final String cnic;
+  final int experienceYears;
   final String? cnicUrl;
   final String? certificateUrl;
   final String? profilePicUrl;
@@ -31,6 +33,8 @@ class WorkerModel {
     this.dailyRate = 0,
     this.isAvailable = true,
     this.verificationStatus = 'pending',
+    this.cnic = '',
+    this.experienceYears = 0,
     this.cnicUrl,
     this.certificateUrl,
     this.profilePicUrl,
@@ -52,6 +56,8 @@ class WorkerModel {
       dailyRate: (data['dailyRate'] ?? 0).toDouble(),
       isAvailable: data['isAvailable'] ?? true,
       verificationStatus: data['verificationStatus'] ?? 'pending',
+      cnic: data['cnic'] ?? '',
+      experienceYears: (data['experienceYears'] ?? 0) as int,
       cnicUrl: data['cnicUrl'],
       certificateUrl: data['certificateUrl'],
       profilePicUrl: data['profilePicUrl'],
@@ -72,6 +78,8 @@ class WorkerModel {
     'dailyRate': dailyRate,
     'isAvailable': isAvailable,
     'verificationStatus': verificationStatus,
+    'cnic': cnic,
+    'experienceYears': experienceYears,
     if (cnicUrl != null) 'cnicUrl': cnicUrl,
     if (certificateUrl != null) 'certificateUrl': certificateUrl,
     if (profilePicUrl != null) 'profilePicUrl': profilePicUrl,

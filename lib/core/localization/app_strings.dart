@@ -403,6 +403,27 @@ class AppStrings {
   String get householdGuaranteeNotice => isUrdu ? 'ہماری ٹیم آپ کی ضروریات کے مطابق تصدیق شدہ کارکن فراہم کرے گی۔ آپ کو براہ راست کارکنوں سے نمٹنے کی ضرورت نہیں ہے۔' : 'Our team will assign a verified worker according to your requirements. You do not need to deal with workers directly.';
   String get submitRequest => isUrdu ? 'درخواست جمع کروائیں' : 'Submit Request';
   String get loadingSahulat => 'Loading Sahulat...';
+
+  // Worker Registration Screen
+  String get registrationTitle => isUrdu ? 'رجسٹریشن' : 'Registration';
+  String get workerStep2Title => isUrdu ? 'معلومات درج کریں (مرحلہ 2 از 3)' : 'Profile Details (Step 2 of 3)';
+  String get sixtySixPercentCompleted => isUrdu ? '66% مکمل' : '66% Completed';
+  String get fullNameLabelWithSub => isUrdu ? 'مکمل نام (Full Name)' : 'Mukammal Naam (Full Name)';
+  String get fullNamePlaceholder => isUrdu ? 'مثلاً محمد آصف' : 'Muhammad Asif';
+  String get cnicLabelWithSub => isUrdu ? 'شناختی کارڈ نمبر (CNIC)' : 'CNIC Number';
+  String get cnicHintPlaceholder => '35201-XXXXXXX-X';
+  String get cityLabelWithSub => isUrdu ? 'آپ کا شہر (City)' : 'Aapka Shehar (City)';
+  String get cityPlaceholder => isUrdu ? 'لاہور' : 'Lahore';
+  String get selectSkillsLabelWithSub => isUrdu ? 'ہنر / شعبہ منتخب کریں' : 'Hunar / Skill Select Karein';
+  String get experienceYearsLabelWithSub => isUrdu ? 'تجربہ (سال)' : 'Tajurba (Years)';
+  String get experienceYearsPlaceholder => isUrdu ? '5 سال' : '5 Saal';
+  String get dailyRateLabelWithSub => isUrdu ? 'روزانہ اجرت (روپے)' : 'Daily Rate (Rs)';
+  String get dailyRatePlaceholder => isUrdu ? '1500 روپے' : 'Rs 1,500';
+  String get workerRegisterNextBtn => isUrdu ? 'اگلا مرحلہ' : 'Next';
+  String get workerRegisterSuccess => isUrdu ? 'رجسٹریشن کی تفصیلات محفوظ ہو گئیں!' : 'Worker registration saved successfully!';
+  String get pleaseFillAllFields => isUrdu ? 'براہ کرم تمام خانے پُر کریں' : 'Please fill all required fields';
+  String get invalidCnicError => isUrdu ? 'براہ کرم درست شناختی کارڈ نمبر درج کریں' : 'Please enter a valid 13-digit CNIC';
+  String get selectAtLeastOneSkill => isUrdu ? 'براہ کرم کم از کم ایک ہنر منتخب کریں' : 'Please select at least one skill';
 }
 
 final appStringsProvider = Provider<AppStrings>((ref) {

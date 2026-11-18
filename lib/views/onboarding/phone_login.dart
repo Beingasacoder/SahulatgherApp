@@ -67,9 +67,15 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
     }
     setState(() => _errorMessage = null);
 
-    final raw = _phoneController.text.trim();
-    final normalized = raw.startsWith('0') ? raw.substring(1) : raw;
-    final formattedPhone = '+92$normalized';
+    final raw = _phoneController.text.trim().replaceAll(RegExp(r'\s+'), '');
+    String cleanDigits = raw.replaceAll(RegExp(r'\D'), '');
+    if (cleanDigits.startsWith('92')) {
+      cleanDigits = cleanDigits.substring(2);
+    }
+    if (cleanDigits.startsWith('0')) {
+      cleanDigits = cleanDigits.substring(1);
+    }
+    final formattedPhone = '+92$cleanDigits';
 
     await ref.read(authViewModelProvider.notifier).sendOtp(formattedPhone);
   }
@@ -88,11 +94,21 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
           arguments: next.phoneNumber,
         );
       } else if (next.status == AuthStatus.error) {
+        final err = next.errorMessage ?? 'Error';
+        String displayError = err;
+        if (err.contains('operation is not allowed') ||
+            err.contains('sign-in provider is disabled') ||
+            err.contains('SMS unable to be sent')) {
+          displayError = strings.isUrdu
+              ? 'فائر بیس میں Phone Auth فعال نہیں ہے۔ Firebase Console > Authentication > Sign-in method میں Phone آن کریں اور Test Number درج کریں۔'
+              : 'Phone sign-in is disabled in Firebase Console. Please enable "Phone" under Sign-in method and add your test number.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(next.errorMessage ?? 'Error'),
+            content: Text(displayError),
             backgroundColor: Colors.red.shade700,
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 5),
           ),
         );
       }

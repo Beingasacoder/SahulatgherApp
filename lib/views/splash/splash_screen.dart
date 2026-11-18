@@ -6,6 +6,7 @@ import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/firestore_service.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
@@ -96,10 +97,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               );
             }
           } else if (role == 'worker') {
-            Navigator.pushReplacementNamed(
-              context,
-              AppRoutes.workerMainShell,
-            );
+            final workerDoc = await WorkerService().getWorker(user.uid);
+            final hasProfile =
+                workerDoc != null && workerDoc.name.trim().isNotEmpty;
+            if (!context.mounted) return;
+            if (hasProfile) {
+              Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.workerMainShell,
+              );
+            } else {
+              Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.workerStep1,
+              );
+            }
           } else if (role == 'business') {
             Navigator.pushReplacementNamed(
               context,

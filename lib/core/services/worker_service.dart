@@ -1,5 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/models/firebase/worker_model.dart';
+
+final workerServiceProvider = Provider<WorkerService>((ref) => WorkerService());
 
 class WorkerService {
   final _db = FirebaseFirestore.instance;
