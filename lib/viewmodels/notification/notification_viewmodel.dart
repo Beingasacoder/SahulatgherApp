@@ -33,4 +33,5 @@ class NotificationViewModel extends Notifier<void> {
   }
 }
 
-final notificationViewModelProvider = NotifierProvider<NotificationViewModel, void>(NotificationViewModel.new);
+final notificationViewModelProvider =
+    NotifierProvider<NotificationViewModel, void>(NotificationViewModel.new);

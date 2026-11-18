@@ -5,6 +5,7 @@ import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/confirm_booking_widget.dart';
 
 class ConfirmBookingScreen extends ConsumerWidget {
@@ -101,7 +102,21 @@ class ConfirmBookingScreen extends ConsumerWidget {
                       height: Responsive.buttonHeight(context),
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
+                          // Save real booking to Firestore
+                          final bookingVM =
+                              ref.read(bookingViewModelProvider.notifier);
+                          await bookingVM.createBooking(
+                            service: confirmBookingData.service,
+                            address: confirmBookingData.address,
+                            date: confirmBookingData.dateTime,
+                            time: '10:00 AM',
+                            amount: confirmBookingData.total.toDouble(),
+                            clientName: 'Client',
+                            notes: 'Booked via SahulatGhar App',
+                          );
+
+                          if (!context.mounted) return;
                           Navigator.of(context, rootNavigator: true).pushNamed(
                             AppRoutes.clientBookingSuccess,
                           );

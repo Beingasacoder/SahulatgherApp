@@ -7,6 +7,7 @@ import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/post_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/post_widget.dart';
 
 class JobPostScreen extends ConsumerStatefulWidget {
@@ -193,7 +194,23 @@ class _JobPostScreenState extends ConsumerState<JobPostScreen> {
                       height: Responsive.buttonHeight(context),
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
+                          final jobData = ref.read(jobPostProvider);
+                          final bookingVM =
+                              ref.read(bookingViewModelProvider.notifier);
+                          await bookingVM.createBooking(
+                            service: jobData.category.isNotEmpty
+                                ? jobData.category
+                                : 'General Service',
+                            address: 'Lahore, Pakistan',
+                            date: DateTime.now().toString().split(' ')[0],
+                            time: 'Standard Time',
+                            notes: jobData.title.isNotEmpty
+                                ? '${jobData.title}: ${jobData.description}'
+                                : 'Job posted from app',
+                          );
+
+                          if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Job posted successfully!'),
