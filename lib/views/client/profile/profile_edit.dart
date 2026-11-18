@@ -1,9 +1,12 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/profile/profile_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/firestore_service.dart';
+import 'package:sahulatgher/core/services/storage_service.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/profile/profile_edit.dart';
@@ -20,11 +23,22 @@ class ProfileScreen extends ConsumerStatefulWidget {
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   File? _profileImage;
+  bool _isLoading = false;
 
-  final _nameController = TextEditingController(text: 'Muhammad Ali');
-
+  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final user = ref.read(authServiceProvider).currentUser;
+      if (user != null && user.phoneNumber != null && user.phoneNumber!.isNotEmpty) {
+        _phoneController.text = user.phoneNumber!;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -34,27 +48,73 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.dispose();
   }
 
-  void _saveProfile() {
+  Future<void> _saveProfile() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final profile = ProfileSetupModel(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim().isEmpty
-          ? null
-          : _emailController.text.trim(),
-      phone: _phoneController.text.trim(),
-      city: ref.read(selectedCityProvider),
-    );
+    setState(() => _isLoading = true);
 
-    // Profile data is ready for the next setup step.
+    try {
+      final user = ref.read(authServiceProvider).currentUser;
+      if (user == null) {
+        throw Exception('User is not logged in');
+      }
 
-    debugPrint('Profile name: ${profile.name}');
-    debugPrint('Profile city: ${profile.city}');
+      String? profilePicUrl;
+      if (_profileImage != null) {
+        final storageService = StorageService();
+        profilePicUrl = await storageService.uploadProfilePicture(
+          user.uid,
+          _profileImage!,
+        );
+      }
 
-    Navigator.pushNamed(
-      context,
-      AppRoutes.locationPermission,
-    );
+      final firestoreService = FirestoreService();
+      await firestoreService.updateUserProfile(
+        uid: user.uid,
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim().isEmpty
+            ? null
+            : _emailController.text.trim(),
+        phone: _phoneController.text.trim().isNotEmpty
+            ? _phoneController.text.trim()
+            : (user.phoneNumber ?? ''),
+        city: ref.read(selectedCityProvider),
+        profilePicUrl: profilePicUrl,
+      );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ref.read(appStringsProvider).isUrdu
+                ? 'پروفائل کامیابی سے محفوظ ہو گئی!'
+                : 'Profile created successfully!',
+          ),
+          backgroundColor: AppColors.green,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.clientMainShell,
+        (route) => false,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error saving profile: $e'),
+          backgroundColor: Colors.red.shade700,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -67,13 +127,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.navy,
         foregroundColor: Colors.white,
+        centerTitle: true,
         title: Text(
-          strings.editProfile,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: Colors.white,
-                fontSize: Responsive.fontSize(context, 18),
-                fontWeight: FontWeight.normal,
-              ),
+          strings.createProfile,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: Responsive.fontSize(context, 18),
+            fontWeight: FontWeight.w600,
+          ),
         ),
         actions: [
           IconButton(icon: const Icon(Icons.more_horiz), onPressed: () {}),
@@ -160,24 +221,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     width: double.infinity,
                     height: Responsive.buttonHeight(context),
                     child: ElevatedButton(
-                      style: ButtonStyle(
-                        backgroundColor: MaterialStateProperty.all(
-                          AppColors.navy,
-                        ),
-                        shape: MaterialStateProperty.all(
-                          RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: _saveProfile,
-                      child: Text(
-                        strings.saveProfile,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.normal,
-                          color: Colors.white,
-                        ),
-                      ),
+                      onPressed: _isLoading ? null : _saveProfile,
+                      child: _isLoading
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Colors.white,
+                              ),
+                            )
+                          : Text(
+                              strings.createProfile,
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
                     ),
                   ),
                 ),

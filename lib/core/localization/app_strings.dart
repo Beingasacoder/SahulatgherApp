@@ -199,6 +199,7 @@ class AppStrings {
   String get noBookingsFound => isUrdu ? 'کوئی بکنگ موجود نہیں ہے' : 'No bookings found';
 
   // Profile Menu
+  String get createProfile => isUrdu ? 'پروفائل بنائیں' : 'Create Profile';
   String get editProfile => isUrdu ? 'پروفائل میں ترمیم' : 'Edit Profile';
   String get editProfileSubtitle => isUrdu ? 'نام اور پروفائل تصویر تبدیل کریں' : 'Change your name and profile photo';
   String get myAddresses => isUrdu ? 'میرے پتے' : 'My Addresses';

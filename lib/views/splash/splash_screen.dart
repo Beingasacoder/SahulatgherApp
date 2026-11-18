@@ -80,10 +80,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
           if (!context.mounted) return;
 
           if (role == 'client') {
-            Navigator.pushReplacementNamed(
-              context,
-              AppRoutes.clientMainShell,
-            );
+            final userDoc = await FirestoreService().getUser(user.uid);
+            final hasProfile = userDoc != null &&
+                (userDoc['name'] as String?)?.trim().isNotEmpty == true;
+            if (!context.mounted) return;
+            if (hasProfile) {
+              Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.clientMainShell,
+              );
+            } else {
+              Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.clientEditProfile,
+              );
+            }
           } else if (role == 'worker') {
             Navigator.pushReplacementNamed(
               context,

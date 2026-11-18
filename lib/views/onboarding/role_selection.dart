@@ -188,7 +188,7 @@ class RoleSelectionScreen extends ConsumerWidget {
                               case 0:
                                 Navigator.pushNamedAndRemoveUntil(
                                   context,
-                                  AppRoutes.clientMainShell,
+                                  AppRoutes.clientEditProfile,
                                   (route) => false,
                                 );
                                 break;
