@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/profile/profile_provider.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/views/client/profile/payment/recipet.dart';
 import 'package:sahulatgher/views/widgets/profile_nav_widget/status_payment.dart';
 
 class PaymentStatusScreen extends ConsumerWidget {
@@ -80,11 +80,9 @@ class PaymentStatusScreen extends ConsumerWidget {
                         
                         title: 'Complete Work — Release Payment',
                         onPressed: () {
-                          Navigator.push(
+                          Navigator.pushNamed(
                             context,
-                            MaterialPageRoute(
-                              builder: (context) => const ReceiptScreen(),
-                            ),
+                            AppRoutes.clientReceipt,
                           );
                         },
                       ),

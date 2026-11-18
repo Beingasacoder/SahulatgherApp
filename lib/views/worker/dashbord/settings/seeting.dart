@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker_profile/setting_provide.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/views/onboarding/location_screen.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/settings/setting.dart';
 import 'package:sahulatgher/views/worker/dashbord/avalibility.dart';
@@ -152,8 +154,14 @@ class WorkerSettingsScreen extends ConsumerWidget {
                       const SizedBox(height: 20),
 
                       WorkerLogoutButton(
-                        onPressed: () {
-                          Navigator.maybePop(context);
+                        onPressed: () async {
+                          await ref.read(authServiceProvider).signOut();
+                          if (!context.mounted) return;
+                          Navigator.pushNamedAndRemoveUntil(
+                            context,
+                            AppRoutes.language,
+                            (route) => false,
+                          );
                         },
                       ),
                       const SizedBox(height: 12),

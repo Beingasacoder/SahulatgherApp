@@ -52,7 +52,10 @@ class BookingSuccessScreen extends ConsumerWidget {
                             height: Responsive.buttonHeight(context),
                             child: ElevatedButton(
                               onPressed: () {
-                                // Booking tracking will be added later.
+                                Navigator.pushNamed(
+                                  context,
+                                  AppRoutes.clientBookTracking,
+                                );
                               },
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.green,
@@ -83,9 +86,10 @@ class BookingSuccessScreen extends ConsumerWidget {
                             height: Responsive.buttonHeight(context),
                             child: OutlinedButton(
                               onPressed: () {
-                                Navigator.pushReplacementNamed(
+                                Navigator.pushNamedAndRemoveUntil(
                                   context,
                                   AppRoutes.clientMainShell,
+                                  (route) => false,
                                 );
                               },
                               style: OutlinedButton.styleFrom(

@@ -6,6 +6,7 @@ import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/profile/home_peofile.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/profile_nav_widget/home_profile_widget.dart';
 
 class ProfileTabScreen extends ConsumerWidget {
@@ -133,13 +134,13 @@ class ProfileTabScreen extends ConsumerWidget {
               ),
               ProfileLogoutButton(
                 label: strings.logout,
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Logout functionality is not connected yet.',
-                      ),
-                    ),
+                onPressed: () async {
+                  await ref.read(authServiceProvider).signOut();
+                  if (!context.mounted) return;
+                  Navigator.of(context, rootNavigator: true)
+                      .pushNamedAndRemoveUntil(
+                    AppRoutes.language,
+                    (route) => false,
                   );
                 },
               ),

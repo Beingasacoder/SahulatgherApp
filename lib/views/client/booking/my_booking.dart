@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/worker_detail.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -100,8 +101,20 @@ class BusinessBookingsScreen extends ConsumerWidget {
                         ...bookings.map(
                           (booking) => BusinessBookingCard(
                             booking: booking,
-                            onReceiptTap: onReceiptTap,
-                            onBookAgainTap: onBookAgainTap,
+                            onReceiptTap: onReceiptTap ??
+                                () {
+                                  Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.clientReceipt,
+                                  );
+                                },
+                            onBookAgainTap: onBookAgainTap ??
+                                () {
+                                  Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.clientElectrician,
+                                  );
+                                },
                           ),
                         ),
                     ],

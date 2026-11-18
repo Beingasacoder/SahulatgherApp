@@ -3,18 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/views/widgets/business_widgets/dashbord.dart';
 
 class BusinessDashboardScreen extends ConsumerWidget {
-
-  const BusinessDashboardScreen({super.key,});
-
-  void _showMessage(BuildContext context, String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
+  const BusinessDashboardScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -53,15 +47,15 @@ class BusinessDashboardScreen extends ConsumerWidget {
                       const SizedBox(height: 12),
                       BusinessQuickActions(
                         onAddStaff: () {
-                          _showMessage(
+                          Navigator.pushNamed(
                             context,
-                            'Add Staff feature coming soon.',
+                            AppRoutes.businessStaff,
                           );
                         },
                         onCreatePost: () {
-                          _showMessage(
+                          Navigator.pushNamed(
                             context,
-                            'Create Post feature coming soon.',
+                            AppRoutes.businessJobPost,
                           );
                         },
                       ),

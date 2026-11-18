@@ -4,6 +4,7 @@ import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/business_widgets/profile_and_settings.dart';
 
 class BusinessProfileSettingsScreen extends ConsumerWidget {
@@ -99,7 +100,10 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                       title: strings.whatsappAlerts,
                       subtitle: strings.receiveDailySummaries,
                       onTap: () {
-                        // Handle WhatsApp alerts tap
+                        Navigator.pushNamed(
+                          context,
+                          AppRoutes.businessAlerts,
+                        );
                       },
                       trailing: Switch(
                         value: whatsappEnabled,
@@ -163,7 +167,18 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                                 child: Text(strings.cancel),
                               ),
                               TextButton(
-                                onPressed: () => Navigator.pop(context),
+                                onPressed: () async {
+                                  Navigator.pop(context);
+                                  await ref
+                                      .read(authServiceProvider)
+                                      .signOut();
+                                  if (!context.mounted) return;
+                                  Navigator.pushNamedAndRemoveUntil(
+                                    context,
+                                    AppRoutes.language,
+                                    (route) => false,
+                                  );
+                                },
                                 child: Text(
                                   strings.logout,
                                   style: const TextStyle(color: Colors.red),

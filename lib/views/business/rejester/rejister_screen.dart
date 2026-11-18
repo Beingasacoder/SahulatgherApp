@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/business_widgets/rejister.dart';
@@ -41,7 +42,11 @@ class BusinessRegistrationScreen extends ConsumerWidget {
       ),
     );
 
-    // Connect your backend/Firebase registration here.
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      AppRoutes.businessMainShell,
+      (route) => false,
+    );
   }
 
   @override
