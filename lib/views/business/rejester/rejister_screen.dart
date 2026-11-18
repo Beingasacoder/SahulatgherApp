@@ -1,6 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/business_service.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
@@ -11,7 +14,7 @@ import 'package:sahulatgher/views/widgets/business_widgets/rejister.dart';
 class BusinessRegistrationScreen extends ConsumerWidget {
   const BusinessRegistrationScreen({super.key});
 
-  void _registerBusiness(BuildContext context, WidgetRef ref) {
+  Future<void> _registerBusiness(BuildContext context, WidgetRef ref) async {
     final business = ref.read(businessRegistrationProvider);
     final strings = ref.read(appStringsProvider);
 
@@ -26,27 +29,68 @@ class BusinessRegistrationScreen extends ConsumerWidget {
       return;
     }
 
-    if (business.phoneNumber.trim().length != 10) {
+    final user = ref.read(authServiceProvider).currentUser ??
+        FirebaseAuth.instance.currentUser;
+    if (user == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(strings.validPhoneRequired),
+          content: Text(strings.isUrdu
+              ? 'صارف لاگ ان نہیں ہے۔ براہ کرم لاگ ان کریں۔'
+              : 'User not logged in. Please sign in.'),
+          backgroundColor: Colors.red.shade700,
         ),
       );
       return;
     }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(strings.businessRegisteredSuccess),
-        backgroundColor: AppColors.green,
-      ),
-    );
+    try {
+      // 1. Save to businesses/{uid}
+      await ref.read(businessServiceProvider).saveBusinessProfile(
+            uid: user.uid,
+            companyName: business.companyName.trim(),
+            contactPerson: business.contactPerson.trim(),
+            phone: business.phoneNumber.trim(),
+            businessType: business.businessType.trim(),
+            ntnNumber: business.ntnNumber.trim(),
+            city: business.city.trim(),
+          );
 
-    Navigator.pushNamedAndRemoveUntil(
-      context,
-      AppRoutes.businessMainShell,
-      (route) => false,
-    );
+      // 2. Save user role to users/{uid}
+      await ref.read(firestoreServiceProvider).saveUser(
+            uid: user.uid,
+            phone: user.phoneNumber ?? business.phoneNumber.trim(),
+            role: 'business',
+          );
+      await ref.read(firestoreServiceProvider).updateUserProfile(
+            uid: user.uid,
+            name: business.companyName.trim(),
+            phone: user.phoneNumber ?? business.phoneNumber.trim(),
+            city: business.city.trim(),
+          );
+
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(strings.businessRegisteredSuccess),
+          backgroundColor: AppColors.green,
+        ),
+      );
+
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.businessMainShell,
+        (route) => false,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error registering business: $e'),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+    }
   }
 
   @override

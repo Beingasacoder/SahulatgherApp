@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/business_service.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
@@ -22,6 +23,17 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
     final whatsappEnabled = ref.watch(businessWhatsAppAlertProvider);
     final currentLang = ref.watch(languageProvider);
     final strings = ref.watch(appStringsProvider);
+    final businessProfile = ref.watch(currentBusinessProfileProvider).value;
+
+    final companyName =
+        (businessProfile?['companyName'] as String?)?.trim().isNotEmpty == true
+            ? (businessProfile!['companyName'] as String).trim()
+            : 'Al-Noor Enterprises';
+    final contactPerson =
+        (businessProfile?['contactPerson'] as String?)?.trim().isNotEmpty == true
+            ? (businessProfile!['contactPerson'] as String).trim()
+            : 'Admin';
+    final city = (businessProfile?['city'] as String?) ?? 'Lahore';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -46,19 +58,31 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Row(
+                    Row(
                       children: [
-                        Text(
-                          'Al-Noor Enterprises',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
+                        Flexible(
+                          child: Text(
+                            companyName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        SizedBox(width: 5),
-                        Icon(Icons.verified, color: Colors.green, size: 17),
+                        const SizedBox(width: 5),
+                        const Icon(Icons.verified, color: Colors.green, size: 17),
                       ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$contactPerson • $city',
+                      style: const TextStyle(
+                        color: Color(0xFF94A3B8),
+                        fontSize: 12.5,
+                      ),
                     ),
                   ],
                 ),

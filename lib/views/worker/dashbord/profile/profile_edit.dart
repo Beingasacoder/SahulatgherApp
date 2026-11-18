@@ -1,6 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/models/firebase/worker_model.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_bids.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/profile/edit_profile.dart';
@@ -32,15 +36,33 @@ class _WorkerProfileEditScreenState
     super.initState();
 
     final profile = ref.read(workerProfileEditProvider);
+    final worker = ref.read(currentWorkerProfileProvider).value;
 
-    _nameController = TextEditingController(text: profile.name);
-    _phoneController = TextEditingController(text: profile.phone);
-    _experienceController =
-        TextEditingController(text: profile.experience);
-    _cityController = TextEditingController(text: profile.city);
+    _nameController = TextEditingController(
+      text: (worker?.name != null && worker!.name.trim().isNotEmpty)
+          ? worker.name
+          : profile.name,
+    );
+    _phoneController = TextEditingController(
+      text: (worker?.phone != null && worker!.phone.trim().isNotEmpty)
+          ? worker.phone
+          : profile.phone,
+    );
+    _experienceController = TextEditingController(
+      text: (worker != null && worker.experienceYears > 0)
+          ? '${worker.experienceYears} Years'
+          : profile.experience,
+    );
+    _cityController = TextEditingController(
+      text: (worker?.city != null && worker!.city.trim().isNotEmpty)
+          ? worker.city
+          : profile.city,
+    );
     _areaController =
         TextEditingController(text: profile.serviceAreas);
-    _bioController = TextEditingController(text: profile.bio);
+    _bioController = TextEditingController(
+      text: worker?.bio ?? profile.bio,
+    );
   }
 
   @override
@@ -54,7 +76,7 @@ class _WorkerProfileEditScreenState
     super.dispose();
   }
 
-  void _saveProfile(AppStrings strings) {
+  Future<void> _saveProfile(AppStrings strings) async {
     final phoneDigits =
         _phoneController.text.trim().replaceAll(RegExp(r'\D'), '');
     if (phoneDigits.length < 10) {
@@ -79,6 +101,45 @@ class _WorkerProfileEditScreenState
     ref
         .read(workerProfileEditProvider.notifier)
         .updateProfile(updatedProfile);
+
+    // Save to Firestore
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        final existingWorker = ref.read(currentWorkerProfileProvider).value;
+        final expYears = int.tryParse(
+                _experienceController.text.trim().replaceAll(RegExp(r'\D'), '')) ??
+            existingWorker?.experienceYears ??
+            1;
+
+        await ref.read(workerServiceProvider).saveWorkerProfile(
+          WorkerModel(
+            uid: user.uid,
+            name: _nameController.text.trim(),
+            phone: _phoneController.text.trim(),
+            profession: existingWorker?.profession ?? 'Worker',
+            skills: existingWorker?.skills ?? ['Electrician'],
+            city: _cityController.text.trim(),
+            cnic: existingWorker?.cnic ?? '',
+            experienceYears: expYears,
+            dailyRate: existingWorker?.dailyRate ?? 1500,
+            bio: _bioController.text.trim(),
+            verificationStatus: existingWorker?.verificationStatus ?? 'pending',
+          ),
+        );
+
+        await ref.read(firestoreServiceProvider).updateUserProfile(
+          uid: user.uid,
+          name: _nameController.text.trim(),
+          phone: _phoneController.text.trim(),
+          city: _cityController.text.trim(),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error updating worker profile: $e');
+    }
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(

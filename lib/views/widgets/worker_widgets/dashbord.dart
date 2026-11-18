@@ -8,6 +8,8 @@ import 'package:sahulatgher/theme/app_color.dart';
 
 class WorkerDashboardHeader extends ConsumerWidget {
   final WorkerDashboardModel dashboard;
+  final String? customWorkerName;
+  final String? profilePicUrl;
   final bool isOnline;
   final ValueChanged<bool> onOnlineChanged;
   final VoidCallback onNotificationTap;
@@ -17,6 +19,8 @@ class WorkerDashboardHeader extends ConsumerWidget {
   const WorkerDashboardHeader({
     super.key,
     required this.dashboard,
+    this.customWorkerName,
+    this.profilePicUrl,
     required this.isOnline,
     required this.onOnlineChanged,
     required this.onNotificationTap,
@@ -27,6 +31,11 @@ class WorkerDashboardHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final displayName = (customWorkerName != null && customWorkerName!.trim().isNotEmpty)
+        ? customWorkerName!.trim()
+        : dashboard.workerName;
+    final displayGreeting = strings.isUrdu ? 'خوش آمدید،' : dashboard.greeting;
+
     return Container(
       width: double.infinity,
       color: AppColors.splashBackground,
@@ -52,7 +61,7 @@ class WorkerDashboardHeader extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            dashboard.greeting,
+                            displayGreeting,
                             style: const TextStyle(
                               color: Color(0xFF94A3B8),
                               fontSize: 13.5,
@@ -60,7 +69,7 @@ class WorkerDashboardHeader extends ConsumerWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            dashboard.workerName,
+                            displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
@@ -82,7 +91,6 @@ class WorkerDashboardHeader extends ConsumerWidget {
                     ),
                     Material(
                       color: Colors.transparent,
-
                       child: InkWell(
                         onTap: onProfileTap,
                         child: Container(
@@ -92,12 +100,20 @@ class WorkerDashboardHeader extends ConsumerWidget {
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                             color: const Color(0xFF28486A),
+                            image: (profilePicUrl != null && profilePicUrl!.trim().isNotEmpty)
+                                ? DecorationImage(
+                                    image: NetworkImage(profilePicUrl!),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null,
                           ),
-                          child: const Icon(
-                            Icons.person_rounded,
-                            color: Colors.white,
-                            size: 26,
-                          ),
+                          child: (profilePicUrl == null || profilePicUrl!.trim().isEmpty)
+                              ? const Icon(
+                                  Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 26,
+                                )
+                              : null,
                         ),
                       ),
                     ),

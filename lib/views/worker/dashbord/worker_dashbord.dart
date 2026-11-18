@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_dashbord.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashbord.dart';
@@ -35,6 +36,11 @@ class WorkerDashboardScreen extends ConsumerWidget {
     final jobs = ref.watch(workerDashboardJobsProvider);
     final isOnline = ref.watch(workerOnlineProvider);
     final strings = ref.watch(appStringsProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+
+    final workerName = (worker?.name != null && worker!.name.trim().isNotEmpty)
+        ? worker.name.trim()
+        : dashboard.workerName;
 
     final content = Container(
       width: double.infinity,
@@ -43,6 +49,8 @@ class WorkerDashboardScreen extends ConsumerWidget {
         children: [
           WorkerDashboardHeader(
             dashboard: dashboard,
+            customWorkerName: workerName,
+            profilePicUrl: worker?.profilePicUrl,
             isOnline: isOnline,
             onOnlineChanged: (value) {
               ref.read(workerOnlineProvider.notifier).toggleOnline(value);

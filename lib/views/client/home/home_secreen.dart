@@ -5,6 +5,7 @@ import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/theme/theme.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/views/client/home/category_grid.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -23,6 +24,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hPad = Responsive.horizontalPadding(context);
     final currentLanguage = ref.watch(languageProvider);
     final strings = ref.watch(appStringsProvider);
+    final userProfile = ref.watch(currentUserProfileProvider).value;
+    final clientName = (userProfile?.name != null &&
+            userProfile!.name!.trim().isNotEmpty)
+        ? userProfile.name!.trim()
+        : null;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -42,23 +48,41 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       children: [
                         Row(
                           children: [
-                            RichText(
-                              text: const TextSpan(
-                                style: TextStyle(
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                                children: [
-                                  TextSpan(
-                                    text: 'Sahulat',
-                                    style: TextStyle(color: Colors.white),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                RichText(
+                                  text: const TextSpan(
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    children: [
+                                      TextSpan(
+                                        text: 'Sahulat',
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                      TextSpan(
+                                        text: 'Ghar',
+                                        style: TextStyle(color: AppColors.orange),
+                                      ),
+                                    ],
                                   ),
-                                  TextSpan(
-                                    text: 'Ghar',
-                                    style: TextStyle(color: AppColors.orange),
+                                ),
+                                if (clientName != null) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    strings.isUrdu
+                                        ? 'خوش آمدید، $clientName'
+                                        : 'Hello, $clientName',
+                                    style: const TextStyle(
+                                      color: Color(0xFF94A3B8),
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w500,
+                                    ),
                                   ),
                                 ],
-                              ),
+                              ],
                             ),
 
                             const Spacer(),

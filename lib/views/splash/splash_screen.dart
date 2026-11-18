@@ -5,6 +5,7 @@ import 'package:flutter_svg/svg.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/business_service.dart';
 import 'package:sahulatgher/core/services/firestore_service.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -113,10 +114,22 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
               );
             }
           } else if (role == 'business') {
-            Navigator.pushReplacementNamed(
-              context,
-              AppRoutes.businessMainShell,
-            );
+            final businessDoc = await BusinessService().getBusiness(user.uid);
+            final hasBusiness = businessDoc != null &&
+                (businessDoc['companyName'] as String?)?.trim().isNotEmpty ==
+                    true;
+            if (!context.mounted) return;
+            if (hasBusiness) {
+              Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.businessMainShell,
+              );
+            } else {
+              Navigator.pushReplacementNamed(
+                context,
+                AppRoutes.businessRegistration,
+              );
+            }
           } else {
             // User is authenticated but hasn't picked a role yet
             Navigator.pushReplacementNamed(context, AppRoutes.roleSelection);

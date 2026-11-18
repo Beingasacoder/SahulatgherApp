@@ -1,12 +1,26 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/models/firebase/worker_model.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
 final workerServiceProvider = Provider<WorkerService>((ref) => WorkerService());
+
+final currentWorkerProfileProvider = StreamProvider<WorkerModel?>((ref) {
+  final user = ref.watch(authServiceProvider).currentUser;
+  if (user == null) return Stream.value(null);
+  return ref.watch(workerServiceProvider).workerStream(user.uid);
+});
 
 class WorkerService {
   final _db = FirebaseFirestore.instance;
   CollectionReference get _col => _db.collection('workers');
+
+  Stream<WorkerModel?> workerStream(String uid) {
+    return _col.doc(uid).snapshots().map((doc) {
+      if (!doc.exists) return null;
+      return WorkerModel.fromFirestore(doc);
+    });
+  }
 
   Future<void> saveWorkerProfile(WorkerModel worker) async {
     await _col.doc(worker.uid).set({

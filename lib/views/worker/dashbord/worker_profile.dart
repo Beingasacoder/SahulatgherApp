@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -15,6 +16,28 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(workerProfileProviderA);
     final strings = ref.watch(appStringsProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+
+    final workerName = (worker?.name != null && worker!.name.trim().isNotEmpty)
+        ? worker.name.trim()
+        : (strings.isUrdu ? 'محمد آصف' : profile.name);
+    final workerProfession = (worker?.profession != null && worker!.profession.trim().isNotEmpty)
+        ? worker.profession.trim()
+        : (strings.isUrdu ? 'ماہر کاریگر' : profile.profession);
+    final workerLocation = (worker?.city != null && worker!.city.trim().isNotEmpty)
+        ? '${worker.city.trim()}, Pakistan'
+        : (strings.isUrdu ? 'لاہور، پاکستان' : profile.location);
+    final workerSkills = (worker?.skills != null && worker!.skills.isNotEmpty)
+        ? worker.skills
+        : (strings.isUrdu
+            ? [
+                'گھریلو وائرنگ',
+                'یو پی ایس مرمت',
+                'اے سی فٹنگ',
+                'چھت کا پنکھا',
+                'بریکر ریپئر',
+              ]
+            : profile.skills);
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -35,9 +58,10 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
         body: Column(
           children: [
             WorkerProfileHeader(
-              name: strings.isUrdu ? 'محمد آصف' : profile.name,
-              profession: strings.isUrdu ? 'ماہر الیکٹریشن' : profile.profession,
-              location: strings.isUrdu ? 'لاہور، پاکستان' : profile.location,
+              name: workerName,
+              profession: workerProfession,
+              location: workerLocation,
+              profilePicUrl: worker?.profilePicUrl,
               onBack: () => Navigator.maybePop(context),
               onEdit: () {
                 Navigator.push(
@@ -70,15 +94,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                       const SizedBox(height: 10),
 
                       WorkerProfileSkills(
-                        skills: strings.isUrdu
-                            ? [
-                                'گھریلو وائرنگ',
-                                'یو پی ایس مرمت',
-                                'اے سی فٹنگ',
-                                'چھت کا پنکھا',
-                                'بریکر ریپئر',
-                              ]
-                            : profile.skills,
+                        skills: workerSkills,
                       ),
 
                       const SizedBox(height: 20),

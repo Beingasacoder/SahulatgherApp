@@ -8,6 +8,7 @@ class WorkerProfileHeader extends ConsumerWidget {
   final String name;
   final String profession;
   final String location;
+  final String? profilePicUrl;
   final VoidCallback onBack;
   final VoidCallback onEdit;
 
@@ -16,6 +17,7 @@ class WorkerProfileHeader extends ConsumerWidget {
     required this.name,
     required this.profession,
     required this.location,
+    this.profilePicUrl,
     required this.onBack,
     required this.onEdit,
   });
@@ -71,12 +73,20 @@ class WorkerProfileHeader extends ConsumerWidget {
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 3),
               color: const Color(0xFF28486A),
+              image: (profilePicUrl != null && profilePicUrl!.trim().isNotEmpty)
+                  ? DecorationImage(
+                      image: NetworkImage(profilePicUrl!),
+                      fit: BoxFit.cover,
+                    )
+                  : null,
             ),
-            child: const Icon(
-              Icons.person_rounded,
-              color: Colors.white,
-              size: 50,
-            ),
+            child: (profilePicUrl == null || profilePicUrl!.trim().isEmpty)
+                ? const Icon(
+                    Icons.person_rounded,
+                    color: Colors.white,
+                    size: 50,
+                  )
+                : null,
           ),
           const SizedBox(height: 12),
           Text(

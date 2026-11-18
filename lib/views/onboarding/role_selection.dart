@@ -5,6 +5,7 @@ import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/business_service.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/role_model.dart';
@@ -236,6 +237,25 @@ class RoleSelectionScreen extends ConsumerWidget {
                                 );
                                 break;
                               case 2:
+                                if (user != null) {
+                                  final businessDoc = await ref
+                                      .read(businessServiceProvider)
+                                      .getBusiness(user.uid);
+                                  final hasBusiness = businessDoc != null &&
+                                      (businessDoc['companyName'] as String?)
+                                              ?.trim()
+                                              .isNotEmpty ==
+                                          true;
+                                  if (!context.mounted) return;
+                                  if (hasBusiness) {
+                                    Navigator.pushNamedAndRemoveUntil(
+                                      context,
+                                      AppRoutes.businessMainShell,
+                                      (route) => false,
+                                    );
+                                    break;
+                                  }
+                                }
                                 Navigator.pushNamedAndRemoveUntil(
                                   context,
                                   AppRoutes.businessRegistration,

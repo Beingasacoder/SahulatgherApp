@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
+import 'package:sahulatgher/core/services/business_service.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -13,6 +13,17 @@ class BusinessDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboard = ref.watch(businessDashboardProvider);
+    final businessProfile = ref.watch(currentBusinessProfileProvider).value;
+
+    final companyName =
+        (businessProfile?['companyName'] as String?)?.trim().isNotEmpty == true
+            ? (businessProfile!['companyName'] as String).trim()
+            : dashboard.companyName;
+    final businessName =
+        (businessProfile?['contactPerson'] as String?)?.trim().isNotEmpty == true
+            ? (businessProfile!['contactPerson'] as String).trim()
+            : ((businessProfile?['businessType'] as String?) ??
+                dashboard.businessName);
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -24,8 +35,8 @@ class BusinessDashboardScreen extends ConsumerWidget {
         body: Column(
           children: [
             BusinessDashboardHeader(
-              companyName: dashboard.companyName,
-              businessName: dashboard.businessName,
+              companyName: companyName,
+              businessName: businessName,
               activeStaff: dashboard.activeStaff,
               openPosts: dashboard.openPosts,
               monthlySpend: dashboard.monthlySpend,

@@ -95,11 +95,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
       String? profilePicUrl = _existingProfilePicUrl;
       if (_profileImage != null) {
-        final storageService = StorageService();
-        profilePicUrl = await storageService.uploadProfilePicture(
-          user.uid,
-          _profileImage!,
-        );
+        try {
+          final storageService = StorageService();
+          profilePicUrl = await storageService.uploadProfilePicture(
+            user.uid,
+            _profileImage!,
+          );
+        } catch (storageError) {
+          debugPrint('Storage error uploading profile picture: $storageError');
+        }
       }
 
       final firestoreService = FirestoreService();
