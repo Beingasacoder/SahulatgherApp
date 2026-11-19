@@ -55,6 +55,7 @@ class BookingSuccessScreen extends ConsumerWidget {
                                 Navigator.pushNamed(
                                   context,
                                   AppRoutes.clientBookTracking,
+                                  arguments: bookingSuccessData.bookingId,
                                 );
                               },
                               style: ElevatedButton.styleFrom(

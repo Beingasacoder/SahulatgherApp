@@ -143,7 +143,8 @@ class AppRouter {
         return _buildRoute(const BookingSuccessScreen(), settings);
 
       case AppRoutes.clientBookTracking:
-        return _buildRoute(const Geoo(), settings);
+        final bookingIdArg = settings.arguments is String ? settings.arguments as String : null;
+        return _buildRoute(BookTrackingScreen(bookingId: bookingIdArg), settings);
 
       case AppRoutes.clientJobDetail:
         return _buildRoute(const JobDetailsScreen(), settings);

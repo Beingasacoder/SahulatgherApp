@@ -1,385 +1,521 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
-import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/models/booking/book_tracking.dart';
-import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/theme/theme.dart';
 
-enum StepState { done, current, pending }
-
-// MAP CARD
-
-class TrackingMapCard extends StatelessWidget {
-  final LatLng worker;
-  final LatLng customer;
-  final double height;
+/// Top Map & ETA Preview Card
+class TrackingEtaMapCard extends StatelessWidget {
   final String estimatedTime;
 
-  const TrackingMapCard({
+  const TrackingEtaMapCard({
     super.key,
-    required this.worker,
-    required this.customer,
-    required this.height,
     required this.estimatedTime,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-      child: Container(
-        decoration: BoxDecoration(
-          border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
-        ),
-        child: Column(
-          children: [
-            Container(
-              width: double.infinity,
-              color: const Color(0xFFF1F3F5),
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 10,
-              ),
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.access_time,
-                    size: 18,
-                    color: AppColors.green,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    '$estimatedTime to arrival',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.navy,
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          // ETA Banner Bar
+          Consumer(
+            builder: (context, ref, _) {
+              final strings = ref.watch(appStringsProvider);
+              final isUrdu = strings.isUrdu;
+              final etaText = isUrdu
+                  ? '$estimatedTime میں پہنچیں گے'
+                  : '$estimatedTime mein pohanchein ge';
+
+              return Container(
+                width: double.infinity,
+                color: const Color(0xFFF1F5F9),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.access_time_filled,
+                      size: 18,
+                      color: Color(0xFF16A34A),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(
-              height: height,
-              child: FlutterMap(
-                options: MapOptions(
-                  initialCameraFit: CameraFit.bounds(
-                    bounds: LatLngBounds.fromPoints([worker, customer]),
-                    padding: const EdgeInsets.all(40),
-                  ),
-                  interactionOptions: const InteractionOptions(
-                    flags: InteractiveFlag.all,
+                    const SizedBox(width: 8),
+                    Text(
+                      etaText,
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF1E293B),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+
+          // Map Graphic Preview (styled route map canvas)
+          SizedBox(
+            height: 140,
+            width: double.infinity,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _TrackingRoutePainter(),
                   ),
                 ),
-                children: [
-                  TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'com.example.sahulatgher',
-                  ),
-                  PolylineLayer(
-                    polylines: [
-                      Polyline(
-                        points: [worker, customer],
-                        strokeWidth: 4,
-                        color: AppColors.green,
-                      ),
-                    ],
-                  ),
-                  MarkerLayer(
-                    markers: [
-                      Marker(
-                        point: customer,
-                        width: 40,
-                        height: 40,
-                        alignment: Alignment.topCenter,
-                        child: const Icon(
-                          Icons.location_on,
-                          color: AppColors.orange,
-                          size: 38,
+                // Center Car / Worker Pin
+                Center(
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF16A34A),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2.5),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
                         ),
-                      ),
-                      Marker(
-                        point: worker,
-                        width: 38,
-                        height: 38,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.green,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white,
-                              width: 2,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.navigation,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.directions_car,
+                      color: Colors.white,
+                      size: 16,
+                    ),
                   ),
-                  const RichAttributionWidget(
-                    alignment: AttributionAlignment.bottomRight,
-                    attributions: [
-                      TextSourceAttribution('OpenStreetMap contributors'),
-                    ],
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// WORKER CARD
+class _TrackingRoutePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Soft map terrain
+    final bgPaint = Paint()..color = const Color(0xFFD6E4ED);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
 
-class TrackingWorkerCard extends StatelessWidget {
-  final BookingTrackingModel booking;
+    // Green patch
+    final parkPaint = Paint()
+      ..color = const Color(0xFFC7E2D5)
+      ..style = PaintingStyle.fill;
+    final parkPath = Path()
+      ..moveTo(0, size.height * 0.4)
+      ..quadraticBezierTo(size.width * 0.3, size.height * 0.3, size.width * 0.4, 0)
+      ..lineTo(0, 0)
+      ..close();
+    canvas.drawPath(parkPath, parkPaint);
+
+    // Road grid
+    final roadPaint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5;
+
+    for (double y = 15; y < size.height; y += 22) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), roadPaint);
+    }
+    for (double x = 20; x < size.width; x += 35) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), roadPaint);
+    }
+
+    // Main Avenue
+    final mainRoad = Paint()
+      ..color = const Color(0xFFFFF2D1)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.0;
+
+    final avenue = Path()
+      ..moveTo(0, size.height * 0.7)
+      ..quadraticBezierTo(size.width * 0.5, size.height * 0.5, size.width, size.height * 0.3);
+    canvas.drawPath(avenue, mainRoad);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+/// Worker Info Card
+class TrackingWorkerCard extends ConsumerWidget {
+  final BookingTrackingModel tracking;
+  final VoidCallback onCall;
+  final VoidCallback onChat;
 
   const TrackingWorkerCard({
     super.key,
-    required this.booking,
+    required this.tracking,
+    required this.onCall,
+    required this.onChat,
   });
 
   @override
-  Widget build(BuildContext context) {
-    final avatarSize = Responsive.wp(context, 13).clamp(46.0, 64.0);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+    final categoryText = isUrdu
+        ? tracking.workerUrduCategory
+        : tracking.workerCategory;
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          children: [
-            ClipOval(
-              child: Image.asset(
-                booking.workerImage,
-                width: avatarSize,
-                height: avatarSize,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => Container(
-                  width: avatarSize,
-                  height: avatarSize,
-                  color: const Color(0xFFE9EEF5),
-                  child: const Icon(
-                    Icons.person,
-                    color: AppColors.navy,
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Worker Avatar Circle
+          ClipRRect(
+            borderRadius: BorderRadius.circular(25),
+            child: Image.asset(
+              tracking.workerImage,
+              width: 50,
+              height: 50,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                width: 50,
+                height: 50,
+                color: const Color(0xFFE2E8F0),
+                child: const Icon(Icons.person, color: Color(0xFF64748B), size: 28),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Worker Details
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tracking.workerName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16.5,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF0F172A),
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    booking.workerName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge,
+                const SizedBox(height: 2),
+                Text(
+                  categoryText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: Color(0xFF64748B),
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    booking.workerCategory,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.star,
-                        size: 16,
-                        color: AppColors.orange,
+                ),
+                const SizedBox(height: 3),
+                Row(
+                  children: [
+                    const Icon(Icons.star, color: Color(0xFFF59E0B), size: 15),
+                    const SizedBox(width: 3),
+                    Text(
+                      tracking.workerRating,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF0F172A),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        booking.workerRating,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                            ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            const SizedBox(width: 5),
-            const _RoundIconButton(icon: Icons.phone_outlined),
-            const SizedBox(width: 7),
-            const _RoundIconButton(icon: Icons.chat_bubble_outline),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RoundIconButton extends StatelessWidget {
-  final IconData icon;
-
-  const _RoundIconButton({required this.icon});
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xFFF1F3F5),
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () {},
-        child: const SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(
-            Icons.circle_outlined,
-            size: 19,
-            color: AppColors.navy,
           ),
-        ),
+
+          // Call Button
+          InkWell(
+            onTap: onCall,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF1F5F9),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.phone,
+                size: 19,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Chat Button
+          InkWell(
+            onTap: onChat,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(
+                color: Color(0xFFF1F5F9),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.chat_bubble_outline,
+                size: 19,
+                color: Color(0xFF1E293B),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// PROGRESS CARD
-
-class TrackingProgressCard extends StatelessWidget {
+/// Journey to Job / Stepper Card
+class TrackingJourneyCard extends ConsumerWidget {
   final int currentStep;
 
-  const TrackingProgressCard({
+  const TrackingJourneyCard({
     super.key,
     required this.currentStep,
   });
 
-  StepState stateOf(int index) {
-    if (index < currentStep) return StepState.done;
-    if (index == currentStep) return StepState.current;
-    return StepState.pending;
-  }
-
   @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Booking Progress',
-              style: Theme.of(context).textTheme.titleLarge,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+
+    final steps = [
+      isUrdu ? 'درخواست بھیجی گئی (Request Sent)' : 'Request Bheji Gyi',
+      isUrdu ? 'مستری مل گیا (Worker Assigned)' : 'Mistri Mil Gya',
+      isUrdu ? 'راستے میں ہیں (On the Way)' : 'Raste mein hain (On the Way)',
+      isUrdu ? 'پہنچ گئے (Arrived)' : 'Pohanchan Gye (Arrived)',
+      isUrdu ? 'کام شروع ہو گیا (Work Started)' : 'Kaam Shuru Ho Gya',
+    ];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isUrdu ? strings.journeyToJob : 'Kaam Ki Taraf Safar',
+            style: const TextStyle(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF0F172A),
             ),
-            const SizedBox(height: 14),
-            for (int i = 0; i < bookingTrackingSteps.length; i++)
-              TrackingStepRow(
-                label: bookingTrackingSteps[i],
-                state: stateOf(i),
-              ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 14),
+          for (int i = 0; i < steps.length; i++)
+            _buildStepRow(
+              context: context,
+              stepIndex: i,
+              currentStep: currentStep,
+              label: steps[i],
+              isLast: i == steps.length - 1,
+            ),
+        ],
       ),
     );
   }
-}
 
-class TrackingStepRow extends StatelessWidget {
-  final String label;
-  final StepState state;
+  Widget _buildStepRow({
+    required BuildContext context,
+    required int stepIndex,
+    required int currentStep,
+    required String label,
+    required bool isLast,
+  }) {
+    final isCompleted = stepIndex < currentStep;
+    final isCurrent = stepIndex == currentStep;
 
-  const TrackingStepRow({
-    super.key,
-    required this.label,
-    required this.state,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    Widget marker;
+    Widget iconWidget;
     Color textColor;
-    FontWeight weight = FontWeight.w500;
+    FontWeight fontWeight = FontWeight.normal;
 
-    switch (state) {
-      case StepState.done:
-        marker = Container(
-          width: 22,
-          height: 22,
+    if (isCompleted) {
+      iconWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: const BoxDecoration(
+          color: Color(0xFF16A34A),
+          shape: BoxShape.circle,
+        ),
+        child: const Icon(Icons.check, size: 14, color: Colors.white),
+      );
+      textColor = const Color(0xFF1E293B);
+      fontWeight = FontWeight.w500;
+    } else if (isCurrent) {
+      iconWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: const Color(0xFFEA580C), width: 2.2),
+        ),
+        alignment: Alignment.center,
+        child: Container(
+          width: 9,
+          height: 9,
           decoration: const BoxDecoration(
-            color: AppColors.green,
+            color: Color(0xFFEA580C),
             shape: BoxShape.circle,
           ),
-          child: const Icon(
-            Icons.check,
-            size: 14,
-            color: Colors.white,
-          ),
-        );
-        textColor = AppColors.navy;
-
-      case StepState.current:
-        marker = Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: AppColors.orange,
-              width: 2,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Container(
-            width: 10,
-            height: 10,
-            decoration: const BoxDecoration(
-              color: AppColors.orange,
-              shape: BoxShape.circle,
-            ),
-          ),
-        );
-        textColor = AppColors.orange;
-        weight = FontWeight.w600;
-
-      case StepState.pending:
-        marker = Container(
-          width: 22,
-          height: 22,
-          decoration: const BoxDecoration(
-            color: Color(0xFFEEF0F3),
-            shape: BoxShape.circle,
-          ),
-        );
-        textColor = AppColors.textGrey;
+        ),
+      );
+      textColor = const Color(0xFFEA580C);
+      fontWeight = FontWeight.w600;
+    } else {
+      iconWidget = Container(
+        width: 22,
+        height: 22,
+        decoration: const BoxDecoration(
+          color: Color(0xFFE2E8F0),
+          shape: BoxShape.circle,
+        ),
+      );
+      textColor = const Color(0xFF94A3B8);
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 6.5),
       child: Row(
         children: [
-          marker,
+          iconWidget,
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               label,
               style: TextStyle(
-                fontSize: Responsive.fontSize(context, 14),
-                fontWeight: weight,
+                fontSize: 13.5,
+                fontWeight: fontWeight,
                 color: textColor,
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Bottom Action Buttons Row (Maddat & Cancel Booking)
+class TrackingActionButtons extends ConsumerWidget {
+  final VoidCallback onHelp;
+  final VoidCallback onCancel;
+
+  const TrackingActionButtons({
+    super.key,
+    required this.onHelp,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+
+    return Row(
+      children: [
+        // Maddat Button (Soft Red)
+        Expanded(
+          child: SizedBox(
+            height: 46,
+            child: ElevatedButton.icon(
+              onPressed: onHelp,
+              icon: const Icon(
+                Icons.error_outline,
+                size: 18,
+                color: Color(0xFFDC2626),
+              ),
+              label: Text(
+                isUrdu ? strings.maddatHelp : 'Maddat',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFFDC2626),
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFEE2E2),
+                foregroundColor: const Color(0xFFDC2626),
+                elevation: 0,
+                side: const BorderSide(color: Color(0xFFFCA5A5), width: 1.0),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+
+        // Cancel Booking Button (Clean White/Navy)
+        Expanded(
+          child: SizedBox(
+            height: 46,
+            child: OutlinedButton(
+              onPressed: onCancel,
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFFCBD5E1), width: 1.0),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                isUrdu ? strings.cancelBookingAction : 'Cancel Booking',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

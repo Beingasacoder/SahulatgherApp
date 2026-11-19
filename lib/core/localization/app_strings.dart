@@ -445,6 +445,19 @@ class AppStrings {
   String get acTechnicians => isUrdu ? 'اے سی ٹیکنیشنز' : 'AC Technicians';
   String get drivers => isUrdu ? 'ڈرائیورز' : 'Drivers';
   String get cooks => isUrdu ? 'باورچی' : 'Cooks';
+
+  // Booking Tracking Screen
+  String bookingTrackingTitle(String id) => isUrdu ? 'بکنگ #$id' : 'Booking #$id';
+  String arrivingInText(String time) => isUrdu ? '$time میں پہنچیں گے' : 'Arriving in $time';
+  String get journeyToJob => isUrdu ? 'کام کی طرف سفر' : 'Journey to Job';
+  String get stepRequestSent => isUrdu ? 'درخواست بھیجی گئی (Request Sent)' : 'Request Sent';
+  String get stepWorkerAssigned => isUrdu ? 'مستری مل گیا (Worker Assigned)' : 'Worker Assigned';
+  String get stepOnTheWay => isUrdu ? 'راستے میں ہیں (On the Way)' : 'On the Way';
+  String get stepArrived => isUrdu ? 'پہنچ گئے (Arrived)' : 'Arrived at Location';
+  String get stepWorkStarted => isUrdu ? 'کام شروع ہو گیا (Work Started)' : 'Work Started';
+  String get maddatHelp => isUrdu ? 'مدد' : 'Need Help';
+  String get cancelBookingAction => isUrdu ? 'بکنگ منسوخ کریں' : 'Cancel Booking';
+  String get electricianBijliMistri => isUrdu ? 'بجلی مستری (Electrician)' : 'Bijli Mistri (Electrician)';
 }
 
 final appStringsProvider = Provider<AppStrings>((ref) {
