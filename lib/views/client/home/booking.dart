@@ -4,16 +4,37 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/booking_success.dart';
+import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/booking/book_tracking_provider.dart';
 import 'package:sahulatgher/views/widgets/booking_success.dart';
 
 class BookingSuccessScreen extends ConsumerWidget {
-  const BookingSuccessScreen({super.key});
+  final ConfirmBookingModel? booking;
+
+  const BookingSuccessScreen({super.key, this.booking});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hPad = Responsive.horizontalPadding(context);
     final strings = ref.watch(appStringsProvider);
+
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    final effectiveBooking = booking ??
+        (routeArgs is ConfirmBookingModel ? routeArgs : null);
+
+    final workerName =
+        effectiveBooking?.workerName ?? bookingSuccessData.workerName;
+    final bookingId = bookingSuccessData.bookingId;
+
+    final displayBooking = BookingSuccessModel(
+      workerName: workerName,
+      dateTime: effectiveBooking?.dateTime ?? bookingSuccessData.dateTime,
+      bookingId: bookingId,
+      message: strings.isUrdu
+          ? '$workerName کی بکنگ کنفرم ہو چکی ہے۔ کاریگر جلد آپ کے پتے پر پہنچ جائے گا۔'
+          : 'Your booking is confirmed. $workerName is scheduled to arrive shortly.',
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -30,7 +51,7 @@ class BookingSuccessScreen extends ConsumerWidget {
                     child: Column(
                       children: [
                         // Success Header
-                        BookingSuccessHeader(booking: bookingSuccessData),
+                        BookingSuccessHeader(booking: displayBooking),
 
                         const SizedBox(height: 22),
 
@@ -38,7 +59,7 @@ class BookingSuccessScreen extends ConsumerWidget {
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: hPad),
                           child: BookingIdCard(
-                            bookingId: bookingSuccessData.bookingId,
+                            bookingId: bookingId,
                           ),
                         ),
 
@@ -52,10 +73,18 @@ class BookingSuccessScreen extends ConsumerWidget {
                             height: Responsive.buttonHeight(context),
                             child: ElevatedButton(
                               onPressed: () {
+                                if (effectiveBooking != null) {
+                                  ref
+                                      .read(bookTrackingProvider.notifier)
+                                      .setWorker(
+                                        name: effectiveBooking.workerName,
+                                        category: effectiveBooking.service,
+                                      );
+                                }
                                 Navigator.pushNamed(
                                   context,
                                   AppRoutes.clientBookTracking,
-                                  arguments: bookingSuccessData.bookingId,
+                                  arguments: bookingId,
                                 );
                               },
                               style: ElevatedButton.styleFrom(
@@ -101,7 +130,9 @@ class BookingSuccessScreen extends ConsumerWidget {
                                 ),
                               ),
                               child: Text(
-                                strings.isUrdu ? 'ہوم پر واپس جائیں' : 'Back to Home',
+                                strings.isUrdu
+                                    ? 'ہوم پر واپس جائیں'
+                                    : 'Back to Home',
                                 style: TextStyle(
                                   fontSize: Responsive.fontSize(context, 15),
                                   fontWeight: FontWeight.w600,

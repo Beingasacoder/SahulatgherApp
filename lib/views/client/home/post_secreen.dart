@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
@@ -26,6 +27,7 @@ class _JobPostScreenState extends ConsumerState<JobPostScreen> {
   Widget build(BuildContext context) {
     final job = ref.watch(jobPostProvider);
     final notifier = ref.read(jobPostProvider.notifier);
+    final strings = ref.watch(appStringsProvider);
 
     final hPad = Responsive.horizontalPadding(context);
 
@@ -34,18 +36,30 @@ class _JobPostScreenState extends ConsumerState<JobPostScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.navy,
         foregroundColor: Colors.white,
+        centerTitle: true,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: Text(
-          'Create Job Post',
-          style: TextStyle(
-            fontSize: Responsive.fontSize(context, 18),
-            fontWeight: FontWeight.w600,
+          strings.postJob,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
           IconButton(
             onPressed: () {},
-            icon: const Icon(Icons.more_horiz),
+            icon: const Icon(Icons.more_horiz, color: Colors.white),
           ),
         ],
       ),

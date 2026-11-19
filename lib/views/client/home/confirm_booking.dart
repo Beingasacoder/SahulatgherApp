@@ -10,12 +10,20 @@ import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/confirm_booking_widget.dart';
 
 class ConfirmBookingScreen extends ConsumerWidget {
-  const ConfirmBookingScreen({super.key});
+  final ConfirmBookingModel? customBooking;
+
+  const ConfirmBookingScreen({super.key, this.customBooking});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final hPad = Responsive.horizontalPadding(context);
     final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    final booking = customBooking ??
+        (routeArgs is ConfirmBookingModel ? routeArgs : null) ??
+        confirmBookingData;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -25,19 +33,28 @@ class ConfirmBookingScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         centerTitle: true,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: Text(
-          strings.isUrdu ? 'بکنگ کی تصدیق' : 'Confirm Booking',
-          style: TextStyle(
-            fontSize: Responsive.fontSize(context, 18),
-            fontWeight: FontWeight.w600,
+          isUrdu ? 'بکنگ کی تصدیق' : 'Confirm Booking',
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
         actions: [
           IconButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            icon: const Icon(Icons.more_horiz),
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.more_horiz, color: Colors.white),
           ),
         ],
       ),
@@ -57,20 +74,18 @@ class ConfirmBookingScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         // Worker Profile
-                        const ConfirmWorkerCard(booking: confirmBookingData),
+                        ConfirmWorkerCard(booking: booking),
 
                         const SizedBox(height: 16),
 
                         // Booking Details
-                        const ConfirmBookingDetails(
-                          booking: confirmBookingData,
-                        ),
+                        ConfirmBookingDetails(booking: booking),
 
                         const SizedBox(height: 16),
 
                         // Payment Summary Heading
                         Text(
-                          strings.isUrdu ? 'ادائیگی کی تفصیلات' : 'Payment Summary',
+                          isUrdu ? 'ادائیگی کی تفصیلات' : 'Payment Summary',
                           style: TextStyle(
                             color: AppColors.navy,
                             fontSize: Responsive.fontSize(context, 16),
@@ -81,9 +96,7 @@ class ConfirmBookingScreen extends ConsumerWidget {
                         const SizedBox(height: 10),
 
                         // Payment Summary
-                        const ConfirmPaymentSummary(
-                          booking: confirmBookingData,
-                        ),
+                        ConfirmPaymentSummary(booking: booking),
                       ],
                     ),
                   ),
@@ -112,18 +125,20 @@ class ConfirmBookingScreen extends ConsumerWidget {
                               ? clientProfile.name!.trim()
                               : 'Client';
                           await bookingVM.createBooking(
-                            service: confirmBookingData.service,
-                            address: confirmBookingData.address,
-                            date: confirmBookingData.dateTime,
+                            service: booking.service,
+                            address: booking.address,
+                            date: booking.dateTime,
                             time: '10:00 AM',
-                            amount: confirmBookingData.total.toDouble(),
+                            amount: booking.total.toDouble(),
                             clientName: clientName,
+                            workerName: booking.workerName,
                             notes: 'Booked via SahulatGhar App',
                           );
 
                           if (!context.mounted) return;
                           Navigator.of(context, rootNavigator: true).pushNamed(
                             AppRoutes.clientBookingSuccess,
+                            arguments: booking,
                           );
                         },
                         style: ElevatedButton.styleFrom(

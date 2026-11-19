@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/models/map_search/map_worker_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/map_search/map_search_provider.dart';
@@ -30,8 +31,22 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
   }
 
   void _onBookWorker(MapWorkerModel worker) {
+    final strings = ref.read(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+    final confirmData = ConfirmBookingModel(
+      workerName: worker.name,
+      workerInitials: worker.initial,
+      service: worker.localizedProfession(isUrdu),
+      dateTime: isUrdu ? 'آج · 15 منٹ میں' : 'Today · In 15 mins',
+      address: isUrdu ? 'موجودہ پتہ (قریب ترین مستری)' : 'Current Location (Nearby)',
+      paymentMethod: isUrdu ? 'کام مکمل ہونے پر نقد (Cash)' : 'Cash on completion',
+      serviceCharge: worker.pricePerVisit,
+      platformFee: 50,
+    );
+
     Navigator.of(context, rootNavigator: true).pushNamed(
       AppRoutes.clientConfirmBooking,
+      arguments: confirmData,
     );
   }
 
@@ -138,153 +153,172 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
                         ),
                       ),
 
-                      // Floating Search Bar & Filter Chips at Top of Map
+                      // Floating Search Bar & Filter Chips at Top of Map (Responsive)
                       Positioned(
                         top: 12,
-                        left: 16,
-                        right: 16,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Clean Search Container
-                            Container(
-                              height: 46,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFFE2E8F0),
-                                  width: 1.0,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.06),
-                                    blurRadius: 6,
-                                    offset: const Offset(0, 2),
-                                  ),
-                                ],
-                              ),
-                              child: Row(
-                                children: [
-                                  const SizedBox(width: 12),
-                                  const Icon(
-                                    Icons.search,
-                                    color: Color(0xFF64748B),
-                                    size: 20,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _searchController,
-                                      onChanged: notifier.setSearchQuery,
-                                      textDirection: isUrdu
-                                          ? TextDirection.rtl
-                                          : TextDirection.ltr,
-                                      style: const TextStyle(
-                                        fontSize: 13.5,
-                                        color: Color(0xFF1E293B),
-                                        fontWeight: FontWeight.normal,
-                                      ),
-                                      decoration: InputDecoration(
-                                        hintText:
-                                            strings.searchWorkerNearbyHint,
-                                        hintStyle: const TextStyle(
-                                          color: Color(0xFF64748B),
-                                          fontSize: 13.0,
-                                          fontWeight: FontWeight.normal,
-                                        ),
-                                        border: InputBorder.none,
-                                        isDense: true,
-                                        contentPadding:
-                                            const EdgeInsets.symmetric(
-                                          vertical: 10,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                  if (_searchController.text.isNotEmpty)
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.close,
-                                        size: 18,
-                                        color: Color(0xFF64748B),
-                                      ),
-                                      padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints(),
-                                      onPressed: () {
-                                        _searchController.clear();
-                                        notifier.setSearchQuery('');
-                                      },
-                                    ),
-                                  const SizedBox(width: 8),
-                                ],
-                              ),
+                        left: 0,
+                        right: 0,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: Responsive.contentMaxWidth(context),
                             ),
-
-                            const SizedBox(height: 10),
-
-                            // Filter Pills Row (Nearby, Available, Rating 4+)
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  for (int index = 0;
-                                      index < filterTabs.length;
-                                      index++)
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: InkWell(
-                                        onTap: () =>
-                                            notifier.selectFilter(index),
-                                        borderRadius:
-                                            BorderRadius.circular(20),
-                                        child: Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 7.5,
+                                  // Clean Search Container
+                                  Container(
+                                    height: 48,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: const Color(0xFFE2E8F0),
+                                        width: 1.0,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: Colors.black.withValues(alpha: 0.08),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: Row(
+                                      crossAxisAlignment: CrossAxisAlignment.center,
+                                      children: [
+                                        const SizedBox(width: 12),
+                                        const Icon(
+                                          Icons.search,
+                                          color: Color(0xFF64748B),
+                                          size: 20,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: TextField(
+                                            controller: _searchController,
+                                            onChanged: notifier.setSearchQuery,
+                                            textAlignVertical:
+                                                TextAlignVertical.center,
+                                            textDirection: isUrdu
+                                                ? TextDirection.rtl
+                                                : TextDirection.ltr,
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              color: Color(0xFF1E293B),
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            decoration: InputDecoration(
+                                              hintText:
+                                                  strings.searchWorkerNearbyHint,
+                                              hintStyle: const TextStyle(
+                                                color: Color(0xFF64748B),
+                                                fontSize: 13.5,
+                                                fontWeight: FontWeight.normal,
+                                              ),
+                                              border: InputBorder.none,
+                                              isDense: true,
+                                              contentPadding:
+                                                  const EdgeInsets.symmetric(
+                                                vertical: 12,
+                                                horizontal: 4,
+                                              ),
+                                            ),
                                           ),
-                                          decoration: BoxDecoration(
-                                            color: state.selectedFilterIndex ==
-                                                    index
-                                                ? AppColors.green
-                                                : Colors.white,
+                                        ),
+                                        if (_searchController.text.isNotEmpty)
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.close,
+                                              size: 18,
+                                              color: Color(0xFF64748B),
+                                            ),
+                                            padding: EdgeInsets.zero,
+                                            constraints: const BoxConstraints(
+                                              minWidth: 32,
+                                              minHeight: 32,
+                                            ),
+                                            onPressed: () {
+                                              _searchController.clear();
+                                              notifier.setSearchQuery('');
+                                            },
+                                          ),
+                                        const SizedBox(width: 8),
+                                      ],
+                                    ),
+                                  ),
+
+                                  const SizedBox(height: 10),
+
+                                  // Filter Pills Row (Nearby, Available, Rating 4+)
+                                  SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    physics: const BouncingScrollPhysics(),
+                                    child: Row(
+                                      children: [
+                                        for (int index = 0;
+                                            index < filterTabs.length;
+                                            index++) ...[
+                                          InkWell(
+                                            onTap: () =>
+                                                notifier.selectFilter(index),
                                             borderRadius:
                                                 BorderRadius.circular(20),
-                                            border: Border.all(
-                                              color:
-                                                  state.selectedFilterIndex ==
-                                                          index
-                                                      ? AppColors.green
-                                                      : const Color(0xFFE2E8F0),
-                                            ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withValues(
-                                                    alpha: 0.05),
-                                                blurRadius: 4,
-                                                offset: const Offset(0, 1),
+                                            child: Container(
+                                              padding: const EdgeInsets.symmetric(
+                                                horizontal: 16,
+                                                vertical: 7.5,
                                               ),
-                                            ],
-                                          ),
-                                          child: Text(
-                                            filterTabs[index],
-                                            style: TextStyle(
-                                              color:
-                                                  state.selectedFilterIndex ==
-                                                          index
-                                                      ? Colors.white
-                                                      : const Color(0xFF334155),
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
+                                              decoration: BoxDecoration(
+                                                color: state.selectedFilterIndex ==
+                                                        index
+                                                    ? AppColors.green
+                                                    : Colors.white,
+                                                borderRadius:
+                                                    BorderRadius.circular(20),
+                                                border: Border.all(
+                                                  color:
+                                                      state.selectedFilterIndex ==
+                                                              index
+                                                          ? AppColors.green
+                                                          : const Color(0xFFE2E8F0),
+                                                ),
+                                                boxShadow: [
+                                                  BoxShadow(
+                                                    color: Colors.black.withValues(
+                                                        alpha: 0.05),
+                                                    blurRadius: 4,
+                                                    offset: const Offset(0, 1),
+                                                  ),
+                                                ],
+                                              ),
+                                              child: Text(
+                                                filterTabs[index],
+                                                style: TextStyle(
+                                                  color:
+                                                      state.selectedFilterIndex ==
+                                                              index
+                                                          ? Colors.white
+                                                          : const Color(0xFF334155),
+                                                  fontSize: 12.5,
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                      ),
+                                          const SizedBox(width: 8),
+                                        ],
+                                      ],
                                     ),
+                                  ),
                                 ],
                               ),
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ],

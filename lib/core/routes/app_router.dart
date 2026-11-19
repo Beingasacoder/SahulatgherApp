@@ -16,6 +16,7 @@ import 'package:sahulatgher/views/client/home/home_secreen.dart';
 import 'package:sahulatgher/views/client/home/all_categories_screen.dart';
 import 'package:sahulatgher/views/client/home/eletrition_secreen.dart';
 import 'package:sahulatgher/views/client/home/map_search_screen.dart';
+import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/views/client/home/confirm_booking.dart';
 import 'package:sahulatgher/views/client/home/booking.dart';
 import 'package:sahulatgher/views/client/home/household_worker.dart';
@@ -137,10 +138,16 @@ class AppRouter {
         return _buildRoute(MapSearchScreen(category: mapCategory), settings);
 
       case AppRoutes.clientConfirmBooking:
-        return _buildRoute(const ConfirmBookingScreen(), settings);
+        final bookingArg = settings.arguments is ConfirmBookingModel
+            ? settings.arguments as ConfirmBookingModel
+            : null;
+        return _buildRoute(ConfirmBookingScreen(customBooking: bookingArg), settings);
 
       case AppRoutes.clientBookingSuccess:
-        return _buildRoute(const BookingSuccessScreen(), settings);
+        final bookingSuccessArg = settings.arguments is ConfirmBookingModel
+            ? settings.arguments as ConfirmBookingModel
+            : null;
+        return _buildRoute(BookingSuccessScreen(booking: bookingSuccessArg), settings);
 
       case AppRoutes.clientBookTracking:
         final bookingIdArg = settings.arguments is String ? settings.arguments as String : null;

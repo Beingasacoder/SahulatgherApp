@@ -57,6 +57,8 @@ class BookingViewModel extends Notifier<BookingState> {
     required String time,
     double amount = 0,
     String? clientName,
+    String? workerName,
+    String? workerId,
     String? notes,
   }) async {
     state = state.copyWith(isLoading: true);
@@ -67,12 +69,14 @@ class BookingViewModel extends Notifier<BookingState> {
       final booking = BookingModel(
         id: '',
         clientId: user.uid,
+        workerId: workerId,
         service: service,
         address: address,
         date: date,
         time: time,
         amount: amount,
         clientName: clientName,
+        workerName: workerName,
         notes: notes,
       );
 

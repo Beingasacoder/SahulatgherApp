@@ -18,6 +18,7 @@ class ElectricianScreen extends ConsumerStatefulWidget {
 }
 
 class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
+  bool _filterNearMe = false;
   bool _filterRating4Plus = false;
   bool _filterAvailableToday = false;
 
@@ -102,16 +103,29 @@ class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
         foregroundColor: Colors.white,
         centerTitle: true,
         elevation: 0,
+        iconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: const TextStyle(
+          color: Colors.white,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.white),
           onPressed: () => Navigator.maybePop(context),
         ),
         title: Text(
           title,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.more_horiz)),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.more_horiz, color: Colors.white),
+          ),
         ],
       ),
       body: Center(
@@ -129,16 +143,25 @@ class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
                 padding: EdgeInsets.symmetric(horizontal: hPad),
                 child: Row(
                   children: [
-                    // Near Me -> Opens Map Search Screen
+                    // Near Me -> Unselected by default, opens Map Search Screen when clicked
                     ElectricianFilterChip(
                       title: strings.nearMe,
                       icon: Icons.location_on_outlined,
-                      isSelected: true,
+                      isSelected: _filterNearMe,
                       onTap: () {
+                        setState(() {
+                          _filterNearMe = true;
+                        });
                         Navigator.of(context).pushNamed(
                           AppRoutes.clientMapSearch,
                           arguments: effectiveCategory ?? 'Electrician',
-                        );
+                        ).then((_) {
+                          if (mounted) {
+                            setState(() {
+                              _filterNearMe = false;
+                            });
+                          }
+                        });
                       },
                     ),
                     const SizedBox(width: 8),

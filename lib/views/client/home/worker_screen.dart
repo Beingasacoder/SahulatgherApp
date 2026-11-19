@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/models/worker_detail.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_detail_widget.dart';
@@ -101,7 +102,28 @@ class WorkerDetailScreen extends ConsumerWidget {
                           Navigator.of(
                             context,
                             rootNavigator: true,
-                          ).pushNamed(AppRoutes.clientConfirmBooking);
+                          ).pushNamed(
+                            AppRoutes.clientConfirmBooking,
+                            arguments: ConfirmBookingModel(
+                              workerName: workerDetail.name,
+                              workerInitials: workerDetail.initials,
+                              service: workerDetail.profession,
+                              dateTime: strings.isUrdu
+                                  ? 'آج · فوری دستیاب'
+                                  : 'Today · Available Now',
+                              address: strings.isUrdu
+                                  ? 'آپ کا پتہ'
+                                  : 'Your Address',
+                              paymentMethod: strings.isUrdu
+                                  ? 'کام مکمل ہونے پر نقد (Cash)'
+                                  : 'Cash on completion',
+                              serviceCharge: int.tryParse(
+                                      workerDetail.price.replaceAll(
+                                          RegExp(r'[^0-9]'), '')) ??
+                                  800,
+                              platformFee: 50,
+                            ),
+                          );
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.green,
