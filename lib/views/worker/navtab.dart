@@ -23,7 +23,7 @@ class NavBarContainer extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: 68,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: children,
@@ -67,24 +67,24 @@ class NavTabItem extends StatelessWidget {
           children: [
             SvgPicture.asset(
               svgPath,
-              width: 24,
-              height: 24,
+              width: 25,
+              height: 25,
               colorFilter: ColorFilter.mode(itemColor, BlendMode.srcIn),
               placeholderBuilder: (context) =>
-                  Icon(fallbackIcon, size: 24, color: itemColor),
+                  Icon(fallbackIcon, size: 25, color: itemColor),
               errorBuilder: (context, error, stackTrace) {
-                return Icon(fallbackIcon, size: 24, color: itemColor);
+                return Icon(fallbackIcon, size: 25, color: itemColor);
               },
             ),
             if (label != null) ...[
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               Text(
                 label!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: 13.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   color: itemColor,
                 ),
               ),

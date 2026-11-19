@@ -46,7 +46,7 @@ class BottomNavBar extends ConsumerWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
+          height: 68,
           child: Row(
             children: List.generate(_icons.length, (index) {
               final iconPath = _icons[index];
@@ -64,18 +64,18 @@ class BottomNavBar extends ConsumerWidget {
                     children: [
                       SvgPicture.asset(
                         iconPath,
-                        width: 24,
-                        height: 24,
+                        width: 25,
+                        height: 25,
                         colorFilter: ColorFilter.mode(itemColor, BlendMode.srcIn),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 4),
                       Text(
                         label,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                          fontSize: 13.5,
+                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                           color: itemColor,
                         ),
                       ),
