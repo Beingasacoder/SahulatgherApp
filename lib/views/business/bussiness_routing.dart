@@ -8,47 +8,41 @@ import 'package:sahulatgher/views/business/rejester/dashbord_screen.dart';
 import 'package:sahulatgher/views/business/staff/staff.dart';
 import 'package:sahulatgher/views/worker/navtab.dart';
 
-class WorkerMainShell extends ConsumerStatefulWidget {
+class BusinessMainShell extends ConsumerStatefulWidget {
   final int initialIndex;
 
-  const WorkerMainShell({super.key, this.initialIndex = 0});
+  const BusinessMainShell({super.key, this.initialIndex = 0});
 
   @override
-  ConsumerState<WorkerMainShell> createState() => _WorkerMainShellState();
+  ConsumerState<BusinessMainShell> createState() => _BusinessMainShellState();
 }
 
-class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
+class _BusinessMainShellState extends ConsumerState<BusinessMainShell> {
   late int _currentIndex;
-  late final PageController _pageController;
+
+  final List<Widget> _screens = const [
+    BusinessDashboardScreen(),
+    StaffManagementScreen(),
+    BulkJobPostScreen(),
+    BusinessProfileSettingsScreen(),
+  ];
 
   @override
   void initState() {
     super.initState();
-
     _currentIndex = widget.initialIndex.clamp(0, 3).toInt();
-
-    _pageController = PageController(initialPage: _currentIndex);
-  }
-
-  @override
-  void dispose() {
-    _pageController.dispose();
-    super.dispose();
   }
 
   void _onTabTapped(int index) {
     if (index == _currentIndex) return;
-
     setState(() {
       _currentIndex = index;
     });
-
-    _pageController.jumpToPage(index);
   }
 
   @override
   Widget build(BuildContext context) {
-    final navItems = ref.watch(workerNavProvider);
+    final navItems = ref.watch(businessNavProvider);
     final strings = ref.watch(appStringsProvider);
     final labels = [
       strings.dashboard,
@@ -58,25 +52,10 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
     ];
 
     return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        onPageChanged: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        children: [
-          BusinessDashboardScreen(),
-
-          StaffManagementScreen(),
-
-          const BulkJobPostScreen(),
-
-          const BusinessProfileSettingsScreen(),
-        ],
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _screens,
       ),
-
       bottomNavigationBar: NavBarContainer(
         children: List.generate(navItems.length, (index) {
           final item = navItems[index];

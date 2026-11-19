@@ -73,7 +73,9 @@ class JobDetailsScreen extends ConsumerWidget {
                         ),
                         const Spacer(),
                         Text(
-                          isUrdu ? 'پوسٹ کیا گیا: ${job.postedDate}' : 'Posted: ${job.postedDate}',
+                          isUrdu
+                              ? 'پوسٹ کیا گیا: ${job.postedDate}'
+                              : 'Posted: ${job.postedDate}',
                           style: TextStyle(
                             fontSize: Responsive.fontSize(context, 13),
                             color: AppColors.textGrey,
@@ -103,7 +105,9 @@ class JobDetailsScreen extends ConsumerWidget {
                     Row(
                       children: [
                         Text(
-                          isUrdu ? 'درکار: ${job.requiredWorkers} کاریگر' : 'Required: ${job.requiredWorkers} Workers',
+                          isUrdu
+                              ? 'درکار: ${job.requiredWorkers} کاریگر'
+                              : 'Required: ${job.requiredWorkers} Workers',
                           style: TextStyle(
                             fontSize: Responsive.fontSize(context, 13),
                             fontWeight: FontWeight.w700,
@@ -381,7 +385,8 @@ class _ApplicantCard extends ConsumerWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFEA580C),
                     minimumSize: const Size.fromHeight(38),
-                    side: const BorderSide(color: Color(0xFFEA580C), width: 1.5),
+                    side:
+                        const BorderSide(color: Color(0xFFEA580C), width: 1.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),

@@ -27,20 +27,13 @@ class StaffManagementScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         elevation: 0,
         centerTitle: true,
-        leading: IconButton(
-          onPressed: () {
-            if (Navigator.canPop(context)) {
-              Navigator.pop(context);
-            } else {
-              Navigator.pushReplacementNamed(
-                context,
-                AppRoutes.businessMainShell,
-                arguments: 0,
-              );
-            }
-          },
-          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
-        ),
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
+              )
+            : null,
         title: Text(
           strings.staffAndContracts,
           style: const TextStyle(

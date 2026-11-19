@@ -51,15 +51,15 @@ final businessRegistrationProvider =
 
 // shell main routing
 
-final workerNavProvider = Provider<List<WorkerNavModel>>((ref) {
+final businessNavProvider = Provider<List<WorkerNavModel>>((ref) {
   return const [
     WorkerNavModel(
       svgPath: 'assets/icons/nav/Tab-Dashboard.svg',
-      fallbackIcon: Icons.handyman_outlined,
+      fallbackIcon: Icons.dashboard_outlined,
     ),
     WorkerNavModel(
       svgPath: 'assets/icons/nav/Tab-Staff.svg',
-      fallbackIcon: Icons.assignment_outlined,
+      fallbackIcon: Icons.people_alt_outlined,
     ),
     WorkerNavModel(
       svgPath: 'assets/icons/nav/Tab-My Bids.svg',
@@ -71,6 +71,9 @@ final workerNavProvider = Provider<List<WorkerNavModel>>((ref) {
     ),
   ];
 });
+
+// Alias for backwards compatibility
+final workerNavProvider = businessNavProvider;
 
 // dashbord provider
 

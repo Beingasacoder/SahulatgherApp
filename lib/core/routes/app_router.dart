@@ -306,7 +306,7 @@ class AppRouter {
 
       case AppRoutes.businessMainShell:
         final initialIndex = (settings.arguments is int) ? settings.arguments as int : 0;
-        return _buildRoute(business_shell.WorkerMainShell(initialIndex: initialIndex), settings);
+        return _buildRoute(business_shell.BusinessMainShell(initialIndex: initialIndex), settings);
 
       case AppRoutes.businessDashboard:
         return _buildRoute(BusinessDashboardScreen(), settings);
