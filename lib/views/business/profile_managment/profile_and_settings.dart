@@ -104,9 +104,16 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                     ),
                     BusinessSettingsTile(
                       icon: Icons.people_outline,
-                      title: strings.authorizedUsers,
-                      subtitle: strings.adminAndManagerRoles,
-                      onTap: () {},
+                      title: strings.staffAndContracts,
+                      subtitle: strings.isUrdu
+                          ? 'عملہ کی حاضری اور فعال معاہدات کا انتظام'
+                          : 'Manage attendance and active staff contracts',
+                      onTap: () {
+                        Navigator.pushNamed(
+                          context,
+                          AppRoutes.businessStaff,
+                        );
+                      },
                     ),
                     BusinessSettingsTile(
                       icon: Icons.account_balance_wallet_outlined,

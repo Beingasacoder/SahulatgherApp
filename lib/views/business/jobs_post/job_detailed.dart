@@ -148,12 +148,68 @@ class JobDetailsScreen extends ConsumerWidget {
               Expanded(
                 child: Container(
                   color: AppColors.background,
-                  child: ListView.separated(
+                  child: ListView(
                     padding: EdgeInsets.fromLTRB(pad, 12, pad, 12),
-                    itemCount: applicants.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 12),
-                    itemBuilder: (_, i) =>
-                        _ApplicantCard(applicant: applicants[i]),
+                    children: [
+                      if (tab == 2) ...[
+                        InkWell(
+                          onTap: () {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.businessStaff,
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCFCE7),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: const Color(0xFF86EFAC),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.people_alt_rounded,
+                                  color: Color(0xFF15803D),
+                                  size: 20,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    isUrdu
+                                        ? 'بھرتی شدہ عملہ کی حاضری اور معاہدات "اسٹاف مینجمنٹ" میں دیکھیں'
+                                        : 'View hired staff attendance & contracts in Staff Management',
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF15803D),
+                                    ),
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.arrow_forward_ios,
+                                  size: 13,
+                                  color: Color(0xFF15803D),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                      ...applicants.map(
+                        (a) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _ApplicantCard(applicant: a),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

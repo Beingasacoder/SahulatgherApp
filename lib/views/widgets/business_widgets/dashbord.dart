@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/models/business/dashbord.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/business/profile_managment/business_alert.dart';
@@ -106,9 +107,15 @@ class BusinessDashboardHeader extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: _HeaderStatCard(
-                    title: strings.activeStaff,
-                    value: '$activeStaff',
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.pushNamed(context, AppRoutes.businessStaff);
+                    },
+                    borderRadius: BorderRadius.circular(8),
+                    child: _HeaderStatCard(
+                      title: strings.activeStaff,
+                      value: '$activeStaff',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -213,13 +220,46 @@ class BusinessStaffChartCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            strings.staffOverview,
-            style: const TextStyle(
-              color: AppColors.navy,
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                strings.staffOverview,
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              InkWell(
+                onTap: () {
+                  Navigator.pushNamed(context, AppRoutes.businessStaff);
+                },
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        strings.isUrdu ? 'عملہ دیکھیں' : 'View Staff',
+                        style: const TextStyle(
+                          color: AppColors.green,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        Icons.arrow_forward_ios,
+                        size: 11,
+                        color: AppColors.green,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 9),
           Text(
