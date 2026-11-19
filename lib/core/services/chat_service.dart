@@ -53,8 +53,18 @@ class ChatService {
     return _db
         .collection('chats')
         .where('participants', arrayContains: uid)
-        .orderBy('lastMessageTime', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map(ChatRoomModel.fromFirestore).toList());
+        .map((snap) {
+          final list = snap.docs.map(ChatRoomModel.fromFirestore).toList();
+          list.sort((a, b) {
+            final aTime = a.lastMessageTime;
+            final bTime = b.lastMessageTime;
+            if (aTime == null && bTime == null) return 0;
+            if (aTime == null) return 1;
+            if (bTime == null) return -1;
+            return bTime.compareTo(aTime);
+          });
+          return list;
+        });
   }
 }

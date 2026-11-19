@@ -447,14 +447,15 @@ class NearbyWorkerCard extends ConsumerWidget {
 
             // Book Button
             SizedBox(
-              height: 36,
+              width: 74,
+              height: 34,
               child: ElevatedButton(
                 onPressed: onBook,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.green,
                   foregroundColor: Colors.white,
                   elevation: 0,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),

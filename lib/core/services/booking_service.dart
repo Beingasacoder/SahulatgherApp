@@ -16,17 +16,37 @@ class BookingService {
   Stream<List<BookingModel>> clientBookings(String clientId) {
     return _col
         .where('clientId', isEqualTo: clientId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map(BookingModel.fromFirestore).toList());
+        .map((snap) {
+          final list = snap.docs.map(BookingModel.fromFirestore).toList();
+          list.sort((a, b) {
+            final aTime = a.createdAt;
+            final bTime = b.createdAt;
+            if (aTime == null && bTime == null) return 0;
+            if (aTime == null) return 1;
+            if (bTime == null) return -1;
+            return bTime.compareTo(aTime);
+          });
+          return list;
+        });
   }
 
   Stream<List<BookingModel>> workerBookings(String workerId) {
     return _col
         .where('workerId', isEqualTo: workerId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map(BookingModel.fromFirestore).toList());
+        .map((snap) {
+          final list = snap.docs.map(BookingModel.fromFirestore).toList();
+          list.sort((a, b) {
+            final aTime = a.createdAt;
+            final bTime = b.createdAt;
+            if (aTime == null && bTime == null) return 0;
+            if (aTime == null) return 1;
+            if (bTime == null) return -1;
+            return bTime.compareTo(aTime);
+          });
+          return list;
+        });
   }
 
   Future<void> updateStatus(String bookingId, BookingStatus status) async {

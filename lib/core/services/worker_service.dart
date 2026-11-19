@@ -34,9 +34,12 @@ class WorkerService {
     return _col
         .where('profession', isEqualTo: profession)
         .where('isAvailable', isEqualTo: true)
-        .orderBy('rating', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map(WorkerModel.fromFirestore).toList());
+        .map((snap) {
+          final list = snap.docs.map(WorkerModel.fromFirestore).toList();
+          list.sort((a, b) => b.rating.compareTo(a.rating));
+          return list;
+        });
   }
 
   Stream<List<WorkerModel>> allAvailableWorkers() {

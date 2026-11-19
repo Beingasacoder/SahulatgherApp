@@ -13,17 +13,37 @@ class PaymentService {
   Stream<List<PaymentModel>> clientPayments(String clientId) {
     return _col
         .where('clientId', isEqualTo: clientId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map(PaymentModel.fromFirestore).toList());
+        .map((snap) {
+          final list = snap.docs.map(PaymentModel.fromFirestore).toList();
+          list.sort((a, b) {
+            final aTime = a.createdAt;
+            final bTime = b.createdAt;
+            if (aTime == null && bTime == null) return 0;
+            if (aTime == null) return 1;
+            if (bTime == null) return -1;
+            return bTime.compareTo(aTime);
+          });
+          return list;
+        });
   }
 
   Stream<List<PaymentModel>> workerPayments(String workerId) {
     return _col
         .where('workerId', isEqualTo: workerId)
-        .orderBy('createdAt', descending: true)
         .snapshots()
-        .map((snap) => snap.docs.map(PaymentModel.fromFirestore).toList());
+        .map((snap) {
+          final list = snap.docs.map(PaymentModel.fromFirestore).toList();
+          list.sort((a, b) {
+            final aTime = a.createdAt;
+            final bTime = b.createdAt;
+            if (aTime == null && bTime == null) return 0;
+            if (aTime == null) return 1;
+            if (bTime == null) return -1;
+            return bTime.compareTo(aTime);
+          });
+          return list;
+        });
   }
 
   Future<void> markPaid(String paymentId) async {
