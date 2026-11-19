@@ -18,6 +18,7 @@ class AppRoutes {
   static const String clientHome = '/client/home';
   static const String clientCategoryGrid = '/client/category-grid';
   static const String clientElectrician = '/client/electrician';
+  static const String clientMapSearch = '/client/map-search';
   static const String clientConfirmBooking = '/client/confirm-booking';
   static const String clientBookingSuccess = '/client/booking-success';
   static const String clientBookTracking = '/client/book-tracking';

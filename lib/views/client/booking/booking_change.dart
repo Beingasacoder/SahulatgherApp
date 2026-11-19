@@ -106,7 +106,11 @@ class BookingChangeScreen extends ConsumerWidget {
             ? 'بکنگ منسوخی کی درخواست جمع کر دی گئی۔'
             : 'Booking cancellation request submitted.',
       );
-      Navigator.of(context).pushNamed(AppRoutes.clientJobDetail);
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      } else {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.clientJobDetail);
+      }
       return;
     }
 
@@ -130,7 +134,11 @@ class BookingChangeScreen extends ConsumerWidget {
           ? 'شیڈول کی تبدیلی کامیابی سے جمع کر دی گئی۔'
           : 'Reschedule request submitted successfully.',
     );
-    Navigator.of(context).pushNamed(AppRoutes.clientJobDetail);
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.of(context).pushReplacementNamed(AppRoutes.clientJobDetail);
+    }
   }
 
   @override

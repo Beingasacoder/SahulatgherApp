@@ -28,6 +28,13 @@ class JobDetailsScreen extends ConsumerWidget {
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
         ),
         actions: [
+          IconButton(
+            tooltip: strings.changeBookingTitle,
+            onPressed: () {
+              Navigator.of(context).pushNamed(AppRoutes.clientBookingChange);
+            },
+            icon: const Icon(Icons.edit_calendar_outlined, color: AppColors.navy),
+          ),
           IconButton(onPressed: () {}, icon: const Icon(Icons.more_horiz)),
         ],
       ),
@@ -46,6 +53,33 @@ class JobDetailsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   JobInfoCard(job: job),
+                  const SizedBox(height: 12),
+
+                  // Change / Reschedule Booking Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(context).pushNamed(AppRoutes.clientBookingChange);
+                      },
+                      icon: const Icon(Icons.edit_calendar_outlined, size: 18, color: AppColors.navy),
+                      label: Text(
+                        strings.changeBookingTitle,
+                        style: const TextStyle(
+                          color: AppColors.navy,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.navy, width: 1.2),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 18),
 
                   JobBidsHeading(bidCount: 5),

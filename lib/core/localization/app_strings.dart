@@ -424,6 +424,27 @@ class AppStrings {
   String get pleaseFillAllFields => isUrdu ? 'براہ کرم تمام خانے پُر کریں' : 'Please fill all required fields';
   String get invalidCnicError => isUrdu ? 'براہ کرم درست شناختی کارڈ نمبر درج کریں' : 'Please enter a valid 13-digit CNIC';
   String get selectAtLeastOneSkill => isUrdu ? 'براہ کرم کم از کم ایک ہنر منتخب کریں' : 'Please select at least one skill';
+
+  // Map Search Screen
+  String get mapSearchTitle => isUrdu ? 'نقشے پر تلاش' : 'Map Search';
+  String get searchWorkerNearbyHint => isUrdu ? 'اپنی لوکیشن کے پاس مستری ڈھونڈیں' : 'Find worker near your location';
+  String get nearbyFilter => isUrdu ? 'قریبی' : 'Nearby';
+  String get availableFilter => isUrdu ? 'دستیاب' : 'Available';
+  String get nearbyWorkers => isUrdu ? 'پاس کے ورکرز' : 'Nearby Workers';
+  String workersOnlineText(int count) => isUrdu ? '$count ورکرز آن لائن' : '$count Workers Online';
+  String get cnicVerifiedBadge => isUrdu ? 'شناختی تصدیق' : 'CNIC...';
+  String get perVisit => isUrdu ? 'فی وزٹ' : '/visit';
+  String get book => isUrdu ? 'بک کریں' : 'Book';
+  String get changeBookingTitle => isUrdu ? 'بکنگ تبدیل یا منسوخ کریں' : 'Change / Cancel Booking';
+
+  // Category specific titles
+  String get plumbers => isUrdu ? 'پلمبرز' : 'Plumbers';
+  String get carpenters => isUrdu ? 'کارپینٹرز' : 'Carpenters';
+  String get painters => isUrdu ? 'پینٹرز' : 'Painters';
+  String get maids => isUrdu ? 'ماسی / صفائی ملازمین' : 'Maids & Cleaners';
+  String get acTechnicians => isUrdu ? 'اے سی ٹیکنیشنز' : 'AC Technicians';
+  String get drivers => isUrdu ? 'ڈرائیورز' : 'Drivers';
+  String get cooks => isUrdu ? 'باورچی' : 'Cooks';
 }
 
 final appStringsProvider = Provider<AppStrings>((ref) {

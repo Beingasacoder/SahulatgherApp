@@ -15,6 +15,7 @@ import 'package:sahulatgher/views/client/home/page_routing.dart';
 import 'package:sahulatgher/views/client/home/home_secreen.dart';
 import 'package:sahulatgher/views/client/home/all_categories_screen.dart';
 import 'package:sahulatgher/views/client/home/eletrition_secreen.dart';
+import 'package:sahulatgher/views/client/home/map_search_screen.dart';
 import 'package:sahulatgher/views/client/home/confirm_booking.dart';
 import 'package:sahulatgher/views/client/home/booking.dart';
 import 'package:sahulatgher/views/client/home/household_worker.dart';
@@ -128,7 +129,12 @@ class AppRouter {
         return _buildRoute(const AllCategoriesScreen(), settings);
 
       case AppRoutes.clientElectrician:
-        return _buildRoute(const ElectricianScreen(), settings);
+        final categoryArg = settings.arguments is String ? settings.arguments as String : null;
+        return _buildRoute(ElectricianScreen(category: categoryArg), settings);
+
+      case AppRoutes.clientMapSearch:
+        final mapCategory = settings.arguments is String ? settings.arguments as String : null;
+        return _buildRoute(MapSearchScreen(category: mapCategory), settings);
 
       case AppRoutes.clientConfirmBooking:
         return _buildRoute(const ConfirmBookingScreen(), settings);

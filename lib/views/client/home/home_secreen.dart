@@ -512,7 +512,7 @@ class ServiceCategoryGrid extends ConsumerWidget {
 
             return InkWell(
               borderRadius: BorderRadius.circular(12),
-              onTap: () => onCategoryTap?.call(item['title']),
+              onTap: () => onCategoryTap?.call(item['subtitle'] ?? item['title']),
               child: Container(
                 decoration: BoxDecoration(
                   color: Colors.white,

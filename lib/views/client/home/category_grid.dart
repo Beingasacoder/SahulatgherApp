@@ -37,7 +37,10 @@ class CategoryGrid extends StatelessWidget {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () {
-            Navigator.of(context).pushNamed(AppRoutes.clientElectrician);
+            Navigator.of(context).pushNamed(
+              AppRoutes.clientElectrician,
+              arguments: category.name,
+            );
           },
           child: _CategoryItem(category: category, size: tileSize),
         );
@@ -133,7 +136,7 @@ class _CategoryItem extends ConsumerWidget {
             colorFilter: category.tint,
             placeholderBuilder: (_) => Container(
               decoration: BoxDecoration(
-                color: category.fg.withOpacity(0.18),
+                color: category.fg.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(

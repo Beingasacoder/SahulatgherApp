@@ -107,7 +107,7 @@ class MyBookingsScreen extends ConsumerWidget {
                               onTap: () {
                                 Navigator.of(
                                   context,
-                                ).pushNamed(AppRoutes.clientBookingChange);
+                                ).pushNamed(AppRoutes.clientJobDetail);
                               },
                             );
                           },
