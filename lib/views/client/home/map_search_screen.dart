@@ -23,16 +23,6 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
   final ScrollController _scrollController = ScrollController();
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.category != null && widget.category!.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        ref.read(mapSearchProvider.notifier).setCategoryFilter(widget.category);
-      });
-    }
-  }
-
-  @override
   void dispose() {
     _searchController.dispose();
     _scrollController.dispose();
@@ -62,6 +52,7 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
+        resizeToAvoidBottomInset: false,
         backgroundColor: Colors.white,
         appBar: AppBar(
           backgroundColor: AppColors.splashBackground,
@@ -92,201 +83,236 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
             constraints: BoxConstraints(
               maxWidth: Responsive.contentMaxWidth(context),
             ),
-            child: Stack(
+            child: Column(
               children: [
-                // 1. Vector Map Area (takes top ~52% of height)
-                Positioned.fill(
-                  bottom: MediaQuery.of(context).size.height * 0.44,
-                  child: ClipRect(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final mapWidth = constraints.maxWidth;
-                        final mapHeight = constraints.maxHeight;
-
-                        return Stack(
-                          children: [
-                            // Vector canvas background
-                            CustomPaint(
-                              size: Size(mapWidth, mapHeight),
-                              painter: CityMapPainter(),
-                            ),
-
-                            // Center User Location Pin (Orange)
-                            Positioned(
-                              left: mapWidth * 0.48 - 18,
-                              top: mapHeight * 0.48 - 25,
-                              child: const CenterLocationPin(),
-                            ),
-
-                            // Floating Worker Pins on Map
-                            ...workers.map((worker) {
-                              final posX = (worker.relativeX * mapWidth)
-                                  .clamp(10.0, mapWidth - 140.0);
-                              final posY = (worker.relativeY * mapHeight)
-                                  .clamp(120.0, mapHeight - 60.0);
-                              final isSelected =
-                                  state.selectedWorkerId == worker.id;
-
-                              return Positioned(
-                                left: posX,
-                                top: posY,
-                                child: MapWorkerMarker(
-                                  worker: worker,
-                                  isSelected: isSelected,
-                                  onTap: () {
-                                    notifier.selectWorker(worker.id);
-                                  },
-                                ),
-                              );
-                            }),
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ),
-
-                // 2. Floating Search Bar & Filter Chips at Top of Map
-                Positioned(
-                  top: 12,
-                  left: 16,
-                  right: 16,
-                  child: Column(
+                // 1. Top Section: Interactive Map + Floating Search & Filters
+                Expanded(
+                  flex: 5,
+                  child: Stack(
                     children: [
-                      // Search Container
-                      Container(
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Colors.black12,
-                              blurRadius: 8,
-                              offset: Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          children: [
-                            const SizedBox(width: 14),
-                            const Icon(
-                              Icons.search,
-                              color: Color(0xFF64748B),
-                              size: 22,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: TextField(
-                                controller: _searchController,
-                                onChanged: notifier.setSearchQuery,
-                                textDirection: isUrdu
-                                    ? TextDirection.rtl
-                                    : TextDirection.ltr,
-                                decoration: InputDecoration(
-                                  hintText: strings.searchWorkerNearbyHint,
-                                  hintStyle: const TextStyle(
-                                    color: Color(0xFF94A3B8),
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w400,
-                                  ),
-                                  border: InputBorder.none,
-                                  isDense: true,
+                      // Google Maps Vector Canvas Background
+                      Positioned.fill(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final mapWidth = constraints.maxWidth;
+                            final mapHeight = constraints.maxHeight;
+
+                            return Stack(
+                              children: [
+                                CustomPaint(
+                                  size: Size(mapWidth, mapHeight),
+                                  painter: GoogleMapsPainter(),
                                 ),
-                              ),
-                            ),
-                            if (_searchController.text.isNotEmpty)
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.close,
-                                  size: 18,
-                                  color: Color(0xFF64748B),
+
+                                // Center User Location Pin (Orange)
+                                Positioned(
+                                  left: mapWidth * 0.48 - 19,
+                                  top: mapHeight * 0.48 - 25,
+                                  child: const CenterLocationPin(),
                                 ),
-                                onPressed: () {
-                                  _searchController.clear();
-                                  notifier.setSearchQuery('');
-                                },
-                              ),
-                          ],
+
+                                // Floating Worker Pins on Map
+                                ...workers.map((worker) {
+                                  final posX = (worker.relativeX * mapWidth)
+                                      .clamp(10.0, mapWidth - 145.0);
+                                  final posY = (worker.relativeY * mapHeight)
+                                      .clamp(110.0, mapHeight - 65.0);
+                                  final isSelected =
+                                      state.selectedWorkerId == worker.id;
+
+                                  return Positioned(
+                                    left: posX,
+                                    top: posY,
+                                    child: MapWorkerMarker(
+                                      worker: worker,
+                                      isSelected: isSelected,
+                                      onTap: () {
+                                        notifier.selectWorker(worker.id);
+                                      },
+                                    ),
+                                  );
+                                }),
+                              ],
+                            );
+                          },
                         ),
                       ),
 
-                      const SizedBox(height: 10),
-
-                      // Filter Pills Row (Nearby, Available, Rating 4+)
-                      Row(
-                        children: [
-                          for (int index = 0; index < filterTabs.length; index++)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: InkWell(
-                                onTap: () => notifier.selectFilter(index),
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 8,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: state.selectedFilterIndex == index
-                                        ? AppColors.green
-                                        : Colors.white,
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: state.selectedFilterIndex == index
-                                          ? AppColors.green
-                                          : const Color(0xFFE2E8F0),
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Colors.black12,
-                                        blurRadius: 4,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Text(
-                                    filterTabs[index],
-                                    style: TextStyle(
-                                      color: state.selectedFilterIndex == index
-                                          ? Colors.white
-                                          : const Color(0xFF334155),
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
+                      // Floating Search Bar & Filter Chips at Top of Map
+                      Positioned(
+                        top: 12,
+                        left: 16,
+                        right: 16,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // Clean Search Container
+                            Container(
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: const Color(0xFFE2E8F0),
+                                  width: 1.0,
                                 ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.06),
+                                    blurRadius: 6,
+                                    offset: const Offset(0, 2),
+                                  ),
+                                ],
+                              ),
+                              child: Row(
+                                children: [
+                                  const SizedBox(width: 12),
+                                  const Icon(
+                                    Icons.search,
+                                    color: Color(0xFF64748B),
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: TextField(
+                                      controller: _searchController,
+                                      onChanged: notifier.setSearchQuery,
+                                      textDirection: isUrdu
+                                          ? TextDirection.rtl
+                                          : TextDirection.ltr,
+                                      style: const TextStyle(
+                                        fontSize: 13.5,
+                                        color: Color(0xFF1E293B),
+                                        fontWeight: FontWeight.normal,
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText:
+                                            strings.searchWorkerNearbyHint,
+                                        hintStyle: const TextStyle(
+                                          color: Color(0xFF64748B),
+                                          fontSize: 13.0,
+                                          fontWeight: FontWeight.normal,
+                                        ),
+                                        border: InputBorder.none,
+                                        isDense: true,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          vertical: 10,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  if (_searchController.text.isNotEmpty)
+                                    IconButton(
+                                      icon: const Icon(
+                                        Icons.close,
+                                        size: 18,
+                                        color: Color(0xFF64748B),
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints(),
+                                      onPressed: () {
+                                        _searchController.clear();
+                                        notifier.setSearchQuery('');
+                                      },
+                                    ),
+                                  const SizedBox(width: 8),
+                                ],
                               ),
                             ),
-                        ],
+
+                            const SizedBox(height: 10),
+
+                            // Filter Pills Row (Nearby, Available, Rating 4+)
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (int index = 0;
+                                      index < filterTabs.length;
+                                      index++)
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: InkWell(
+                                        onTap: () =>
+                                            notifier.selectFilter(index),
+                                        borderRadius:
+                                            BorderRadius.circular(20),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 16,
+                                            vertical: 7.5,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: state.selectedFilterIndex ==
+                                                    index
+                                                ? AppColors.green
+                                                : Colors.white,
+                                            borderRadius:
+                                                BorderRadius.circular(20),
+                                            border: Border.all(
+                                              color:
+                                                  state.selectedFilterIndex ==
+                                                          index
+                                                      ? AppColors.green
+                                                      : const Color(0xFFE2E8F0),
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withValues(
+                                                    alpha: 0.05),
+                                                blurRadius: 4,
+                                                offset: const Offset(0, 1),
+                                              ),
+                                            ],
+                                          ),
+                                          child: Text(
+                                            filterTabs[index],
+                                            style: TextStyle(
+                                              color:
+                                                  state.selectedFilterIndex ==
+                                                          index
+                                                      ? Colors.white
+                                                      : const Color(0xFF334155),
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
 
-                // 3. Bottom Sliding Sheet / Worker List Area
-                Align(
-                  alignment: Alignment.bottomCenter,
+                // 2. Bottom Section: Nearby Workers List Panel
+                Expanded(
+                  flex: 5,
                   child: Container(
-                    height: MediaQuery.of(context).size.height * 0.47,
                     width: double.infinity,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.vertical(
+                      borderRadius: const BorderRadius.vertical(
                         top: Radius.circular(22),
                       ),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black12,
+                          color: Colors.black.withValues(alpha: 0.08),
                           blurRadius: 10,
-                          offset: Offset(0, -3),
+                          offset: const Offset(0, -3),
                         ),
                       ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Drag Grabber Pill
+                        // Drag Grabber Bar
                         Center(
                           child: Container(
                             width: 38,

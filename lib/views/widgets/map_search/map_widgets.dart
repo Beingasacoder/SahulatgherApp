@@ -4,122 +4,165 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/models/map_search/map_worker_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
-/// Custom Painter that renders an elegant, realistic vector city map
-class CityMapPainter extends CustomPainter {
+/// Highly authentic Google Maps styled canvas painter
+class GoogleMapsPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    // 1. Base map background (soft urban beige/grey)
-    final bgPaint = Paint()..color = const Color(0xFFF1EDE6);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
+    // 1. Urban base land color (soft warm Google Maps ground)
+    final baseLand = Paint()..color = const Color(0xFFE8ECE5);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), baseLand);
 
-    // 2. Green park zones
+    // 2. Large Park / Greenery zone (Top and Top-Left)
     final parkPaint = Paint()
-      ..color = const Color(0xFFD4E7CE)
+      ..color = const Color(0xFFBCE3BE)
       ..style = PaintingStyle.fill;
 
-    // Top-left park
-    final pathPark1 = Path()
+    final parkTop = Path()
       ..moveTo(0, 0)
-      ..lineTo(size.width * 0.45, 0)
-      ..quadraticBezierTo(size.width * 0.35, size.height * 0.22, 0, size.height * 0.28)
+      ..lineTo(size.width * 0.55, 0)
+      ..quadraticBezierTo(size.width * 0.45, size.height * 0.25, size.width * 0.25, size.height * 0.22)
+      ..quadraticBezierTo(size.width * 0.05, size.height * 0.2, 0, size.height * 0.35)
       ..close();
-    canvas.drawPath(pathPark1, parkPaint);
+    canvas.drawPath(parkTop, parkPaint);
 
-    // Top-right park
-    final pathPark2 = Path()
+    // Park Top-Right
+    final parkRight = Path()
       ..moveTo(size.width * 0.72, 0)
       ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height * 0.35)
-      ..quadraticBezierTo(size.width * 0.8, size.height * 0.25, size.width * 0.72, 0)
+      ..lineTo(size.width, size.height * 0.38)
+      ..quadraticBezierTo(size.width * 0.85, size.height * 0.3, size.width * 0.72, 0)
       ..close();
-    canvas.drawPath(pathPark2, parkPaint);
+    canvas.drawPath(parkRight, parkPaint);
 
-    // Bottom-left park
-    final pathPark3 = Path()
-      ..moveTo(0, size.height * 0.6)
-      ..quadraticBezierTo(size.width * 0.3, size.height * 0.65, size.width * 0.35, size.height)
+    // Park Bottom-Left
+    final parkBottom = Path()
+      ..moveTo(0, size.height * 0.65)
+      ..quadraticBezierTo(size.width * 0.28, size.height * 0.70, size.width * 0.32, size.height)
       ..lineTo(0, size.height)
       ..close();
-    canvas.drawPath(pathPark3, parkPaint);
+    canvas.drawPath(parkBottom, parkPaint);
 
-    // 3. Lake / river water bodies (soft cyan/blue)
+    // 3. Water body (Canal / Blue lake)
     final waterPaint = Paint()
-      ..color = const Color(0xFFC3DEEE)
+      ..color = const Color(0xFFA5D4E8)
       ..style = PaintingStyle.fill;
 
     final lakePath = Path()
-      ..moveTo(size.width * 0.65, size.height * 0.62)
-      ..quadraticBezierTo(size.width * 0.78, size.height * 0.55, size.width * 0.82, size.height * 0.68)
-      ..quadraticBezierTo(size.width * 0.84, size.height * 0.78, size.width * 0.70, size.height * 0.76)
+      ..moveTo(size.width * 0.65, size.height * 0.65)
+      ..quadraticBezierTo(size.width * 0.78, size.height * 0.58, size.width * 0.86, size.height * 0.70)
+      ..quadraticBezierTo(size.width * 0.88, size.height * 0.84, size.width * 0.72, size.height * 0.82)
       ..close();
     canvas.drawPath(lakePath, waterPaint);
 
-    // 4. City block layout / grid borders
-    final blockBorder = Paint()
-      ..color = const Color(0xFFE2DDD2)
+    // 4. Urban Blocks / Lots
+    final lotPaint = Paint()
+      ..color = const Color(0xFFDFE3DC)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0;
 
-    for (double y = 40; y < size.height; y += 45) {
-      for (double x = 30; x < size.width; x += 60) {
+    for (double y = 30; y < size.height; y += 42) {
+      for (double x = 20; x < size.width; x += 55) {
         final r = RRect.fromRectAndRadius(
-          Rect.fromLTWH(x, y, 45, 32),
-          const Radius.circular(4),
+          Rect.fromLTWH(x, y, 42, 28),
+          const Radius.circular(3),
         );
-        canvas.drawRRect(r, blockBorder);
+        canvas.drawRRect(r, lotPaint);
       }
     }
 
-    // 5. Secondary roads (white with subtle outline)
-    final secondaryRoadCasing = Paint()
-      ..color = const Color(0xFFDED8CD)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 7.0;
-
-    final secondaryRoad = Paint()
+    // 5. Minor Residential Streets (White lines)
+    final minorRoad = Paint()
       ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0;
+      ..strokeWidth = 3.5;
 
-    // Road 1 (Diagonal bottom-left to top-right)
-    final road1 = Path()
-      ..moveTo(-20, size.height * 0.7)
-      ..quadraticBezierTo(size.width * 0.4, size.height * 0.45, size.width + 20, size.height * 0.15);
-    canvas.drawPath(road1, secondaryRoadCasing);
-    canvas.drawPath(road1, secondaryRoad);
+    // Diagonal grid streets
+    for (double offset = -size.height; offset < size.width + size.height; offset += 65) {
+      canvas.drawLine(
+        Offset(offset, 0),
+        Offset(offset + size.height * 0.7, size.height),
+        minorRoad,
+      );
+      canvas.drawLine(
+        Offset(offset, size.height),
+        Offset(offset + size.height * 0.7, 0),
+        minorRoad,
+      );
+    }
 
-    // Road 2 (Top-left to center-right)
-    final road2 = Path()
-      ..moveTo(size.width * 0.15, -20)
-      ..quadraticBezierTo(size.width * 0.35, size.height * 0.5, size.width + 20, size.height * 0.6);
-    canvas.drawPath(road2, secondaryRoadCasing);
-    canvas.drawPath(road2, secondaryRoad);
-
-    // 6. Major Highway / Primary road (orange/gold accent)
-    final mainRoadCasing = Paint()
-      ..color = const Color(0xFFEFBB6F)
+    // 6. Secondary Avenues (wider white roads with grey casing)
+    final secRoadCasing = Paint()
+      ..color = const Color(0xFFD0D7D0)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 9.0;
+      ..strokeWidth = 6.0;
 
-    final mainRoad = Paint()
-      ..color = const Color(0xFFFFD580)
+    final secRoad = Paint()
+      ..color = Colors.white
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 6.5;
+      ..strokeWidth = 4.5;
 
-    final highway = Path()
-      ..moveTo(-20, size.height * 0.35)
+    // Avenue 1
+    final ave1 = Path()
+      ..moveTo(-10, size.height * 0.6)
+      ..quadraticBezierTo(size.width * 0.45, size.height * 0.45, size.width + 10, size.height * 0.15);
+    canvas.drawPath(ave1, secRoadCasing);
+    canvas.drawPath(ave1, secRoad);
+
+    // Avenue 2
+    final ave2 = Path()
+      ..moveTo(size.width * 0.2, -10)
+      ..quadraticBezierTo(size.width * 0.35, size.height * 0.5, size.width + 10, size.height * 0.65);
+    canvas.drawPath(ave2, secRoadCasing);
+    canvas.drawPath(ave2, secRoad);
+
+    // 7. Major Arterial Highway (Google Maps signature gold/orange)
+    final highwayCasing = Paint()
+      ..color = const Color(0xFFF3C06B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8.5;
+
+    final highway = Paint()
+      ..color = const Color(0xFFFFD574)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 6.0;
+
+    final mainHighway = Path()
+      ..moveTo(-10, size.height * 0.38)
       ..lineTo(size.width * 0.48, size.height * 0.48)
-      ..lineTo(size.width + 20, size.height * 0.42);
+      ..lineTo(size.width + 10, size.height * 0.42);
+    canvas.drawPath(mainHighway, highwayCasing);
+    canvas.drawPath(mainHighway, highway);
 
-    canvas.drawPath(highway, mainRoadCasing);
-    canvas.drawPath(highway, mainRoad);
+    final verticalHighway = Path()
+      ..moveTo(size.width * 0.48, -10)
+      ..lineTo(size.width * 0.48, size.height + 10);
+    canvas.drawPath(verticalHighway, highwayCasing);
+    canvas.drawPath(verticalHighway, highway);
 
-    // Vertical arterial road
-    final verticalRoad = Path()
-      ..moveTo(size.width * 0.5, -20)
-      ..lineTo(size.width * 0.48, size.height + 20);
-    canvas.drawPath(verticalRoad, mainRoadCasing);
-    canvas.drawPath(verticalRoad, mainRoad);
+    // 8. Subtle Map Neighborhood Labels (Typography)
+    _drawText(canvas, 'DHA Phase 5', Offset(size.width * 0.18, size.height * 0.15), 11.5, const Color(0xFF8A9A86));
+    _drawText(canvas, 'Main Boulevard', Offset(size.width * 0.52, size.height * 0.44), 10.0, const Color(0xFFA5926B));
+    _drawText(canvas, 'Gulberg III', Offset(size.width * 0.62, size.height * 0.20), 11.0, const Color(0xFF8A9A86));
+    _drawText(canvas, 'Sector B', Offset(size.width * 0.15, size.height * 0.72), 10.5, const Color(0xFF8A9A86));
+    _drawText(canvas, 'Lahore Cantt', Offset(size.width * 0.68, size.height * 0.52), 10.5, const Color(0xFF8A9A86));
+  }
+
+  void _drawText(Canvas canvas, String text, Offset offset, double fontSize, Color color) {
+    final textSpan = TextSpan(
+      text: text,
+      style: TextStyle(
+        color: color,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 0.5,
+      ),
+    );
+    final textPainter = TextPainter(
+      text: textSpan,
+      textDirection: TextDirection.ltr,
+    );
+    textPainter.layout();
+    textPainter.paint(canvas, offset);
   }
 
   @override
@@ -150,7 +193,7 @@ class MapWorkerMarker extends StatelessWidget {
         children: [
           // Dark capsule with name and distance
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
             decoration: BoxDecoration(
               color: isSelected ? AppColors.green : const Color(0xFF2C4356),
               borderRadius: BorderRadius.circular(16),
@@ -218,8 +261,8 @@ class CenterLocationPin extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 36,
-          height: 36,
+          width: 38,
+          height: 38,
           decoration: BoxDecoration(
             color: const Color(0xFFEF7D24),
             shape: BoxShape.circle,
@@ -236,7 +279,6 @@ class CenterLocationPin extends StatelessWidget {
             child: Icon(Icons.circle, color: Colors.white, size: 10),
           ),
         ),
-        // Ground shadow
         Container(
           width: 14,
           height: 5,
@@ -276,7 +318,7 @@ class NearbyWorkerCard extends ConsumerWidget {
       borderRadius: BorderRadius.circular(14),
       child: Container(
         margin: const EdgeInsets.only(bottom: 11),
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(14),

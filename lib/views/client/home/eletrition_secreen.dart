@@ -22,18 +22,36 @@ class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
   bool _filterAvailableToday = false;
 
   String _resolveCategoryTitle(String? category, AppStrings strings) {
-    if (category == null || category.isEmpty) {
+    if (category == null || category.trim().isEmpty) {
       return strings.electricians;
     }
-    final lower = category.toLowerCase();
-    if (lower.contains('electrician')) return strings.electricians;
-    if (lower.contains('plumb')) return strings.plumbers;
-    if (lower.contains('carpent')) return strings.carpenters;
-    if (lower.contains('paint')) return strings.painters;
-    if (lower.contains('maid') || lower.contains('clean')) return strings.maids;
-    if (lower.contains('ac')) return strings.acTechnicians;
-    if (lower.contains('driver')) return strings.drivers;
-    if (lower.contains('cook')) return strings.cooks;
+    final lower = category.toLowerCase().trim();
+    final isUrdu = strings.isUrdu;
+
+    if (lower.contains('electric') || lower.contains('bijli')) {
+      return isUrdu ? 'الیکٹریشنز' : 'Electricians';
+    }
+    if (lower.contains('plumb')) {
+      return isUrdu ? 'پلمبرز' : 'Plumbers';
+    }
+    if (lower.contains('carpent') || lower.contains('barhai')) {
+      return isUrdu ? 'کارپینٹرز' : 'Carpenters';
+    }
+    if (lower.contains('paint') || lower.contains('rang')) {
+      return isUrdu ? 'پینٹرز' : 'Painters';
+    }
+    if (lower.contains('maid') || lower.contains('kaam wali') || lower.contains('clean')) {
+      return isUrdu ? 'ماسی / ملازمین' : 'Maids & Cleaners';
+    }
+    if (lower.contains('ac') || lower.contains('refriger')) {
+      return isUrdu ? 'اے سی ٹیکنیشنز' : 'AC Technicians';
+    }
+    if (lower.contains('driver')) {
+      return isUrdu ? 'ڈرائیورز' : 'Drivers';
+    }
+    if (lower.contains('cook') || lower.contains('bawarchi') || lower.contains('chef')) {
+      return isUrdu ? 'ماہر باورچی' : 'Professional Cooks';
+    }
     return category;
   }
 
@@ -41,10 +59,27 @@ class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
     final hPad = Responsive.horizontalPadding(context);
-    final categoryName = widget.category ?? 'Electrician';
-    final title = _resolveCategoryTitle(widget.category, strings);
 
-    var workers = getWorkersForCategory(widget.category);
+    // Read category from widget or route arguments
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    String? effectiveCategory = widget.category;
+    if (effectiveCategory == null || effectiveCategory.trim().isEmpty) {
+      if (routeArgs is String) {
+        effectiveCategory = routeArgs;
+      } else if (routeArgs != null) {
+        try {
+          effectiveCategory = (routeArgs as dynamic).name ??
+              (routeArgs as dynamic)['title'] ??
+              (routeArgs as dynamic)['subtitle'] ??
+              routeArgs.toString();
+        } catch (_) {
+          effectiveCategory = routeArgs.toString();
+        }
+      }
+    }
+
+    final title = _resolveCategoryTitle(effectiveCategory, strings);
+    var workers = getWorkersForCategory(effectiveCategory);
 
     if (_filterRating4Plus) {
       workers = workers.where((w) {
@@ -67,6 +102,10 @@ class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
         foregroundColor: Colors.white,
         centerTitle: true,
         elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: Colors.white),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: Text(
           title,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
@@ -98,7 +137,7 @@ class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
                       onTap: () {
                         Navigator.of(context).pushNamed(
                           AppRoutes.clientMapSearch,
-                          arguments: categoryName,
+                          arguments: effectiveCategory ?? 'Electrician',
                         );
                       },
                     ),

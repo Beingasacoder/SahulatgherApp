@@ -14,8 +14,8 @@ const List<MapWorkerModel> kDefaultMapWorkers = [
     pricePerVisit: 600,
     hasCnicVerified: true,
     isOnline: true,
-    relativeX: 0.26,
-    relativeY: 0.28,
+    relativeX: 0.22,
+    relativeY: 0.32,
   ),
   MapWorkerModel(
     id: '2',
@@ -29,8 +29,8 @@ const List<MapWorkerModel> kDefaultMapWorkers = [
     pricePerVisit: 400,
     hasCnicVerified: false,
     isOnline: true,
-    relativeX: 0.72,
-    relativeY: 0.37,
+    relativeX: 0.68,
+    relativeY: 0.45,
   ),
   MapWorkerModel(
     id: '3',
@@ -44,8 +44,8 @@ const List<MapWorkerModel> kDefaultMapWorkers = [
     pricePerVisit: 500,
     hasCnicVerified: false,
     isOnline: true,
-    relativeX: 0.33,
-    relativeY: 0.44,
+    relativeX: 0.28,
+    relativeY: 0.58,
   ),
   MapWorkerModel(
     id: '4',
@@ -59,7 +59,22 @@ const List<MapWorkerModel> kDefaultMapWorkers = [
     pricePerVisit: 700,
     hasCnicVerified: true,
     isOnline: true,
-    relativeX: 0.65,
+    relativeX: 0.58,
+    relativeY: 0.28,
+  ),
+  MapWorkerModel(
+    id: '5',
+    name: 'Zubair Painter',
+    initial: 'ZP',
+    profession: 'Painter',
+    urduProfession: 'پینٹر',
+    distanceKm: 1.9,
+    rating: 4.8,
+    reviewsCount: 175,
+    pricePerVisit: 650,
+    hasCnicVerified: true,
+    isOnline: true,
+    relativeX: 0.42,
     relativeY: 0.22,
   ),
 ];
@@ -98,22 +113,7 @@ class MapSearchState {
   List<MapWorkerModel> get filteredWorkers {
     var list = List<MapWorkerModel>.from(allWorkers);
 
-    // Apply category filter if set and not empty or "all"
-    if (categoryFilter != null &&
-        categoryFilter!.isNotEmpty &&
-        categoryFilter!.toLowerCase() != 'all') {
-      final cat = categoryFilter!.toLowerCase();
-      final catMatched = list.where((w) {
-        return w.profession.toLowerCase().contains(cat) ||
-            cat.contains(w.profession.toLowerCase());
-      }).toList();
-      // If we found matching workers in this category, filter by them
-      if (catMatched.isNotEmpty) {
-        list = catMatched;
-      }
-    }
-
-    // Apply search query
+    // Apply search query first (if user types in search bar)
     if (searchQuery.trim().isNotEmpty) {
       final q = searchQuery.toLowerCase().trim();
       list = list.where((w) {
@@ -123,17 +123,19 @@ class MapSearchState {
       }).toList();
     }
 
-    // Apply filter tab: 0: Nearby (distance <= 2.5), 1: Available (isOnline), 2: Rating 4+
+    // Apply Filter Tab:
+    // 0: Nearby (All sorted by distance)
+    // 1: Available (Only isOnline)
+    // 2: Rating 4+ (rating >= 4.5)
     switch (selectedFilterIndex) {
       case 1:
         list = list.where((w) => w.isOnline).toList();
         break;
       case 2:
-        list = list.where((w) => w.rating >= 4.0).toList();
+        list = list.where((w) => w.rating >= 4.5).toList();
         break;
       case 0:
       default:
-        // Sorted by distance
         list.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
         break;
     }
