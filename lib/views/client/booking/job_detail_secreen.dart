@@ -23,6 +23,10 @@ class JobDetailsScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         automaticallyImplyLeading: true,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back, color: AppColors.navy),
+          onPressed: () => Navigator.maybePop(context),
+        ),
         title: Text(
           strings.isUrdu ? 'کام کی تفصیلات' : 'Job Details',
           style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),

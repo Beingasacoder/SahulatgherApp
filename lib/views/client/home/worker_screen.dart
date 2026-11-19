@@ -4,18 +4,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/models/eletrition.dart';
 import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/models/worker_detail.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_detail_widget.dart';
 
 class WorkerDetailScreen extends ConsumerWidget {
-  const WorkerDetailScreen({super.key});
+  final WorkerDetailModel? worker;
+
+  const WorkerDetailScreen({super.key, this.worker});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
     final hPad = Responsive.horizontalPadding(context);
+
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    WorkerDetailModel activeWorker = workerDetail;
+    if (worker != null) {
+      activeWorker = worker!;
+    } else if (routeArgs is WorkerDetailModel) {
+      activeWorker = routeArgs;
+    } else if (routeArgs is ElectricianModel) {
+      activeWorker = WorkerDetailModel.fromElectrician(routeArgs);
+    }
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -36,7 +49,7 @@ class WorkerDetailScreen extends ConsumerWidget {
                       children: [
                         // Profile Header
                         WorkerProfileHeader(
-                          worker: workerDetail,
+                          worker: activeWorker,
                           onBack: () => Navigator.pop(context),
                           onShare: () {},
                         ),
@@ -47,13 +60,13 @@ class WorkerDetailScreen extends ConsumerWidget {
                             horizontal: hPad,
                             vertical: 20,
                           ),
-                          child: WorkerStats(worker: workerDetail),
+                          child: WorkerStats(worker: activeWorker),
                         ),
 
                         // Price Card
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: hPad),
-                          child: WorkerPriceCard(price: workerDetail.price),
+                          child: WorkerPriceCard(price: activeWorker.price),
                         ),
 
                         const SizedBox(height: 24),
@@ -76,7 +89,7 @@ class WorkerDetailScreen extends ConsumerWidget {
                         // Review
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: hPad),
-                          child: WorkerReviewCard(review: workerDetail.review),
+                          child: WorkerReviewCard(review: activeWorker.review),
                         ),
 
                         const SizedBox(height: 24),
@@ -105,9 +118,9 @@ class WorkerDetailScreen extends ConsumerWidget {
                           ).pushNamed(
                             AppRoutes.clientConfirmBooking,
                             arguments: ConfirmBookingModel(
-                              workerName: workerDetail.name,
-                              workerInitials: workerDetail.initials,
-                              service: workerDetail.profession,
+                              workerName: activeWorker.name,
+                              workerInitials: activeWorker.initials,
+                              service: activeWorker.profession,
                               dateTime: strings.isUrdu
                                   ? 'آج · فوری دستیاب'
                                   : 'Today · Available Now',
@@ -118,7 +131,7 @@ class WorkerDetailScreen extends ConsumerWidget {
                                   ? 'کام مکمل ہونے پر نقد (Cash)'
                                   : 'Cash on completion',
                               serviceCharge: int.tryParse(
-                                      workerDetail.price.replaceAll(
+                                      activeWorker.price.replaceAll(
                                           RegExp(r'[^0-9]'), '')) ??
                                   800,
                               platformFee: 50,

@@ -17,6 +17,8 @@ import 'package:sahulatgher/views/client/home/all_categories_screen.dart';
 import 'package:sahulatgher/views/client/home/eletrition_secreen.dart';
 import 'package:sahulatgher/views/client/home/map_search_screen.dart';
 import 'package:sahulatgher/models/confim_booking.dart';
+import 'package:sahulatgher/models/eletrition.dart';
+import 'package:sahulatgher/models/worker_detail.dart';
 import 'package:sahulatgher/views/client/home/confirm_booking.dart';
 import 'package:sahulatgher/views/client/home/booking.dart';
 import 'package:sahulatgher/views/client/home/household_worker.dart';
@@ -220,7 +222,12 @@ class AppRouter {
         return _buildRoute(const ReviewScreen(), settings);
 
       case AppRoutes.clientWorkerDetail:
-        return _buildRoute(const WorkerDetailScreen(), settings);
+        final workerArg = settings.arguments is WorkerDetailModel
+            ? settings.arguments as WorkerDetailModel
+            : (settings.arguments is ElectricianModel
+                ? WorkerDetailModel.fromElectrician(settings.arguments as ElectricianModel)
+                : null);
+        return _buildRoute(WorkerDetailScreen(worker: workerArg), settings);
 
       // Worker
       case AppRoutes.workerCertificates:

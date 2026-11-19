@@ -247,7 +247,10 @@ class _ElectricianScreenState extends ConsumerState<ElectricianScreen> {
                               Navigator.of(
                                 context,
                                 rootNavigator: true,
-                              ).pushNamed(AppRoutes.clientWorkerDetail);
+                              ).pushNamed(
+                                AppRoutes.clientWorkerDetail,
+                                arguments: workers[index],
+                              );
                             },
                           );
                         },

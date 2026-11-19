@@ -1,3 +1,5 @@
+import 'package:sahulatgher/models/eletrition.dart';
+
 class WorkerReviewModel {
   final String customerName;
   final String initials;
@@ -38,6 +40,30 @@ class WorkerDetailModel {
     required this.verificationBadges,
     required this.review,
   });
+
+  factory WorkerDetailModel.fromElectrician(ElectricianModel worker) {
+    return WorkerDetailModel(
+      name: worker.name,
+      initials: worker.initial,
+      profession: worker.category,
+      rating: worker.rating,
+      totalReviews: worker.jobs,
+      experience: '5+ yrs',
+      completedJobs: '${worker.jobs}+',
+      price: worker.price,
+      verificationBadges: const [
+        'CNIC Verified',
+        'Police Certified',
+      ],
+      review: const WorkerReviewModel(
+        customerName: 'Ayesha Raza',
+        initials: 'AR',
+        rating: '5.0',
+        date: 'Recent',
+        comment: 'Very professional, polite and arrived on time.',
+      ),
+    );
+  }
 }
 
 const workerDetail = WorkerDetailModel(

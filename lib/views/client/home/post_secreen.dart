@@ -4,12 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/job_service.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/post_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
-import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
+import 'package:sahulatgher/viewmodels/booking/job_detail_provider.dart';
 import 'package:sahulatgher/views/widgets/post_widget.dart';
 
 class JobPostScreen extends ConsumerStatefulWidget {
@@ -211,34 +212,65 @@ class _JobPostScreenState extends ConsumerState<JobPostScreen> {
                       child: ElevatedButton(
                         onPressed: () async {
                           final jobData = ref.read(jobPostProvider);
-                          final bookingVM =
-                              ref.read(bookingViewModelProvider.notifier);
-                          final clientProfile = ref.read(currentUserProfileProvider).value;
-                          final clientName = (clientProfile?.name != null && clientProfile!.name!.trim().isNotEmpty)
+                          final clientProfile =
+                              ref.read(currentUserProfileProvider).value;
+                          final clientName = (clientProfile?.name != null &&
+                                  clientProfile!.name!.trim().isNotEmpty)
                               ? clientProfile.name!.trim()
                               : 'Client';
-                          await bookingVM.createBooking(
-                            service: jobData.category.isNotEmpty
-                                ? jobData.category
-                                : 'General Service',
-                            address: 'Lahore, Pakistan',
-                            date: DateTime.now().toString().split(' ')[0],
-                            time: 'Standard Time',
-                            clientName: clientName,
-                            notes: jobData.title.isNotEmpty
-                                ? '${jobData.title}: ${jobData.description}'
-                                : 'Job posted from app',
-                          );
+                          final user = ref.read(firebaseUserProvider).value;
+
+                          // 1. Save to Firestore 'jobs' collection (NOT 'bookings')
+                          if (user != null) {
+                            try {
+                              await ref.read(jobServiceProvider).createJob(
+                                    clientId: user.uid,
+                                    clientName: clientName,
+                                    category: jobData.category.isNotEmpty
+                                        ? jobData.category
+                                        : 'General Service',
+                                    title: jobData.title.isNotEmpty
+                                        ? jobData.title
+                                        : 'Required Service',
+                                    description: jobData.description.isNotEmpty
+                                        ? jobData.description
+                                        : 'Job posted from app',
+                                    budget: 'Rs 2,500 – 4,000',
+                                    location: 'Lahore, Pakistan',
+                                  );
+                            } catch (_) {}
+                          }
+
+                          // 2. Update dynamic JobDetailsProvider so client's posted job section shows this data
+                          ref.read(jobDetailsProvider.notifier).updateFromPost(
+                                category: jobData.category.isNotEmpty
+                                    ? jobData.category
+                                    : 'General Service',
+                                title: jobData.title,
+                                description: jobData.description,
+                                budget: 'Rs 2,500 – 4,000',
+                                location: 'Lahore, Pakistan',
+                              );
+
+                          // 3. Reset form
+                          ref.read(jobPostProvider.notifier).resetForm();
 
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Job posted successfully!'),
+                            SnackBar(
+                              content: Text(
+                                strings.isUrdu
+                                    ? 'جاب کامیابی سے پوسٹ ہو گئی!'
+                                    : 'Job posted successfully!',
+                              ),
                               backgroundColor: AppColors.green,
                             ),
                           );
-                          Navigator.of(context, rootNavigator: true).pushNamed(
-                            AppRoutes.clientBookingSuccess,
+
+                          // 4. Navigate directly to Job Details Screen (showing the posted job and bids), NOT booking!
+                          Navigator.of(context, rootNavigator: true)
+                              .pushReplacementNamed(
+                            AppRoutes.clientJobDetail,
                           );
                         },
                         style: ElevatedButton.styleFrom(
