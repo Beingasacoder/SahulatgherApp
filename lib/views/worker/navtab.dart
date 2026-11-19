@@ -23,7 +23,7 @@ class NavBarContainer extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 68,
+          height: 70,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: children,
@@ -83,7 +83,7 @@ class NavTabItem extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 13.5,
+                  fontSize: 14.0,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                   color: itemColor,
                 ),
