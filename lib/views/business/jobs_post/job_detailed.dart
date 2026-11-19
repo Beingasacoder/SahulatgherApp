@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/business/job_detail.dart';
 import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/views/client/chat_nav/chat_screen.dart';
 
 class JobDetailsScreen extends ConsumerWidget {
   const JobDetailsScreen({super.key});
@@ -161,16 +161,38 @@ class JobDetailsScreen extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.fromLTRB(pad, 8, pad, 12),
                 child: ElevatedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isUrdu
+                              ? 'تمام امیدواروں کو کامیابی سے شارٹ لسٹ کر دیا گیا ہے۔'
+                              : 'All applicants successfully shortlisted.',
+                        ),
+                        backgroundColor: AppColors.green,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.green,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(24),
+                    ),
                     minimumSize: Size.fromHeight(
                       Responsive.buttonHeight(context),
                     ),
                   ),
                   child: Text(
-                    isUrdu ? 'تمام امیدواروں کو شارٹ لسٹ کریں' : 'Bulk Actions: Shortlist All',
-                    style: const TextStyle(color: Colors.white),
+                    isUrdu
+                        ? 'تمام امیدواروں کو شارٹ لسٹ کریں'
+                        : 'Bulk Actions: Shortlist All',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -192,6 +214,16 @@ class _ApplicantCard extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
 
+    void openInterviewChat() {
+      Navigator.of(context).pushNamed(
+        AppRoutes.businessChat,
+        arguments: {
+          'name': applicant.name,
+          'role': applicant.specialty,
+        },
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -205,7 +237,7 @@ class _ApplicantCard extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               InkWell(
-                onTap: () => ChatScreen(),
+                onTap: openInterviewChat,
                 child: CircleAvatar(
                   radius: 18,
                   backgroundColor: AppColors.navy,
@@ -246,10 +278,10 @@ class _ApplicantCard extends ConsumerWidget {
               const SizedBox(width: 8),
               Text(
                 applicant.expectedSalary,
-                style: TextStyle(
-                  fontSize: Responsive.fontSize(context, 14),
+                style: const TextStyle(
+                  fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.green,
+                  color: Color(0xFF15803D),
                 ),
               ),
             ],
@@ -259,29 +291,49 @@ class _ApplicantCard extends ConsumerWidget {
             children: [
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          isUrdu
+                              ? '${applicant.name} کو شارٹ لسٹ کر دیا گیا ہے۔'
+                              : '${applicant.name} shortlisted.',
+                        ),
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  },
                   style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.green,
+                    side: const BorderSide(color: AppColors.green, width: 1.5),
                     minimumSize: const Size.fromHeight(38),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: Text(isUrdu ? 'شارٹ لسٹ' : 'Shortlist'),
+                  child: Text(
+                    isUrdu ? 'شارٹ لسٹ' : 'Shortlist',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: OutlinedButton(
-                  onPressed: () {},
+                  onPressed: openInterviewChat,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.orange,
+                    foregroundColor: const Color(0xFFEA580C),
                     minimumSize: const Size.fromHeight(38),
-                    side: const BorderSide(color: AppColors.orange, width: 1.5),
+                    side: const BorderSide(color: Color(0xFFEA580C), width: 1.5),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: Text(isUrdu ? 'انٹرویو' : 'Interview'),
+                  child: Text(
+                    isUrdu ? 'انٹرویو' : 'Interview',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
             ],

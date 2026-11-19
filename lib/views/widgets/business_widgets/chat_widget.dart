@@ -7,12 +7,30 @@ import 'package:sahulatgher/theme/app_color.dart';
 
 class ChatAppBar extends ConsumerWidget {
   final VoidCallback onTap;
+  final String? name;
+  final String? role;
 
-  const ChatAppBar({super.key, required this.onTap});
+  const ChatAppBar({
+    super.key,
+    required this.onTap,
+    this.name,
+    this.role,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final effectiveName = name ?? (strings.isUrdu ? 'عمران شیخ' : 'Imran Sheikh');
+    final effectiveRole = role ?? (strings.isUrdu ? 'الیکٹریشن' : 'Electrician');
+
+    String initials = 'IS';
+    final parts = effectiveName.trim().split(' ');
+    if (parts.length >= 2) {
+      initials = '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+    } else if (parts.isNotEmpty && parts.first.isNotEmpty) {
+      initials = parts.first[0].toUpperCase();
+    }
+
     return Container(
       height: 64,
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -31,12 +49,12 @@ class ChatAppBar extends ConsumerWidget {
 
           GestureDetector(
             onTap: onTap,
-            child: const CircleAvatar(
+            child: CircleAvatar(
               radius: 16,
               backgroundColor: AppColors.navy,
               child: Text(
-                'IS',
-                style: TextStyle(
+                initials,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -55,7 +73,7 @@ class ChatAppBar extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    strings.isUrdu ? 'عمران شیخ — الیکٹریشن' : 'Imran Sheikh — Electrician',
+                    '$effectiveName — $effectiveRole',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

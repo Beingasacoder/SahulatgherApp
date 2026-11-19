@@ -44,6 +44,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Widget build(BuildContext context) {
     final messages = ref.watch(chatProvider);
 
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    String? workerName;
+    String? workerRole;
+    if (routeArgs is Map<String, dynamic>) {
+      workerName = routeArgs['name'] as String?;
+      workerRole = routeArgs['role'] as String?;
+    } else if (routeArgs is String) {
+      workerName = routeArgs;
+    }
+
     // Listen to modal state separately.
     ref.listen<bool>(chatModalProvider, (previous, next) {
       if (next) {
@@ -64,16 +74,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
 
-      body: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: Responsive.contentMaxWidth(context),
-          ),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: Responsive.contentMaxWidth(context),
+            ),
 
-          child: Column(
-            children: [
-              // Header
-              ChatAppBar(onTap: showContactModal),
+            child: Column(
+              children: [
+                // Header
+                ChatAppBar(
+                  onTap: showContactModal,
+                  name: workerName,
+                  role: workerRole,
+                ),
 
               // Messages
               Expanded(
@@ -93,7 +108,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         ),
       ),
-    );
+    ),
+  );
   }
 
   @override

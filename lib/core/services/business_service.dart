@@ -56,4 +56,64 @@ class BusinessService {
       return doc.data() as Map<String, dynamic>?;
     });
   }
+
+  // Staff Attendance
+  Future<void> recordStaffAttendance({
+    required String businessId,
+    required String staffId,
+    required String staffName,
+    required String role,
+    required String status,
+    required String checkIn,
+  }) async {
+    await _col.doc(businessId).collection('attendance').doc(staffId).set({
+      'staffId': staffId,
+      'name': staffName,
+      'role': role,
+      'status': status,
+      'checkIn': checkIn,
+      'date': DateTime.now().toIso8601String().split('T').first,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  // Contracts
+  Future<String> createContract({
+    required String businessId,
+    required String staffName,
+    required String role,
+    required String monthlyPay,
+    required String startDate,
+    required String renewalDate,
+  }) async {
+    final doc = await _col.doc(businessId).collection('contracts').add({
+      'name': staffName,
+      'role': role,
+      'monthlyPay': monthlyPay,
+      'startDate': startDate,
+      'renewalDate': renewalDate,
+      'status': 'active',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    return doc.id;
+  }
+
+  // Corporate Job Applicants
+  Future<void> updateApplicantStatus({
+    required String businessId,
+    required String jobId,
+    required String applicantId,
+    required String status, // 'shortlisted', 'interviewed', 'hired'
+  }) async {
+    await _col
+        .doc(businessId)
+        .collection('jobs')
+        .doc(jobId)
+        .collection('applicants')
+        .doc(applicantId)
+        .set({
+      'status': status,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
 }

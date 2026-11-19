@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/services/business_service.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
@@ -13,6 +14,7 @@ class BusinessDashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dashboard = ref.watch(businessDashboardProvider);
+    final strings = ref.watch(appStringsProvider);
     final businessProfile = ref.watch(currentBusinessProfileProvider).value;
 
     final companyName =
@@ -74,6 +76,94 @@ class BusinessDashboardScreen extends ConsumerWidget {
                             AppRoutes.businessJobPost,
                           );
                         },
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Corporate Job Details Card
+                      InkWell(
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.businessJobDetails,
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.04),
+                                blurRadius: 4,
+                                offset: const Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    strings.isUrdu
+                                        ? 'فعال کارپوریٹ پوسٹ'
+                                        : 'Active Corporate Job',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                  const Icon(
+                                    Icons.arrow_forward_ios,
+                                    size: 13,
+                                    color: Color(0xFF64748B),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                strings.isUrdu
+                                    ? 'آفس کلیننگ — ماہانہ معاہدہ'
+                                    : 'Office Cleaning — Monthly Contract',
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E293B),
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  const Text(
+                                    'Rs 25,000/month',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF15803D),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    strings.isUrdu
+                                        ? '· 2/4 بھرتی شدہ'
+                                        : '· 2/4 Filled',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFFEA580C),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                   ),

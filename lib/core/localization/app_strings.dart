@@ -458,6 +458,31 @@ class AppStrings {
   String get maddatHelp => isUrdu ? 'مدد' : 'Need Help';
   String get cancelBookingAction => isUrdu ? 'بکنگ منسوخ کریں' : 'Cancel Booking';
   String get electricianBijliMistri => isUrdu ? 'بجلی مستری (Electrician)' : 'Bijli Mistri (Electrician)';
+
+  // Business - Staff & Contracts Screen
+  String get staffAndContracts => isUrdu ? 'اسٹاف اور معاہدے' : 'Staff & Contracts';
+  String get tabAttendance => isUrdu ? 'حاضری' : 'Attendance';
+  String get tabContracts => isUrdu ? 'معاہدے' : 'Contracts';
+  String get statusPresent => isUrdu ? 'حاضر' : 'Present';
+  String get statusLate => isUrdu ? 'لیٹ' : 'Late';
+  String get statusAbsent => isUrdu ? 'غیر حاضر' : 'Absent';
+  String get activeContractsTitle => isUrdu ? 'فعال معاہدے' : 'Active Contracts';
+  String get renewalDateLabel => isUrdu ? 'تجدید کی تاریخ' : 'Renewal Date';
+
+  // Business - Corporate Job Details Screen
+  String get corporateJobDetails => isUrdu ? 'ملازمت کی تفصیلات' : 'Job Details';
+  String get tabApplicants => isUrdu ? 'امیدوار' : 'Applicants';
+  String get tabShortlist => isUrdu ? 'شارٹ لسٹ' : 'Shortlist';
+  String get tabHired => isUrdu ? 'بھرتی شدہ' : 'Hired';
+  String get btnShortlist => isUrdu ? 'شارٹ لسٹ' : 'Shortlist';
+  String get btnInterview => isUrdu ? 'انٹرویو' : 'Interview';
+  String get btnBulkShortlistAll => isUrdu ? 'تمام امیدواروں کو شارٹ لسٹ کریں' : 'Bulk Actions: Shortlist All';
+  String get requiredWorkersLabel => isUrdu ? 'درکار کاریگر' : 'Required Workers';
+  String get filledWorkersLabel => isUrdu ? 'پر ہو گئیں' : 'Filled';
+
+  // Business - Chat Screen
+  String get typeMessageHint => isUrdu ? 'پیغام لکھیں...' : 'Type a message...';
+  String get lastSeenPrefix => isUrdu ? 'آخری بار دیکھا گیا' : 'Last seen';
 }
 
 final appStringsProvider = Provider<AppStrings>((ref) {

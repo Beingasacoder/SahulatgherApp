@@ -1,27 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
-import 'package:sahulatgher/models/business/staff_modal.dart';
+import 'package:sahulatgher/models/business/staff_contract.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 
 class StaffManagementScreen extends ConsumerWidget {
   const StaffManagementScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final staff = ref.watch(staffListProvider);
+    final selectedTab = ref.watch(staffContractsTabProvider);
     final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
     final pad = Responsive.horizontalPadding(context);
 
+    final attendanceList = ref.watch(attendanceProvider);
+    final contractsList = ref.watch(contractsProvider);
+
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color(0xFFF8FAFC),
       appBar: AppBar(
-        backgroundColor: AppColors.background,
-        title: Text(strings.staffManagement),
+        backgroundColor: AppColors.navy,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        leading: IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
+        ),
+        title: Text(
+          strings.staffAndContracts,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.more_horiz)),
+          IconButton(
+            onPressed: () {},
+            icon: const Icon(Icons.more_horiz, color: Colors.white),
+          ),
         ],
       ),
       body: Center(
@@ -31,37 +53,176 @@ class StaffManagementScreen extends ConsumerWidget {
           ),
           child: Column(
             children: [
-              const SizedBox(height: 8),
-              const _FilterChips(),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListView.separated(
-                  padding: EdgeInsets.symmetric(horizontal: pad),
-                  itemCount: staff.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, i) => _StaffCard(staff: staff[i]),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(pad, 12, pad, 16),
-                child: SizedBox(
-                  width: Responsive.wp(context, 40).clamp(140.0, 220.0),
-                  height: Responsive.buttonHeight(context),
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.green,
-
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+              // Top Tab Bar (Attendance / Contracts)
+              Container(
+                color: Colors.white,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _TopTabItem(
+                        title: strings.tabAttendance,
+                        isSelected: selectedTab == 0,
+                        onTap: () =>
+                            ref.read(staffContractsTabProvider.notifier).select(0),
                       ),
                     ),
-
-                    onPressed: () {},
-                    child: Text(
-                      strings.addStaff,
-                      style: const TextStyle(color: Colors.white),
+                    Expanded(
+                      child: _TopTabItem(
+                        title: strings.tabContracts,
+                        isSelected: selectedTab == 1,
+                        onTap: () =>
+                            ref.read(staffContractsTabProvider.notifier).select(1),
+                      ),
                     ),
-                  ),
+                  ],
+                ),
+              ),
+
+              const Divider(height: 1, color: Color(0xFFE2E8F0)),
+
+              // Body Content
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(pad, 14, pad, 24),
+                  children: [
+                    if (selectedTab == 0) ...[
+                      // Attendance View
+                      // Date Row
+                      Text(
+                        isUrdu
+                            ? 'آج — 15 نومبر 2024 (جمعہ)'
+                            : 'Aaj — 15 Nov 2024 (Jumma)',
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Attendance Summary Pill Card
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFE2E8F0)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _SummaryChip(
+                              color: const Color(0xFF16A34A),
+                              label: isUrdu ? 'حاضر: 2' : 'Present: 2',
+                            ),
+                            _SummaryChip(
+                              color: const Color(0xFFEA580C),
+                              label: isUrdu ? 'لیٹ: 1' : 'Late: 1',
+                            ),
+                            _SummaryChip(
+                              color: const Color(0xFFDC2626),
+                              label: isUrdu ? 'غیر حاضر: 1' : 'Absent: 1',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+
+                      // Staff Attendance Cards
+                      ...attendanceList.map((item) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _AttendanceCard(
+                            item: item,
+                            onTap: () {
+                              Navigator.of(context).pushNamed(
+                                AppRoutes.businessChat,
+                                arguments: {
+                                  'name': item.name,
+                                  'role': item.role,
+                                },
+                              );
+                            },
+                          ),
+                        );
+                      }),
+
+                      const SizedBox(height: 16),
+
+                      // Active Contracts Heading
+                      Text(
+                        '${strings.activeContractsTitle} (${contractsList.length})',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E293B),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+
+                      // Contracts Cards
+                      ...contractsList.map((c) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _ContractCard(
+                            contract: c,
+                            onTap: () {
+                              Navigator.of(context).pushNamed(
+                                AppRoutes.businessChat,
+                                arguments: {
+                                  'name': c.name,
+                                  'role': c.role,
+                                },
+                              );
+                            },
+                          ),
+                        );
+                      }),
+                    ] else ...[
+                      // Contracts View
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '${strings.activeContractsTitle} (${contractsList.length})',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1E293B),
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () {},
+                            icon: const Icon(Icons.add, size: 16),
+                            label: Text(
+                              isUrdu ? 'نیا معاہدہ' : 'New Contract',
+                              style: const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+
+                      ...contractsList.map((c) {
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: _ContractCard(
+                            contract: c,
+                            onTap: () {
+                              Navigator.of(context).pushNamed(
+                                AppRoutes.businessChat,
+                                arguments: {
+                                  'name': c.name,
+                                  'role': c.role,
+                                },
+                              );
+                            },
+                          ),
+                        );
+                      }),
+                    ],
+                  ],
                 ),
               ),
             ],
@@ -72,155 +233,241 @@ class StaffManagementScreen extends ConsumerWidget {
   }
 }
 
-class _FilterChips extends ConsumerWidget {
-  const _FilterChips();
+class _TopTabItem extends StatelessWidget {
+  final String title;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _TopTabItem({
+    required this.title,
+    required this.isSelected,
+    required this.onTap,
+  });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(staffFilterProvider);
-    final strings = ref.watch(appStringsProvider);
-    final pad = Responsive.horizontalPadding(context);
-
-    final items = <StaffFilter, String>{
-      StaffFilter.all: '${strings.allStaff} (15)',
-      StaffFilter.active: '${strings.active} (12)',
-      StaffFilter.leave: '${strings.offDuty} (2)',
-      StaffFilter.terminated: strings.isUrdu ? 'فارغ (1)' : 'Term (1)',
-    };
-
-    return SizedBox(
-      height: 40,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: pad),
-        children: items.entries.map((e) {
-          final isSelected = e.key == selected;
-          final isActiveChip = e.key == StaffFilter.active;
-
-          Color bg = Colors.white;
-          Color border = AppColors.border;
-          Color text = AppColors.navy;
-
-          if (isSelected && e.key == StaffFilter.all) {
-            bg = AppColors.navy;
-            border = AppColors.navy;
-            text = Colors.white;
-          } else if (isActiveChip) {
-            bg = AppColors.greenLight;
-            border = AppColors.green;
-            text = AppColors.green;
-          }
-
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: GestureDetector(
-              onTap: () => ref.read(staffFilterProvider.notifier).select(e.key),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: border),
-                ),
-                child: Text(
-                  e.value,
-                  style: TextStyle(
-                    fontSize: Responsive.fontSize(context, 13),
-                    fontWeight: FontWeight.w600,
-                    color: text,
-                  ),
-                ),
-              ),
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: isSelected ? AppColors.green : Colors.transparent,
+              width: 2.5,
             ),
-          );
-        }).toList(),
+          ),
+        ),
+        child: Center(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+              color: isSelected ? AppColors.green : const Color(0xFF64748B),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-class _StaffCard extends ConsumerWidget {
-  final StaffModel staff;
+class _SummaryChip extends StatelessWidget {
+  final Color color;
+  final String label;
 
-  const _StaffCard({required this.staff});
+  const _SummaryChip({required this.color, required this.label});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context).textTheme;
-    final strings = ref.watch(appStringsProvider);
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 6,
-            offset: Offset(0, 2),
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
           ),
-        ],
-      ),
-      child: Row(
-        children: [
-          CircleAvatar(
-            radius: 18,
-            backgroundColor: AppColors.navy,
-            child: Text(
-              staff.initials,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: Responsive.fontSize(context, 12),
-                fontWeight: FontWeight.w700,
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF334155),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AttendanceCard extends StatelessWidget {
+  final AttendanceModel item;
+  final VoidCallback onTap;
+
+  const _AttendanceCard({required this.item, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    Color badgeColor;
+    String badgeText;
+
+    switch (item.status) {
+      case AttendanceStatus.present:
+        badgeColor = const Color(0xFF15803D); // Green
+        badgeText = 'Hazir';
+        break;
+      case AttendanceStatus.late:
+        badgeColor = const Color(0xFFEA580C); // Orange
+        badgeText = 'Late';
+        break;
+      case AttendanceStatus.absent:
+        badgeColor = const Color(0xFFEA580C); // Orange/Red
+        badgeText = 'Absent';
+        break;
+    }
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Row(
+          children: [
+            // Avatar
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: const Color(0xFF1E2D3B),
+              child: Text(
+                item.initials,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(width: 12),
+
+            // Staff Details
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.name,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF1E293B),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${item.role} · In: ${item.checkIn}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // Status Badge
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+              decoration: BoxDecoration(
+                color: badgeColor,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                badgeText,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ContractCard extends StatelessWidget {
+  final ContractModel contract;
+  final VoidCallback onTap;
+
+  const _ContractCard({required this.contract, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFE2E8F0)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  strings.isUrdu ? (staff.urduName ?? staff.name) : staff.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.titleMedium?.copyWith(
-                    fontSize: Responsive.fontSize(context, 16),
+                  contract.name,
+                  style: const TextStyle(
+                    fontSize: 14,
                     fontWeight: FontWeight.w700,
+                    color: Color(0xFF1E293B),
                   ),
                 ),
-                const SizedBox(height: 2),
                 Text(
-                  strings.isUrdu ? (staff.urduRole ?? staff.role) : staff.role,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.bodyMedium?.copyWith(
-                    fontSize: Responsive.fontSize(context, 13),
+                  contract.monthlyPay,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF15803D),
                   ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              color: AppColors.green,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              strings.active,
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: Responsive.fontSize(context, 13),
-                fontWeight: FontWeight.w600,
+            const SizedBox(height: 3),
+            Text(
+              '${contract.role} · Start: ${contract.startDate}',
+              style: const TextStyle(
+                fontSize: 12,
+                color: Color(0xFF64748B),
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              'Renewal Date: ${contract.renewalDate}',
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFFEA580C),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
