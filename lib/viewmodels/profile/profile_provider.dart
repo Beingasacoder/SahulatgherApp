@@ -1,4 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/notification/notification_viewmodel.dart';
 import 'package:sahulatgher/models/profile/adress_profile.dart';
 import 'package:sahulatgher/models/profile/camplain.dart';
 import 'package:sahulatgher/models/profile/help_profile_mode.dart';
@@ -116,7 +119,40 @@ final notificationProvider =
 class NotificationNotifier extends Notifier<List<NotificationModel>> {
   @override
   List<NotificationModel> build() {
-    return demoNotifications;
+    final fbNotifsAsync = ref.watch(notificationsProvider);
+    return fbNotifsAsync.maybeWhen(
+      data: (fbNotifs) {
+        if (fbNotifs.isNotEmpty) {
+          return fbNotifs.map((n) {
+            IconData icon = Icons.notifications_outlined;
+            Color iconColor = AppColors.navy;
+            Color iconBg = const Color(0xFFF0F4F8);
+
+            if (n.type == 'booking') {
+              icon = Icons.calendar_today_outlined;
+              iconColor = AppColors.green;
+              iconBg = const Color(0xFFE4F5EB);
+            } else if (n.type == 'bid') {
+              icon = Icons.local_offer_outlined;
+              iconColor = AppColors.orange;
+              iconBg = const Color(0xFFFFF3DE);
+            }
+
+            return NotificationModel(
+              title: n.title,
+              message: n.body,
+              time: 'Recent',
+              icon: icon,
+              iconColor: iconColor,
+              iconBg: iconBg,
+              isUnread: !n.isRead,
+            );
+          }).toList();
+        }
+        return demoNotifications;
+      },
+      orElse: () => demoNotifications,
+    );
   }
 
   // Mark one notification as read
@@ -134,6 +170,7 @@ class NotificationNotifier extends Notifier<List<NotificationModel>> {
     state = [
       for (final item in state) item.copyWith(isUnread: false),
     ];
+    ref.read(notificationViewModelProvider.notifier).markAllRead();
   }
 
   // Delete notification

@@ -134,7 +134,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ),
       );
 
-      if (Navigator.canPop(context)) {
+      if (_isExistingProfile && Navigator.canPop(context)) {
         Navigator.pop(context);
       } else {
         Navigator.pushNamedAndRemoveUntil(

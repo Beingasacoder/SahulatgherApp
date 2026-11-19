@@ -7,6 +7,7 @@ import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/post_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/post_widget.dart';
 
@@ -198,6 +199,10 @@ class _JobPostScreenState extends ConsumerState<JobPostScreen> {
                           final jobData = ref.read(jobPostProvider);
                           final bookingVM =
                               ref.read(bookingViewModelProvider.notifier);
+                          final clientProfile = ref.read(currentUserProfileProvider).value;
+                          final clientName = (clientProfile?.name != null && clientProfile!.name!.trim().isNotEmpty)
+                              ? clientProfile.name!.trim()
+                              : 'Client';
                           await bookingVM.createBooking(
                             service: jobData.category.isNotEmpty
                                 ? jobData.category
@@ -205,6 +210,7 @@ class _JobPostScreenState extends ConsumerState<JobPostScreen> {
                             address: 'Lahore, Pakistan',
                             date: DateTime.now().toString().split(' ')[0],
                             time: 'Standard Time',
+                            clientName: clientName,
                             notes: jobData.title.isNotEmpty
                                 ? '${jobData.title}: ${jobData.description}'
                                 : 'Job posted from app',

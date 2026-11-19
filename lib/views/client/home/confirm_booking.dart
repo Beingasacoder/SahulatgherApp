@@ -5,6 +5,7 @@ import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/confirm_booking_widget.dart';
 
@@ -106,13 +107,17 @@ class ConfirmBookingScreen extends ConsumerWidget {
                           // Save real booking to Firestore
                           final bookingVM =
                               ref.read(bookingViewModelProvider.notifier);
+                          final clientProfile = ref.read(currentUserProfileProvider).value;
+                          final clientName = (clientProfile?.name != null && clientProfile!.name!.trim().isNotEmpty)
+                              ? clientProfile.name!.trim()
+                              : 'Client';
                           await bookingVM.createBooking(
                             service: confirmBookingData.service,
                             address: confirmBookingData.address,
                             date: confirmBookingData.dateTime,
                             time: '10:00 AM',
                             amount: confirmBookingData.total.toDouble(),
-                            clientName: 'Client',
+                            clientName: clientName,
                             notes: 'Booked via SahulatGhar App',
                           );
 

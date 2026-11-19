@@ -105,7 +105,9 @@ class WorkerDashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: WorkerDashboardMetricCard(
                             title: strings.todaysEarnings,
-                            value: dashboard.totalEarnings,
+                            value: worker != null && worker.dailyRate > 0
+                                ? (strings.isUrdu ? 'روپے ${worker.dailyRate.toInt()}' : 'Rs ${worker.dailyRate.toInt()}')
+                                : dashboard.totalEarnings,
                             valueColor: AppColors.green,
                           ),
                         ),
@@ -113,7 +115,9 @@ class WorkerDashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: WorkerDashboardMetricCard(
                             title: strings.completedJobs,
-                            value: dashboard.completedJobs,
+                            value: worker != null
+                                ? '${worker.totalJobs}'
+                                : dashboard.completedJobs,
                             valueColor: AppColors.navy,
                           ),
                         ),
@@ -121,7 +125,9 @@ class WorkerDashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: WorkerDashboardMetricCard(
                             title: strings.rating,
-                            value: '⭐ ${dashboard.rating}',
+                            value: worker != null
+                                ? '⭐ ${worker.rating > 0 ? worker.rating.toStringAsFixed(1) : "5.0"}'
+                                : '⭐ ${dashboard.rating}',
                             valueColor: AppColors.navy,
                           ),
                         ),

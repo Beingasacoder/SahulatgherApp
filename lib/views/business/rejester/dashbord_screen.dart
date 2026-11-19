@@ -25,6 +25,11 @@ class BusinessDashboardScreen extends ConsumerWidget {
             : ((businessProfile?['businessType'] as String?) ??
                 dashboard.businessName);
 
+    final rawStaff = businessProfile?['numberOfEmployees'];
+    final activeStaff = rawStaff is int
+        ? rawStaff
+        : (rawStaff is String ? int.tryParse(rawStaff) ?? dashboard.activeStaff : dashboard.activeStaff);
+
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
 
@@ -37,7 +42,7 @@ class BusinessDashboardScreen extends ConsumerWidget {
             BusinessDashboardHeader(
               companyName: companyName,
               businessName: businessName,
-              activeStaff: dashboard.activeStaff,
+              activeStaff: activeStaff,
               openPosts: dashboard.openPosts,
               monthlySpend: dashboard.monthlySpend,
             ),

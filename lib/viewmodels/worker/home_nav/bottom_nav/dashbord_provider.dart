@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/models/firebase/booking_model.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/active_job.dart';
+import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/chat/worker_chat_massages.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/worker_avalability.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/worker_big.dart';
@@ -303,38 +305,95 @@ final workerJobDetailsProvider = Provider<WorkerJobDetailsModel>((ref) {
 // Active Jobs Provider
 
 final workerActiveJobsProvider = Provider<List<WorkerActiveJobModel>>((ref) {
-  return const [
-    WorkerActiveJobModel(
-      id: '1',
-      clientName: 'Ahmed Khan',
-      serviceTitle: 'Electrician — Wiring Repair',
-      urduServiceTitle: 'الیکٹریشن — وائرنگ کی مرمت',
-      location: 'DHA Phase 5, Lahore',
-      urduLocation: 'ڈی ایچ اے فیز 5، لاہور',
-      scheduledTime: 'Today, 3:00 PM',
-      urduScheduledTime: 'آج، سہ پہر 3:00',
-      price: 'Rs 3,500',
-      urduPrice: '3,500 روپے',
-      status: 'In Progress',
-      urduStatus: 'جاری ہے',
-      isInProgress: true,
-    ),
-    WorkerActiveJobModel(
-      id: '2',
-      clientName: 'Farhan Ali',
-      serviceTitle: 'Switch Board & Breaker Replacement',
-      urduServiceTitle: 'سوئچ بورڈ اور بریکر کی تبدیلی',
-      location: 'Gulberg III, Lahore',
-      urduLocation: 'گلبرگ 3، لاہور',
-      scheduledTime: 'Tomorrow, 11:00 AM',
-      urduScheduledTime: 'کل، صبح 11:00',
-      price: 'Rs 2,200',
-      urduPrice: '2,200 روپے',
-      status: 'Scheduled',
-      urduStatus: 'طے شدہ',
-      isInProgress: false,
-    ),
-  ];
+  final workerBookingsAsync = ref.watch(workerBookingsProvider);
+  return workerBookingsAsync.maybeWhen(
+    data: (bookings) {
+      if (bookings.isNotEmpty) {
+        return bookings.map((b) {
+          final isInProgress = b.status == BookingStatus.inProgress;
+          return WorkerActiveJobModel(
+            id: b.id,
+            clientName: b.clientName ?? 'Customer',
+            serviceTitle: b.service.isNotEmpty ? b.service : 'General Service',
+            urduServiceTitle: b.service.isNotEmpty ? b.service : 'عام سروس',
+            location: b.address.isNotEmpty ? b.address : 'Lahore',
+            urduLocation: b.address.isNotEmpty ? b.address : 'لاہور',
+            scheduledTime: '${b.date}, ${b.time}',
+            urduScheduledTime: '${b.date}, ${b.time}',
+            price: 'Rs ${b.amount > 0 ? b.amount.toInt() : 1500}',
+            urduPrice: '${b.amount > 0 ? b.amount.toInt() : 1500} روپے',
+            status: isInProgress ? 'In Progress' : 'Scheduled',
+            urduStatus: isInProgress ? 'جاری ہے' : 'طے شدہ',
+            isInProgress: isInProgress,
+          );
+        }).toList();
+      }
+      return const [
+        WorkerActiveJobModel(
+          id: '1',
+          clientName: 'Ahmed Khan',
+          serviceTitle: 'Electrician — Wiring Repair',
+          urduServiceTitle: 'الیکٹریشن — وائرنگ کی مرمت',
+          location: 'DHA Phase 5, Lahore',
+          urduLocation: 'ڈی ایچ اے فیز 5، لاہور',
+          scheduledTime: 'Today, 3:00 PM',
+          urduScheduledTime: 'آج، سہ پہر 3:00',
+          price: 'Rs 3,500',
+          urduPrice: '3,500 روپے',
+          status: 'In Progress',
+          urduStatus: 'جاری ہے',
+          isInProgress: true,
+        ),
+        WorkerActiveJobModel(
+          id: '2',
+          clientName: 'Farhan Ali',
+          serviceTitle: 'Switch Board & Breaker Replacement',
+          urduServiceTitle: 'سوئچ بورڈ اور بریکر کی تبدیلی',
+          location: 'Gulberg III, Lahore',
+          urduLocation: 'گلبرگ 3، لاہور',
+          scheduledTime: 'Tomorrow, 11:00 AM',
+          urduScheduledTime: 'کل، صبح 11:00',
+          price: 'Rs 2,200',
+          urduPrice: '2,200 روپے',
+          status: 'Scheduled',
+          urduStatus: 'طے شدہ',
+          isInProgress: false,
+        ),
+      ];
+    },
+    orElse: () => const [
+      WorkerActiveJobModel(
+        id: '1',
+        clientName: 'Ahmed Khan',
+        serviceTitle: 'Electrician — Wiring Repair',
+        urduServiceTitle: 'الیکٹریشن — وائرنگ کی مرمت',
+        location: 'DHA Phase 5, Lahore',
+        urduLocation: 'ڈی ایچ اے فیز 5، لاہور',
+        scheduledTime: 'Today, 3:00 PM',
+        urduScheduledTime: 'آج، سہ پہر 3:00',
+        price: 'Rs 3,500',
+        urduPrice: '3,500 روپے',
+        status: 'In Progress',
+        urduStatus: 'جاری ہے',
+        isInProgress: true,
+      ),
+      WorkerActiveJobModel(
+        id: '2',
+        clientName: 'Farhan Ali',
+        serviceTitle: 'Switch Board & Breaker Replacement',
+        urduServiceTitle: 'سوئچ بورڈ اور بریکر کی تبدیلی',
+        location: 'Gulberg III, Lahore',
+        urduLocation: 'گلبرگ 3، لاہور',
+        scheduledTime: 'Tomorrow, 11:00 AM',
+        urduScheduledTime: 'کل، صبح 11:00',
+        price: 'Rs 2,200',
+        urduPrice: '2,200 روپے',
+        status: 'Scheduled',
+        urduStatus: 'طے شدہ',
+        isInProgress: false,
+      ),
+    ],
+  );
 });
 
 // Worker Chat List Provider
