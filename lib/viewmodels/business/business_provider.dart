@@ -62,8 +62,8 @@ final workerNavProvider = Provider<List<WorkerNavModel>>((ref) {
       fallbackIcon: Icons.assignment_outlined,
     ),
     WorkerNavModel(
-      svgPath: 'assets/icons/nav/Tab-Jobs.svg',
-      fallbackIcon: Icons.chat_bubble_outline_rounded,
+      svgPath: 'assets/icons/nav/Tab-My Bids.svg',
+      fallbackIcon: Icons.work_outline_rounded,
     ),
     WorkerNavModel(
       svgPath: 'assets/icons/nav/Tab-Profile.svg',

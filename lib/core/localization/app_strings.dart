@@ -101,6 +101,8 @@ class AppStrings {
   String get ntnNumber => isUrdu ? 'این ٹی این نمبر (اختیاری)' : 'NTN Number (Optional)';
   String get cityArea => isUrdu ? 'شہر / علاقہ' : 'City / Area';
   String get businessDashboard => isUrdu ? 'بزنس ڈیش بورڈ' : 'Business Dashboard';
+  String get dashboard => isUrdu ? 'ڈیش بورڈ' : 'Dashboard';
+  String get navJob => isUrdu ? 'جاب' : 'Job';
   String get activeStaff => isUrdu ? 'موجودہ عملہ' : 'Active Staff';
   String get openPosts => isUrdu ? 'اوپن جابز' : 'Open Posts';
   String get monthlySpend => isUrdu ? 'ماہانہ خرچ' : 'Monthly Spend';

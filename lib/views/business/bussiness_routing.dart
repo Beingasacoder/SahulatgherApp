@@ -51,10 +51,10 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
     final navItems = ref.watch(workerNavProvider);
     final strings = ref.watch(appStringsProvider);
     final labels = [
-      strings.businessDashboard,
+      strings.dashboard,
       strings.navStaff,
-      strings.navPostJob,
-      strings.settings,
+      strings.navJob,
+      strings.navProfile,
     ];
 
     return Scaffold(
