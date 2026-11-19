@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,7 +173,20 @@ class WorkerCertificatesUploadScreen extends ConsumerWidget {
                       width: double.infinity,
                       height: Responsive.buttonHeight(context),
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
+                          final user = FirebaseAuth.instance.currentUser;
+                          if (user != null) {
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection('workers')
+                                  .doc(user.uid)
+                                  .set({
+                                'verificationStatus': 'pending',
+                                'updatedAt': FieldValue.serverTimestamp(),
+                              }, SetOptions(merge: true));
+                            } catch (_) {}
+                          }
+                          if (!context.mounted) return;
                           Navigator.pushNamedAndRemoveUntil(
                             context,
                             AppRoutes.workerVerification,
