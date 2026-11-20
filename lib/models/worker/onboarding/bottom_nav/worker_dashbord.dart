@@ -1,4 +1,3 @@
-
 class WorkerDashboardModel {
   final String greeting;
   final String workerName;
@@ -24,6 +23,8 @@ class WorkerDashboardJob {
   final String description;
   final String postedTime;
   final bool isUrgent;
+  final String category;
+  final String status;
 
   const WorkerDashboardJob({
     required this.id,
@@ -34,5 +35,7 @@ class WorkerDashboardJob {
     required this.description,
     required this.postedTime,
     this.isUrgent = false,
+    this.category = 'ELECTRICIAN',
+    this.status = 'Open',
   });
 }

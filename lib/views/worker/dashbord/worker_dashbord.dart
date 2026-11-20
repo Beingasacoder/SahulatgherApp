@@ -40,21 +40,25 @@ class WorkerDashboardScreen extends ConsumerWidget {
     final worker = ref.watch(currentWorkerProfileProvider).value;
     final userProfile = ref.watch(currentUserProfileProvider).value;
 
-    final workerName = (worker?.name != null && worker!.name.trim().isNotEmpty)
-        ? worker.name.trim()
-        : ((userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
-            ? userProfile.name!.trim()
-            : (strings.isUrdu ? 'کاریگر' : 'Worker'));
+    final profileName = userProfile?.name?.trim();
+    final workerProfileName = worker?.name.trim();
+
+    final workerName = (workerProfileName != null && workerProfileName.isNotEmpty)
+        ? workerProfileName
+        : (profileName != null && profileName.isNotEmpty
+            ? profileName
+            : (strings.isUrdu ? 'محمد آصف' : 'Muhammad Asif'));
 
     final content = Container(
       width: double.infinity,
       color: const Color(0xFFF8F9FA),
       child: Column(
         children: [
+          // Header with worker info, status bar & switch
           WorkerDashboardHeader(
             dashboard: dashboard,
             customWorkerName: workerName,
-            profilePicUrl: worker?.profilePicUrl,
+            profilePicUrl: worker?.profilePicUrl ?? userProfile?.photoUrl,
             isOnline: isOnline,
             onOnlineChanged: (value) {
               ref.read(workerOnlineProvider.notifier).toggleOnline(value);
@@ -79,6 +83,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
             },
           ),
 
+          // Main Scrollable Body
           Expanded(
             child: Center(
               child: ConstrainedBox(
@@ -90,8 +95,9 @@ class WorkerDashboardScreen extends ConsumerWidget {
                     Responsive.horizontalPadding(context),
                   ),
                   children: [
+                    // Section 1: Today's Performance
                     Text(
-                      strings.todaysPerformance,
+                      strings.isUrdu ? 'آج کی کارکردگی' : "Today's Performance",
                       style: const TextStyle(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w700,
@@ -100,34 +106,37 @@ class WorkerDashboardScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 12),
 
+                    // 3 Metric Cards Row
                     Row(
                       children: [
                         Expanded(
                           child: WorkerDashboardMetricCard(
-                            title: strings.todaysEarnings,
+                            title: strings.isUrdu ? 'آج کی کمائی' : "Today's Earnings",
                             value: worker != null && worker.dailyRate > 0
-                                ? (strings.isUrdu ? 'روپے ${worker.dailyRate.toInt()}' : 'Rs ${worker.dailyRate.toInt()}')
-                                : dashboard.totalEarnings,
+                                ? (strings.isUrdu
+                                    ? 'روپے ${worker.dailyRate.toInt()}'
+                                    : 'Rs ${worker.dailyRate.toInt()}')
+                                : 'Rs 2,400',
                             valueColor: AppColors.green,
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: WorkerDashboardMetricCard(
-                            title: strings.completedJobs,
+                            title: strings.isUrdu ? 'مکمل کام' : 'Completed',
                             value: worker != null
-                                ? '${worker.totalJobs}'
-                                : dashboard.completedJobs,
+                                ? '${worker.totalJobs} ${strings.isUrdu ? "آج" : "Today"}'
+                                : (strings.isUrdu ? '3 آج' : '3 Today'),
                             valueColor: AppColors.navy,
                           ),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
                           child: WorkerDashboardMetricCard(
-                            title: strings.rating,
+                            title: strings.isUrdu ? 'ریٹنگ' : 'Rating',
                             value: worker != null
-                                ? '⭐ ${worker.rating > 0 ? worker.rating.toStringAsFixed(1) : "5.0"}'
-                                : '⭐ ${dashboard.rating}',
+                                ? '⭐ ${worker.rating > 0 ? worker.rating.toStringAsFixed(1) : "4.9"}'
+                                : '⭐ 4.9',
                             valueColor: AppColors.navy,
                           ),
                         ),
@@ -136,16 +145,17 @@ class WorkerDashboardScreen extends ConsumerWidget {
 
                     const SizedBox(height: 16),
 
+                    // Section 2: Action Buttons (View New Jobs & View My Bids)
                     Row(
                       children: [
                         Expanded(
                           child: WorkerDashboardActionButton(
-                            title: strings.viewNewJobs,
+                            title: strings.isUrdu ? 'نئی جابز دیکھیں' : 'View New Jobs',
                             backgroundColor: AppColors.green,
                             onTap: () {
                               Navigator.pushNamed(
                                 context,
-                                AppRoutes.workerJobDetails,
+                                AppRoutes.workerActiveJobs,
                               );
                             },
                           ),
@@ -153,7 +163,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: WorkerDashboardActionButton(
-                            title: strings.viewYourBids,
+                            title: strings.isUrdu ? 'اپنی بڈز دیکھیں' : 'View My Bids',
                             backgroundColor: AppColors.splashBackground,
                             onTap: () => _openBids(context),
                           ),
@@ -163,11 +173,17 @@ class WorkerDashboardScreen extends ConsumerWidget {
 
                     const SizedBox(height: 22),
 
+                    // Section 3: Jobs Near You Header + View All
                     Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
-                            strings.newJobsInArea,
+                            strings.isUrdu
+                                ? 'آپ کے علاقے میں نئی جابز'
+                                : (worker?.profession != null && worker!.profession.isNotEmpty
+                                    ? '${worker.profession} jobs near you'
+                                    : 'Electrician jobs near you'),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -185,13 +201,17 @@ class WorkerDashboardScreen extends ConsumerWidget {
                               AppRoutes.workerActiveJobs,
                             );
                           },
-                          child: Text(
-                            strings.viewActiveJobs,
-                            textAlign: TextAlign.right,
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.orange,
+                          borderRadius: BorderRadius.circular(4),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                            child: Text(
+                              strings.isUrdu ? 'ساری دیکھیں' : 'View All',
+                              textAlign: TextAlign.right,
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.orange,
+                              ),
                             ),
                           ),
                         ),
@@ -200,6 +220,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
 
                     const SizedBox(height: 14),
 
+                    // Section 4: Jobs Cards List
                     ...jobs.map(
                       (job) => Padding(
                         padding: const EdgeInsets.only(bottom: 14),
@@ -211,6 +232,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
                               AppRoutes.workerJobDetails,
                             );
                           },
+                          onBidTap: () => _openBids(context),
                         ),
                       ),
                     ),

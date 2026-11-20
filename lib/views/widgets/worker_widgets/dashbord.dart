@@ -34,14 +34,14 @@ class WorkerDashboardHeader extends ConsumerWidget {
     final displayName = (customWorkerName != null && customWorkerName!.trim().isNotEmpty)
         ? customWorkerName!.trim()
         : dashboard.workerName;
-    final displayGreeting = strings.isUrdu ? 'خوش آمدید،' : dashboard.greeting;
+    final displayGreeting = strings.isUrdu ? 'السلام علیکم،' : 'Assalam-o-Alaikum,';
 
     return Container(
       width: double.infinity,
       color: AppColors.splashBackground,
       padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + 14,
-        bottom: 18,
+        top: MediaQuery.paddingOf(context).top + 12,
+        bottom: 16,
       ),
       child: Center(
         child: ConstrainedBox(
@@ -53,8 +53,11 @@ class WorkerDashboardHeader extends ConsumerWidget {
               horizontal: Responsive.horizontalPadding(context),
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // Top Row: Greeting & Name on Left, Notification & Profile on Right
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Expanded(
                       child: Column(
@@ -65,17 +68,19 @@ class WorkerDashboardHeader extends ConsumerWidget {
                             style: const TextStyle(
                               color: Color(0xFF94A3B8),
                               fontSize: 13.5,
+                              fontWeight: FontWeight.w400,
                             ),
                           ),
-                          const SizedBox(height: 3),
+                          const SizedBox(height: 2),
                           Text(
                             displayName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: Responsive.fontSize(context, 22),
+                              fontSize: Responsive.fontSize(context, 20),
                               fontWeight: FontWeight.w700,
+                              letterSpacing: 0.2,
                             ),
                           ),
                         ],
@@ -83,19 +88,22 @@ class WorkerDashboardHeader extends ConsumerWidget {
                     ),
                     IconButton(
                       onPressed: onNotificationTap,
+                      splashRadius: 22,
                       icon: const Icon(
                         Icons.notifications_none_rounded,
                         color: Colors.white,
                         size: 26,
                       ),
                     ),
+                    const SizedBox(width: 4),
                     Material(
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: onProfileTap,
+                        borderRadius: BorderRadius.circular(22),
                         child: Container(
-                          width: 44,
-                          height: 44,
+                          width: 42,
+                          height: 42,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
@@ -111,7 +119,7 @@ class WorkerDashboardHeader extends ConsumerWidget {
                               ? const Icon(
                                   Icons.person_rounded,
                                   color: Colors.white,
-                                  size: 26,
+                                  size: 24,
                                 )
                               : null,
                         ),
@@ -119,14 +127,17 @@ class WorkerDashboardHeader extends ConsumerWidget {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+
+                const SizedBox(height: 14),
+
+                // Availability status bar with online dot & switch
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
-                    vertical: 10,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF28486A),
+                    color: const Color(0xFF1E3A5F),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Row(
@@ -134,6 +145,7 @@ class WorkerDashboardHeader extends ConsumerWidget {
                       Expanded(
                         child: InkWell(
                           onTap: onAvailabilityTap,
+                          borderRadius: BorderRadius.circular(10),
                           child: Row(
                             children: [
                               Container(
@@ -142,14 +154,18 @@ class WorkerDashboardHeader extends ConsumerWidget {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   color: isOnline
-                                      ? const Color(0xFF4ADE80)
+                                      ? const Color(0xFF22C55E)
                                       : const Color(0xFF94A3B8),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  isOnline ? strings.availableForWork : strings.offline,
+                                  isOnline
+                                      ? (strings.isUrdu
+                                          ? 'کام کے لیے تیار (آن لائن)'
+                                          : 'Available for work (Online)')
+                                      : (strings.isUrdu ? 'آف لائن' : 'Offline'),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -158,11 +174,6 @@ class WorkerDashboardHeader extends ConsumerWidget {
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                              ),
-                              const Icon(
-                                Icons.tune_rounded,
-                                color: Colors.white70,
-                                size: 16,
                               ),
                             ],
                           ),
@@ -204,7 +215,7 @@ class WorkerDashboardMetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -230,13 +241,13 @@ class WorkerDashboardMetricCard extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 5),
           Text(
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: 15.5,
               fontWeight: FontWeight.w700,
               color: valueColor,
             ),
@@ -247,31 +258,76 @@ class WorkerDashboardMetricCard extends StatelessWidget {
   }
 }
 
+class WorkerDashboardActionButton extends StatelessWidget {
+  final String title;
+  final Color backgroundColor;
+  final VoidCallback onTap;
+
+  const WorkerDashboardActionButton({
+    super.key,
+    required this.title,
+    required this.backgroundColor,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 48,
+      child: ElevatedButton(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: backgroundColor,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 13.5,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class WorkerDashboardJobCard extends ConsumerWidget {
   final WorkerDashboardJob job;
   final VoidCallback onTap;
+  final VoidCallback? onBidTap;
 
   const WorkerDashboardJobCard({
     super.key,
     required this.job,
     required this.onTap,
+    this.onBidTap,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
+          color: const Color(0xFFF0F7FF),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFDBEAFE), width: 1.2),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x06000000),
+              color: Color(0x061D4ED8),
               blurRadius: 8,
               offset: Offset(0, 2),
             ),
@@ -280,49 +336,73 @@ class WorkerDashboardJobCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Top tag row: ELECTRICIAN | Budget | Time / Status
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                if (job.isUrgent)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
+                // Category Pill
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDBEAFE),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Text(
+                    job.category.toUpperCase(),
+                    style: const TextStyle(
+                      color: Color(0xFF1D4ED8),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.5,
                     ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF3EB),
-                      borderRadius: BorderRadius.circular(6),
+                  ),
+                ),
+                const SizedBox(width: 8),
+
+                // Budget
+                Expanded(
+                  child: Text(
+                    job.estimatedBudget.contains('Budget')
+                        ? job.estimatedBudget
+                        : '${job.estimatedBudget} Budget',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF16A34A),
                     ),
-                    child: Text(
-                      strings.urgent,
-                      style: const TextStyle(
-                        color: AppColors.orange,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  )
-                else
-                  const SizedBox.shrink(),
+                  ),
+                ),
+
+                // Posted Time
                 Text(
                   job.postedTime,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 11.5,
                     color: Color(0xFF9CA3AF),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+
+            const SizedBox(height: 10),
+
+            // Job Title
             Text(
               job.title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                fontSize: 16,
+                fontSize: 15.5,
                 fontWeight: FontWeight.w700,
                 color: AppColors.navy,
+                height: 1.25,
               ),
             ),
-            const SizedBox(height: 6),
+
+            const SizedBox(height: 8),
+
+            // Location
             Row(
               children: [
                 const Icon(
@@ -344,87 +424,65 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 10),
-            Text(
-              job.description,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Color(0xFF4B5563),
-                height: 1.35,
-              ),
-            ),
-            const SizedBox(height: 12),
+
+            const SizedBox(height: 14),
+
+            // Bottom Action Row: [Bid Lagaein] on Left, [View Bids ->] on Right
             Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Expanded(
+                // Primary Bid Button (Dark Navy)
+                ElevatedButton(
+                  onPressed: onBidTap ?? onTap,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.splashBackground,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
                   child: Text(
-                    strings.isUrdu
-                        ? 'تخمینہ: ${job.estimatedBudget.replaceAll('Rs', '')} روپے'
-                        : 'Est: ${job.estimatedBudget}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+                    strings.isUrdu ? 'بولی لگائیں' : 'Bid Lagaein',
                     style: const TextStyle(
-                      fontSize: 14.5,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.green,
+                      color: Colors.white,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Text(
-                  job.timeFrame,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.navy,
+
+                // View Bids Link (Orange with Arrow)
+                InkWell(
+                  onTap: onBidTap ?? onTap,
+                  borderRadius: BorderRadius.circular(6),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          strings.isUrdu ? 'بڈز دیکھیں' : 'View Bids',
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.orange,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 15,
+                          color: AppColors.orange,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class WorkerDashboardActionButton extends StatelessWidget {
-  final String title;
-  final Color backgroundColor;
-  final VoidCallback onTap;
-
-  const WorkerDashboardActionButton({
-    super.key,
-    required this.title,
-    required this.backgroundColor,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: ElevatedButton(
-        onPressed: onTap,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor,
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: Text(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            fontSize: 13.5,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            height: 1.25,
-          ),
         ),
       ),
     );
