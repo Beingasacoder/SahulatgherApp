@@ -61,28 +61,51 @@ class _BusinessVerificationScreenState
 
     setState(() {
       _localFiles[document.id] = file;
+      _uploadingDocIds.add(document.id);
     });
 
     ref.read(businessVerificationFilesProvider.notifier).update((state) {
       return {...state, document.id: file};
     });
 
-    ref.read(businessVerificationProvider.notifier).update((state) {
-      return {...state, document.id: fileName};
-    });
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      final uid = user?.uid ?? 'guest_business';
+      final storageService = ref.read(storageServiceProvider);
 
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          strings.isUrdu
-              ? '$docTitle منتخب ہو گئی ($fileName)'
-              : '$docTitle selected ($fileName)',
+      // Upload directly to Cloudinary with SahulatGher preset
+      final downloadUrl = await storageService.uploadBusinessDocument(
+        businessId: uid,
+        documentType: document.id,
+        file: file,
+      );
+
+      ref.read(businessVerificationProvider.notifier).update((state) {
+        return {...state, document.id: downloadUrl};
+      });
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            strings.isUrdu
+                ? '$docTitle کلاؤڈ نری پر کامیابی سے محفوظ ہو گئی!'
+                : '$docTitle uploaded to Cloudinary successfully!',
+          ),
+          backgroundColor: AppColors.green,
+          duration: const Duration(seconds: 2),
         ),
-        backgroundColor: AppColors.green,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+      );
+    } catch (storageError) {
+      debugPrint('Cloudinary upload error for ${document.id}: $storageError');
+      ref.read(businessVerificationProvider.notifier).update((state) {
+        return {...state, document.id: fileName};
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _uploadingDocIds.remove(document.id));
+      }
+    }
   }
 
   Future<void> _submitVerification() async {
@@ -114,28 +137,27 @@ class _BusinessVerificationScreenState
     final Map<String, String> finalUrls = {...uploadedDocuments};
 
     try {
-      // 1. Upload newly picked local files to Firebase Storage
+      // 1. Upload newly picked local files to Cloudinary (if not already uploaded)
       for (final entry in _localFiles.entries) {
         final docId = entry.key;
         final file = entry.value;
 
-        setState(() => _uploadingDocIds.add(docId));
+        if (finalUrls[docId] == null || !finalUrls[docId]!.startsWith('http')) {
+          setState(() => _uploadingDocIds.add(docId));
 
-        try {
-          final downloadUrl = await storageService.uploadBusinessDocument(
-            businessId: uid,
-            documentType: docId,
-            file: file,
-          );
-          finalUrls[docId] = downloadUrl;
-        } catch (storageError) {
-          // If storage bucket isn't available or network times out, store file name/indicator
-          debugPrint('Storage upload error for $docId: $storageError');
-          finalUrls[docId] =
-              'uploaded_${file.path.split(Platform.pathSeparator).last}';
-        } finally {
-          if (mounted) {
-            setState(() => _uploadingDocIds.remove(docId));
+          try {
+            final downloadUrl = await storageService.uploadBusinessDocument(
+              businessId: uid,
+              documentType: docId,
+              file: file,
+            );
+            finalUrls[docId] = downloadUrl;
+          } catch (storageError) {
+            debugPrint('Cloudinary upload error for $docId: $storageError');
+          } finally {
+            if (mounted) {
+              setState(() => _uploadingDocIds.remove(docId));
+            }
           }
         }
       }
