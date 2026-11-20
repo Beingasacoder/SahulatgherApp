@@ -424,6 +424,8 @@ class AppStrings {
   String get experienceYearsPlaceholder => isUrdu ? '5 سال' : '5 Saal';
   String get dailyRateLabelWithSub => isUrdu ? 'روزانہ اجرت (روپے)' : 'Daily Rate (Rs)';
   String get dailyRatePlaceholder => isUrdu ? '1500 روپے' : 'Rs 1,500';
+  String get aboutYourselfLabelWithSub => isUrdu ? 'اپنے بارے میں (About Yourself)' : 'About Yourself (Bio)';
+  String get aboutYourselfHint => isUrdu ? 'اپنے کام اور تجربے کا مختصر تعارف لکھیں...' : 'Write a brief description of your work and experience...';
   String get workerRegisterNextBtn => isUrdu ? 'اگلا مرحلہ' : 'Next';
   String get workerRegisterSuccess => isUrdu ? 'رجسٹریشن کی تفصیلات محفوظ ہو گئیں!' : 'Worker registration saved successfully!';
   String get pleaseFillAllFields => isUrdu ? 'براہ کرم تمام خانے پُر کریں' : 'Please fill all required fields';

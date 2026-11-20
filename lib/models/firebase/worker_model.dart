@@ -42,7 +42,7 @@ class WorkerModel {
   });
 
   factory WorkerModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
     return WorkerModel(
       uid: doc.id,
       name: data['name'] ?? '',
@@ -52,15 +52,15 @@ class WorkerModel {
       city: data['city'] ?? '',
       rating: (data['rating'] ?? 0.0).toDouble(),
       totalJobs: (data['totalJobs'] ?? 0) as int,
-      bio: data['bio'],
+      bio: data['bio'] as String?,
       dailyRate: (data['dailyRate'] ?? 0).toDouble(),
       isAvailable: data['isAvailable'] ?? true,
       verificationStatus: data['verificationStatus'] ?? 'pending',
       cnic: data['cnic'] ?? '',
       experienceYears: (data['experienceYears'] ?? 0) as int,
-      cnicUrl: data['cnicUrl'],
-      certificateUrl: data['certificateUrl'],
-      profilePicUrl: data['profilePicUrl'],
+      cnicUrl: data['cnicUrl'] as String?,
+      certificateUrl: data['certificateUrl'] as String?,
+      profilePicUrl: data['profilePicUrl'] as String?,
       createdAt: data['createdAt'] as Timestamp?,
     );
   }
@@ -74,7 +74,7 @@ class WorkerModel {
     'city': city,
     'rating': rating,
     'totalJobs': totalJobs,
-    if (bio != null) 'bio': bio,
+    'bio': bio ?? '',
     'dailyRate': dailyRate,
     'isAvailable': isAvailable,
     'verificationStatus': verificationStatus,
@@ -85,4 +85,46 @@ class WorkerModel {
     if (profilePicUrl != null) 'profilePicUrl': profilePicUrl,
     'updatedAt': FieldValue.serverTimestamp(),
   };
+
+  WorkerModel copyWith({
+    String? uid,
+    String? name,
+    String? phone,
+    String? profession,
+    List<String>? skills,
+    String? city,
+    double? rating,
+    int? totalJobs,
+    String? bio,
+    double? dailyRate,
+    bool? isAvailable,
+    String? verificationStatus,
+    String? cnic,
+    int? experienceYears,
+    String? cnicUrl,
+    String? certificateUrl,
+    String? profilePicUrl,
+    Timestamp? createdAt,
+  }) {
+    return WorkerModel(
+      uid: uid ?? this.uid,
+      name: name ?? this.name,
+      phone: phone ?? this.phone,
+      profession: profession ?? this.profession,
+      skills: skills ?? this.skills,
+      city: city ?? this.city,
+      rating: rating ?? this.rating,
+      totalJobs: totalJobs ?? this.totalJobs,
+      bio: bio ?? this.bio,
+      dailyRate: dailyRate ?? this.dailyRate,
+      isAvailable: isAvailable ?? this.isAvailable,
+      verificationStatus: verificationStatus ?? this.verificationStatus,
+      cnic: cnic ?? this.cnic,
+      experienceYears: experienceYears ?? this.experienceYears,
+      cnicUrl: cnicUrl ?? this.cnicUrl,
+      certificateUrl: certificateUrl ?? this.certificateUrl,
+      profilePicUrl: profilePicUrl ?? this.profilePicUrl,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
 }

@@ -11,6 +11,7 @@ class UserModel {
   final String? name;
   final String? photoUrl;
   final String? city;
+  final String? bio;
   final String language; // 'ur' | 'en'
   final List<String> fcmTokens;
   final String status; // 'active' | 'blocked'
@@ -27,6 +28,7 @@ class UserModel {
     this.name,
     this.photoUrl,
     this.city,
+    this.bio,
     this.language = 'en',
     this.fcmTokens = const [],
     this.status = 'active',
@@ -51,6 +53,7 @@ class UserModel {
       name: data['name'] as String?,
       photoUrl: (data['photoUrl'] ?? data['profilePicUrl']) as String?,
       city: data['city'] as String?,
+      bio: data['bio'] as String?,
       language: data['language'] as String? ?? 'en',
       fcmTokens: parsedTokens,
       status: data['status'] as String? ?? 'active',
@@ -67,6 +70,7 @@ class UserModel {
     'photoUrl': photoUrl,
     'profilePicUrl': photoUrl, // backwards compatibility
     'city': city ?? '',
+    if (bio != null) 'bio': bio,
     'language': language,
     'fcmTokens': fcmTokens,
     'status': status,
@@ -82,6 +86,7 @@ class UserModel {
     String? photoUrl,
     String? profilePicUrl,
     String? city,
+    String? bio,
     String? language,
     List<String>? fcmTokens,
     String? status,
@@ -95,6 +100,7 @@ class UserModel {
       name: name ?? this.name,
       photoUrl: photoUrl ?? profilePicUrl ?? this.photoUrl,
       city: city ?? this.city,
+      bio: bio ?? this.bio,
       language: language ?? this.language,
       fcmTokens: fcmTokens ?? this.fcmTokens,
       status: status ?? this.status,

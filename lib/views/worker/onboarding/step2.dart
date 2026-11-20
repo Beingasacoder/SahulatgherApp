@@ -52,6 +52,7 @@ class _WorkerOnboardingStep2ScreenState
   late final TextEditingController _cityController;
   late final TextEditingController _experienceController;
   late final TextEditingController _dailyRateController;
+  late final TextEditingController _bioController;
 
   final List<String> _selectedSkills = ['Electrician'];
   bool _isLoading = false;
@@ -75,6 +76,7 @@ class _WorkerOnboardingStep2ScreenState
     _cityController = TextEditingController(text: 'Lahore');
     _experienceController = TextEditingController(text: '5');
     _dailyRateController = TextEditingController(text: '1500');
+    _bioController = TextEditingController();
 
     _loadExistingWorkerData();
   }
@@ -100,6 +102,9 @@ class _WorkerOnboardingStep2ScreenState
           if (worker.dailyRate > 0) {
             _dailyRateController.text = worker.dailyRate.toInt().toString();
           }
+          if (worker.bio != null && worker.bio!.isNotEmpty) {
+            _bioController.text = worker.bio!;
+          }
         });
       }
     } catch (_) {}
@@ -112,6 +117,7 @@ class _WorkerOnboardingStep2ScreenState
     _cityController.dispose();
     _experienceController.dispose();
     _dailyRateController.dispose();
+    _bioController.dispose();
     super.dispose();
   }
 
@@ -163,6 +169,7 @@ class _WorkerOnboardingStep2ScreenState
       final name = _nameController.text.trim();
       final cnic = _cnicController.text.trim();
       final city = _cityController.text.trim();
+      final bio = _bioController.text.trim();
       final expYears = int.tryParse(_experienceController.text.trim().replaceAll(RegExp(r'\D'), '')) ?? 1;
       final dailyRate = double.tryParse(_dailyRateController.text.trim().replaceAll(RegExp(r'\D'), '')) ?? 1500.0;
 
@@ -177,6 +184,7 @@ class _WorkerOnboardingStep2ScreenState
         cnic: cnic,
         experienceYears: expYears,
         dailyRate: dailyRate,
+        bio: bio.isNotEmpty ? bio : null,
         rating: 5.0,
         totalJobs: 0,
         isAvailable: true,
@@ -197,6 +205,7 @@ class _WorkerOnboardingStep2ScreenState
         name: name,
         phone: user.phoneNumber ?? '',
         city: city,
+        bio: bio,
       );
 
       if (!mounted) return;
@@ -507,6 +516,31 @@ class _WorkerOnboardingStep2ScreenState
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // 6. About Yourself (Bio) Field
+                  _buildFieldLabel(strings.aboutYourselfLabelWithSub),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _bioController,
+                    maxLines: 4,
+                    minLines: 3,
+                    textInputAction: TextInputAction.newline,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
+                    ),
+                    decoration: _inputDecoration(
+                      hint: strings.aboutYourselfHint,
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return strings.pleaseFillAllFields;
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 36),
 

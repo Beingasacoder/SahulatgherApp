@@ -99,6 +99,7 @@ class FirestoreService {
     String? language,
     String? status,
     List<String>? fcmTokens,
+    String? bio,
   }) async {
     final finalPhotoUrl = photoUrl ?? profilePicUrl;
     final Map<String, dynamic> updateData = {
@@ -107,6 +108,7 @@ class FirestoreService {
       if (email != null && email.isNotEmpty) 'email': email,
       'phone': phone,
       'city': city,
+      if (bio != null) 'bio': bio,
       if (finalPhotoUrl != null) ...{
         'photoUrl': finalPhotoUrl,
         'profilePicUrl': finalPhotoUrl,
