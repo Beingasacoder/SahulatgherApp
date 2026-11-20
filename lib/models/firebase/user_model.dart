@@ -1,35 +1,59 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// Representation of a User document in the Firestore `users` collection.
+/// Supported roles: 'client' | 'worker' | 'business' | 'admin'
+/// Supported status: 'active' | 'blocked'
+/// Supported language: 'ur' | 'en'
 class UserModel {
   final String uid;
   final String phone;
-  final String? role; // 'client', 'worker', 'business'
+  final String? role; // 'client' | 'worker' | 'business' | 'admin'
   final String? name;
-  final String? profilePicUrl;
+  final String? photoUrl;
   final String? city;
+  final String language; // 'ur' | 'en'
+  final List<String> fcmTokens;
+  final String status; // 'active' | 'blocked'
   final Timestamp? createdAt;
   final Timestamp? updatedAt;
+
+  /// Backwards-compatibility getter for legacy views expecting `profilePicUrl`.
+  String? get profilePicUrl => photoUrl;
 
   const UserModel({
     required this.uid,
     required this.phone,
-    this.role,
+    this.role = 'client',
     this.name,
-    this.profilePicUrl,
+    this.photoUrl,
     this.city,
+    this.language = 'en',
+    this.fcmTokens = const [],
+    this.status = 'active',
     this.createdAt,
     this.updatedAt,
   });
 
   factory UserModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
+
+    // Safely parse fcmTokens list
+    final rawTokens = data['fcmTokens'];
+    List<String> parsedTokens = [];
+    if (rawTokens is List) {
+      parsedTokens = rawTokens.map((e) => e.toString()).toList();
+    }
+
     return UserModel(
       uid: data['uid'] ?? doc.id,
       phone: data['phone'] ?? '',
-      role: data['role'],
-      name: data['name'],
-      profilePicUrl: data['profilePicUrl'],
-      city: data['city'],
+      role: data['role'] as String? ?? 'client',
+      name: data['name'] as String?,
+      photoUrl: (data['photoUrl'] ?? data['profilePicUrl']) as String?,
+      city: data['city'] as String?,
+      language: data['language'] as String? ?? 'en',
+      fcmTokens: parsedTokens,
+      status: data['status'] as String? ?? 'active',
       createdAt: data['createdAt'] as Timestamp?,
       updatedAt: data['updatedAt'] as Timestamp?,
     );
@@ -38,23 +62,44 @@ class UserModel {
   Map<String, dynamic> toFirestore() => {
     'uid': uid,
     'phone': phone,
-    if (role != null) 'role': role,
-    if (name != null) 'name': name,
-    if (profilePicUrl != null) 'profilePicUrl': profilePicUrl,
-    if (city != null) 'city': city,
+    'role': role ?? 'client',
+    'name': name ?? '',
+    'photoUrl': photoUrl,
+    'profilePicUrl': photoUrl, // backwards compatibility
+    'city': city ?? '',
+    'language': language,
+    'fcmTokens': fcmTokens,
+    'status': status,
+    if (createdAt != null) 'createdAt': createdAt,
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
-  UserModel copyWith({String? name, String? role, String? profilePicUrl, String? city}) {
+  UserModel copyWith({
+    String? uid,
+    String? phone,
+    String? role,
+    String? name,
+    String? photoUrl,
+    String? profilePicUrl,
+    String? city,
+    String? language,
+    List<String>? fcmTokens,
+    String? status,
+    Timestamp? createdAt,
+    Timestamp? updatedAt,
+  }) {
     return UserModel(
-      uid: uid,
-      phone: phone,
+      uid: uid ?? this.uid,
+      phone: phone ?? this.phone,
       role: role ?? this.role,
       name: name ?? this.name,
-      profilePicUrl: profilePicUrl ?? this.profilePicUrl,
+      photoUrl: photoUrl ?? profilePicUrl ?? this.photoUrl,
       city: city ?? this.city,
-      createdAt: createdAt,
-      updatedAt: updatedAt,
+      language: language ?? this.language,
+      fcmTokens: fcmTokens ?? this.fcmTokens,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }
