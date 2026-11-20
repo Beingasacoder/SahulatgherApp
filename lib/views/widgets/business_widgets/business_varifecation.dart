@@ -17,12 +17,18 @@ class VerificationHeader extends ConsumerWidget {
       child: Row(
         children: [
           InkWell(
-            onTap: () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const BusinessProfileSettingsScreen(),
-              ),
-            ),
+            onTap: () {
+              if (Navigator.canPop(context)) {
+                Navigator.pop(context);
+              } else {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const BusinessProfileSettingsScreen(),
+                  ),
+                );
+              }
+            },
             child: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
           ),
           Expanded(
@@ -80,6 +86,8 @@ class VerificationDocumentCard extends ConsumerWidget {
   final String title;
   final String description;
   final bool isUploaded;
+  final String? subtitleDetail;
+  final bool isUploading;
   final VoidCallback onUpload;
 
   const VerificationDocumentCard({
@@ -87,6 +95,8 @@ class VerificationDocumentCard extends ConsumerWidget {
     required this.title,
     required this.description,
     required this.isUploaded,
+    this.subtitleDetail,
+    this.isUploading = false,
     required this.onUpload,
   });
 
@@ -100,27 +110,37 @@ class VerificationDocumentCard extends ConsumerWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: const Color(0xFFE0E5EB),
+          color: isUploaded ? const Color(0xFF86EFAC) : const Color(0xFFE0E5EB),
           style: BorderStyle.solid,
         ),
       ),
       child: Row(
         children: [
           InkWell(
-            onTap: onUpload,
+            onTap: isUploading ? null : onUpload,
             borderRadius: BorderRadius.circular(8),
             child: Container(
-              width: 34,
-              height: 34,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: const Color(0xFFF1F4F7),
+                color: isUploaded
+                    ? const Color(0xFFDCFCE7)
+                    : const Color(0xFFF1F4F7),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(
-                isUploaded ? Icons.check : Icons.upload_file,
-                color: isUploaded ? AppColors.green : AppColors.navy,
-                size: 19,
-              ),
+              child: isUploading
+                  ? const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.green,
+                      ),
+                    )
+                  : Icon(
+                      isUploaded ? Icons.check_circle : Icons.upload_file,
+                      color: isUploaded ? AppColors.green : AppColors.navy,
+                      size: 20,
+                    ),
             ),
           ),
           const SizedBox(width: 10),
@@ -134,24 +154,49 @@ class VerificationDocumentCard extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFF263445),
-                    fontSize: 12,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
                   description,
                   style: const TextStyle(color: Colors.blueGrey, fontSize: 11),
                 ),
+                if (subtitleDetail != null) ...[
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.attach_file,
+                        size: 11,
+                        color: AppColors.green,
+                      ),
+                      const SizedBox(width: 2),
+                      Flexible(
+                        child: Text(
+                          subtitleDetail!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.green,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
           const SizedBox(width: 6),
           InkWell(
-            onTap: onUpload,
+            onTap: isUploading ? null : onUpload,
             borderRadius: BorderRadius.circular(6),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
                 color: isUploaded
                     ? const Color(0xFFE7F5EC)
@@ -161,8 +206,8 @@ class VerificationDocumentCard extends ConsumerWidget {
               child: Text(
                 isUploaded ? strings.uploaded : strings.notUploaded,
                 style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
                   color: isUploaded ? AppColors.green : Colors.blueGrey,
                 ),
               ),

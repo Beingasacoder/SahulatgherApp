@@ -116,4 +116,17 @@ class BusinessService {
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
   }
+
+  // Business Verification Documents
+  Future<void> saveBusinessVerificationDocuments({
+    required String businessId,
+    required Map<String, String> documentUrls,
+  }) async {
+    await _col.doc(businessId).set({
+      'verificationDocuments': documentUrls,
+      'verificationStatus': 'pending',
+      'verificationSubmittedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
 }

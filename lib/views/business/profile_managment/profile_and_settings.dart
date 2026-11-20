@@ -30,7 +30,8 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
             ? (businessProfile!['companyName'] as String).trim()
             : 'Al-Noor Enterprises';
     final contactPerson =
-        (businessProfile?['contactPerson'] as String?)?.trim().isNotEmpty == true
+        (businessProfile?['contactPerson'] as String?)?.trim().isNotEmpty ==
+                true
             ? (businessProfile!['contactPerson'] as String).trim()
             : 'Admin';
     final city = (businessProfile?['city'] as String?) ?? 'Lahore';
@@ -73,7 +74,8 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 5),
-                        const Icon(Icons.verified, color: Colors.green, size: 17),
+                        const Icon(Icons.verified,
+                            color: Colors.green, size: 17),
                       ],
                     ),
                     const SizedBox(height: 2),
@@ -111,7 +113,7 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                       onTap: () {
                         Navigator.pushNamed(
                           context,
-                          AppRoutes.businessStaff,
+                          AppRoutes.businessStaffContracts,
                         );
                       },
                     ),
@@ -141,9 +143,8 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                         activeThumbColor: AppColors.green,
                         onChanged: (value) {
                           ref
-                                  .read(businessWhatsAppAlertProvider.notifier)
-                                  .state =
-                              value;
+                              .read(businessWhatsAppAlertProvider.notifier)
+                              .state = value;
                         },
                       ),
                     ),
@@ -153,7 +154,9 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                       subtitle: strings.appLanguageSubtitle,
                       trailing: DropdownButton<String>(
                         dropdownColor: AppColors.background,
-                        value: currentLang == AppLanguage.urdu ? 'Urdu' : 'English',
+                        value: currentLang == AppLanguage.urdu
+                            ? 'Urdu'
+                            : 'English',
                         underline: const SizedBox(),
                         items: const [
                           DropdownMenuItem(
@@ -240,7 +243,8 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                               ),
                             ),
                             const Spacer(),
-                            const Icon(Icons.logout, color: Colors.red, size: 18),
+                            const Icon(Icons.logout,
+                                color: Colors.red, size: 18),
                           ],
                         ),
                       ),

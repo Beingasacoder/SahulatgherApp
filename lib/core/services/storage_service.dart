@@ -1,5 +1,8 @@
 import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+final storageServiceProvider = Provider<StorageService>((ref) => StorageService());
 
 class StorageService {
   final _storage = FirebaseStorage.instance;
@@ -25,6 +28,19 @@ class StorageService {
   Future<String> uploadJobPhoto(String bookingId, File file) async {
     final name = DateTime.now().millisecondsSinceEpoch;
     final ref = _storage.ref('jobs/$bookingId/$name.jpg');
+    await ref.putFile(file);
+    return await ref.getDownloadURL();
+  }
+
+  Future<String> uploadBusinessDocument({
+    required String businessId,
+    required String documentType,
+    required File file,
+  }) async {
+    final name = DateTime.now().millisecondsSinceEpoch;
+    final ext = file.path.split('.').last;
+    final ref = _storage
+        .ref('businesses/$businessId/verification/${documentType}_$name.$ext');
     await ref.putFile(file);
     return await ref.getDownloadURL();
   }

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/models/business/business_jobs.dart';
@@ -442,6 +443,10 @@ final businessPaymentMethodProvider = StateProvider<String>(
 // business verification provider
 
 final businessVerificationProvider = StateProvider<Map<String, String>>(
+  (ref) => {},
+);
+
+final businessVerificationFilesProvider = StateProvider<Map<String, File>>(
   (ref) => {},
 );
 
