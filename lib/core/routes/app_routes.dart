@@ -75,6 +75,7 @@ class AppRoutes {
   static const String businessMainShell = '/business/main';
   static const String businessDashboard = '/business/dashboard';
   static const String businessStaff = '/business/staff';
+  static const String businessStaffContracts = '/business/staff-contracts';
   static const String businessJobPost = '/business/job-post';
   static const String businessJobDetails = '/business/job-details';
   static const String businessProfile = '/business/profile';

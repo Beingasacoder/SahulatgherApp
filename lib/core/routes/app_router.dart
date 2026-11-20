@@ -82,6 +82,7 @@ import 'package:sahulatgher/views/business/profile_managment/profile_and_setting
 import 'package:sahulatgher/views/business/rejester/dashbord_screen.dart';
 import 'package:sahulatgher/views/business/rejester/rejister_screen.dart';
 import 'package:sahulatgher/views/business/staff/staff.dart';
+import 'package:sahulatgher/views/business/staff/staff_management.dart';
 
 import 'app_routes.dart';
 
@@ -312,7 +313,10 @@ class AppRouter {
         return _buildRoute(BusinessDashboardScreen(), settings);
 
       case AppRoutes.businessStaff:
-        return _buildRoute(StaffManagementScreen(), settings);
+        return _buildRoute(const StaffManagementScreen(), settings);
+
+      case AppRoutes.businessStaffContracts:
+        return _buildRoute(const StaffContractsScreen(), settings);
 
       case AppRoutes.businessJobPost:
         return _buildRoute(const BulkJobPostScreen(), settings);

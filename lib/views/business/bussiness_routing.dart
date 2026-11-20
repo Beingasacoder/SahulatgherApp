@@ -5,7 +5,7 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/views/business/jobs_post/job_post.dart';
 import 'package:sahulatgher/views/business/profile_managment/profile_and_settings.dart';
 import 'package:sahulatgher/views/business/rejester/dashbord_screen.dart';
-import 'package:sahulatgher/views/business/staff/staff.dart';
+import 'package:sahulatgher/views/business/staff/staff_management.dart';
 import 'package:sahulatgher/views/worker/navtab.dart';
 
 class BusinessMainShell extends ConsumerStatefulWidget {

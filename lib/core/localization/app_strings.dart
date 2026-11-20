@@ -111,6 +111,9 @@ class AppStrings {
   String get createPost => isUrdu ? 'اشتہار دیں' : 'Create Post';
   String get staffManagement => isUrdu ? 'عملے کا انتظام' : 'Staff Management';
   String get allStaff => isUrdu ? 'تمام عملہ' : 'All Staff';
+  String get allFilter => isUrdu ? 'تمام' : 'All';
+  String get leaveFilter => isUrdu ? 'رخصت' : 'Leave';
+  String get termFilter => isUrdu ? 'فارغ' : 'Term';
   String get onDuty => isUrdu ? 'ڈیوٹی پر' : 'On Duty';
   String get offDuty => isUrdu ? 'چھٹی پر' : 'Off Duty';
   String get newBulkJobPost => isUrdu ? 'نئی ملازمتوں کا اشتہار' : 'New Bulk Job Post';

@@ -7,8 +7,8 @@ import 'package:sahulatgher/models/business/staff_contract.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 
-class StaffManagementScreen extends ConsumerWidget {
-  const StaffManagementScreen({super.key});
+class StaffContractsScreen extends ConsumerWidget {
+  const StaffContractsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,8 +44,11 @@ class StaffManagementScreen extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            onPressed: () {},
-            icon: const Icon(Icons.more_horiz, color: Colors.white),
+            tooltip: strings.staffManagement,
+            onPressed: () {
+              Navigator.pushNamed(context, AppRoutes.businessStaff);
+            },
+            icon: const Icon(Icons.people_alt_outlined, color: Colors.white),
           ),
         ],
       ),
@@ -89,6 +92,53 @@ class StaffManagementScreen extends ConsumerWidget {
                   padding: EdgeInsets.fromLTRB(pad, 14, pad, 24),
                   children: [
                     if (selectedTab == 0) ...[
+                      // Link to Staff Management List
+                      InkWell(
+                        onTap: () {
+                          Navigator.pushNamed(context, AppRoutes.businessStaff);
+                        },
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.people_outline,
+                                color: Color(0xFF1E7A45),
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  isUrdu
+                                      ? 'تمام عملہ کا انتظام (15 کاریگر)'
+                                      : 'Manage All Staff Directory (15 Workers)',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_ios,
+                                size: 12,
+                                color: Color(0xFF64748B),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
                       // Attendance View
                       // Date Row
                       Text(

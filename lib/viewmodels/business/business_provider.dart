@@ -95,58 +95,168 @@ final staffFilterProvider = NotifierProvider<StaffFilterNotifier, StaffFilter>(
   StaffFilterNotifier.new,
 );
 
-/// Static dummy data (UI only, no logic).
-final staffListProvider = Provider<List<StaffModel>>((ref) {
-  return const [
-    StaffModel(
-      id: '1',
-      name: 'Muhammad Ali',
-      urduName: 'محمد علی',
-      role: 'Mason / Mistri',
-      urduRole: 'معمار / مستری',
-      status: StaffStatus.active,
-    ),
-    StaffModel(
-      id: '2',
-      name: 'Kashif Mir',
-      urduName: 'کاشف میر',
-      role: 'Senior Electrician',
-      urduRole: 'سینئر الیکٹریشن',
-      status: StaffStatus.active,
-    ),
-    StaffModel(
-      id: '3',
-      name: 'Sarah Ahmed',
-      urduName: 'سارہ احمد',
-      role: 'HR Manager',
-      urduRole: 'ایچ آر مینیجر',
-      status: StaffStatus.active,
-    ),
-    StaffModel(
-      id: '4',
-      name: 'Zeeshan Bajwa',
-      urduName: 'ذیشان باجوہ',
-      role: 'Electrician',
-      urduRole: 'الیکٹریشن',
-      status: StaffStatus.active,
-    ),
-    StaffModel(
-      id: '5',
-      name: 'Eman Latif',
-      urduName: 'ایمان لطیف',
-      role: 'Customer Support',
-      urduRole: 'کسٹمر سپورٹ',
-      status: StaffStatus.active,
-    ),
-    StaffModel(
-      id: '6',
-      name: 'Tariq Raza',
-      urduName: 'طارق رضا',
-      role: 'Carpenter',
-      urduRole: 'بڑھئی / کارپینٹر',
-      status: StaffStatus.active,
-    ),
-  ];
+class StaffListNotifier extends Notifier<List<StaffModel>> {
+  @override
+  List<StaffModel> build() {
+    return const [
+      StaffModel(
+        id: '1',
+        name: 'Muhammad Ali',
+        urduName: 'محمد علی',
+        role: 'Mason / Mistri',
+        urduRole: 'معمار / مستری',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '2',
+        name: 'Kashif Mir',
+        urduName: 'کاشف میر',
+        role: 'Senior Electrician',
+        urduRole: 'سینئر الیکٹریشن',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '3',
+        name: 'Sarah Ahmed',
+        urduName: 'سارہ احمد',
+        role: 'HR Manager',
+        urduRole: 'ایچ آر مینیجر',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '4',
+        name: 'Zeeshan Bajwa',
+        urduName: 'ذیشان باجوہ',
+        role: 'Electrician',
+        urduRole: 'الیکٹریشن',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '5',
+        name: 'Eman Latif',
+        urduName: 'ایمان لطیف',
+        role: 'Customer Support',
+        urduRole: 'کسٹمر سپورٹ',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '6',
+        name: 'Tariq Raza',
+        urduName: 'طارق رضا',
+        role: 'Carpenter',
+        urduRole: 'بڑھئی / کارپینٹر',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '7',
+        name: 'Imran Sheikh',
+        urduName: 'عمران شیخ',
+        role: 'Electrician',
+        urduRole: 'الیکٹریشن',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '8',
+        name: 'Sadia Noor',
+        urduName: 'سعدیہ نور',
+        role: 'Cleaner',
+        urduRole: 'صفائی ملازم',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '9',
+        name: 'Farhan Malik',
+        urduName: 'فرحان ملک',
+        role: 'Safai Expert',
+        urduRole: 'صفائی ماہر',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '10',
+        name: 'Sana Bibi',
+        urduName: 'ثناء بی بی',
+        role: 'Professional Cleaner',
+        urduRole: 'پیشہ ور صفائی ملازم',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '11',
+        name: 'Kashif Ali',
+        urduName: 'کاشف علی',
+        role: 'Plumber',
+        urduRole: 'پلمبر',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '12',
+        name: 'Rashid Khan',
+        urduName: 'راشد خان',
+        role: 'Security Guard',
+        urduRole: 'سیکیورٹی گارڈ',
+        status: StaffStatus.active,
+      ),
+      StaffModel(
+        id: '13',
+        name: 'Bilal Hassan',
+        urduName: 'بلال حسن',
+        role: 'Painter',
+        urduRole: 'پینٹر',
+        status: StaffStatus.leave,
+      ),
+      StaffModel(
+        id: '14',
+        name: 'Hamza Tariq',
+        urduName: 'حمزہ طارق',
+        role: 'Driver',
+        urduRole: 'ڈرائیور',
+        status: StaffStatus.leave,
+      ),
+      StaffModel(
+        id: '15',
+        name: 'Zubair Ahmed',
+        urduName: 'زبیر احمد',
+        role: 'Helper',
+        urduRole: 'ہیلپر',
+        status: StaffStatus.terminated,
+      ),
+    ];
+  }
+
+  void addStaff(StaffModel staff) {
+    state = [staff, ...state];
+  }
+}
+
+final staffListProvider =
+    NotifierProvider<StaffListNotifier, List<StaffModel>>(
+  StaffListNotifier.new,
+);
+
+final filteredStaffProvider = Provider<List<StaffModel>>((ref) {
+  final staffList = ref.watch(staffListProvider);
+  final filter = ref.watch(staffFilterProvider);
+
+  switch (filter) {
+    case StaffFilter.all:
+      return staffList;
+    case StaffFilter.active:
+      return staffList.where((s) => s.status == StaffStatus.active).toList();
+    case StaffFilter.leave:
+      return staffList.where((s) => s.status == StaffStatus.leave).toList();
+    case StaffFilter.terminated:
+      return staffList.where((s) => s.status == StaffStatus.terminated).toList();
+  }
+});
+
+final staffCountsProvider = Provider<Map<StaffFilter, int>>((ref) {
+  final list = ref.watch(staffListProvider);
+  return {
+    StaffFilter.all: list.length,
+    StaffFilter.active: list.where((s) => s.status == StaffStatus.active).length,
+    StaffFilter.leave: list.where((s) => s.status == StaffStatus.leave).length,
+    StaffFilter.terminated:
+        list.where((s) => s.status == StaffStatus.terminated).length,
+  };
 });
 
 // posts provider

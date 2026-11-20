@@ -172,7 +172,7 @@ class BusinessDashboardScreen extends ConsumerWidget {
                         onTap: () {
                           Navigator.pushNamed(
                             context,
-                            AppRoutes.businessStaff,
+                            AppRoutes.businessStaffContracts,
                           );
                         },
                         borderRadius: BorderRadius.circular(12),
