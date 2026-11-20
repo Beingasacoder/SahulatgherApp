@@ -1,26 +1,61 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/models/worker/onboarding/step4.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/onboarding/step4.dart';
 
 class WorkerOnboardingStep4Screen extends ConsumerWidget {
   const WorkerOnboardingStep4Screen({super.key});
 
-  void _completeProfile(BuildContext context) {
-    Navigator.pushNamed(
+  Future<void> _completeProfile(BuildContext context) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
+          'verificationStatus': 'pending',
+          'isAvailable': true,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      } catch (_) {}
+    }
+    if (!context.mounted) return;
+    Navigator.pushNamedAndRemoveUntil(
       context,
-      AppRoutes.workerVerification,
+      AppRoutes.workerMainShell,
+      (route) => false,
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final profile = ref.watch(workerReviewProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    final fallbackProfile = ref.watch(workerReviewProvider);
+    final profile = (worker != null && worker.name.isNotEmpty)
+        ? WorkerOnboardingReviewModel(
+            name: worker.name,
+            category: worker.profession.isNotEmpty
+                ? worker.profession
+                : fallbackProfile.category,
+            experience:
+                '${worker.experienceYears > 0 ? worker.experienceYears : 5} Years',
+            about: (worker.bio != null && worker.bio!.isNotEmpty)
+                ? worker.bio!
+                : fallbackProfile.about,
+            workArea: worker.workArea.isNotEmpty
+                ? worker.workArea
+                : (worker.city.isNotEmpty ? worker.city : fallbackProfile.workArea),
+            photos: fallbackProfile.photos,
+          )
+        : fallbackProfile;
+
     final strings = ref.watch(appStringsProvider);
 
     final maxWidth = Responsive.contentMaxWidth(context);

@@ -1,26 +1,75 @@
+import 'dart:io';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/storage_service.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/onboarding/step3.dart';
 
-class WorkerOnboardingStep3Screen extends ConsumerWidget {
+class WorkerOnboardingStep3Screen extends ConsumerStatefulWidget {
   const WorkerOnboardingStep3Screen({super.key});
 
-  Future<void> _pickPhoto(BuildContext context, WidgetRef ref) async {
+  @override
+  ConsumerState<WorkerOnboardingStep3Screen> createState() =>
+      _WorkerOnboardingStep3ScreenState();
+}
+
+class _WorkerOnboardingStep3ScreenState
+    extends ConsumerState<WorkerOnboardingStep3Screen> {
+  bool _isUploading = false;
+
+  Future<void> _pickPhoto() async {
     final file = await ImagePickerHelper.pickImageWithDialog(context);
-    if (file != null) {
-      ref.read(workerWorkSampleProvider.notifier).addSample(file.path);
+    if (file == null) return;
+
+    ref.read(workerWorkSampleProvider.notifier).addSample(file.path);
+
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      setState(() => _isUploading = true);
+      try {
+        final storageService = ref.read(storageServiceProvider);
+        final cloudinaryUrl = await storageService.uploadPortfolioImage(
+          workerId: user.uid,
+          file: File(file.path),
+        );
+
+        await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
+          'portfolioPhotos': FieldValue.arrayUnion([cloudinaryUrl]),
+          'workSamples': FieldValue.arrayUnion([cloudinaryUrl]),
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+
+        if (mounted) {
+          final strings = ref.read(appStringsProvider);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                strings.isUrdu
+                    ? 'تصویر کلاؤڈ نری پر کامیابی سے محفوظ ہو گئی!'
+                    : 'Work photo saved to Cloudinary successfully!',
+              ),
+              backgroundColor: AppColors.green,
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('Cloudinary portfolio upload error: $e');
+      } finally {
+        if (mounted) setState(() => _isUploading = false);
+      }
     }
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final samples = ref.watch(workerWorkSampleProvider);
     final strings = ref.watch(appStringsProvider);
     final maxWidth = Responsive.contentMaxWidth(context);
@@ -76,9 +125,24 @@ class WorkerOnboardingStep3Screen extends ConsumerWidget {
 
                       const SizedBox(height: 18),
 
-                      WorkerUploadBox(
-                        onTap: () => _pickPhoto(context, ref),
-                      ),
+                      if (_isUploading)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Center(
+                            child: Column(
+                              children: [
+                                CircularProgressIndicator(color: AppColors.green),
+                                SizedBox(height: 10),
+                                Text(
+                                  'Uploading to Cloudinary...',
+                                  style: TextStyle(color: AppColors.navy, fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      else
+                        WorkerUploadBox(onTap: _pickPhoto),
 
                       const SizedBox(height: 20),
 
@@ -118,7 +182,7 @@ class WorkerOnboardingStep3Screen extends ConsumerWidget {
                       const SizedBox(height: 14),
 
                       GestureDetector(
-                        onTap: () => _pickPhoto(context, ref),
+                        onTap: _pickPhoto,
                         child: Text(
                           strings.addMorePhotos,
                           style: const TextStyle(

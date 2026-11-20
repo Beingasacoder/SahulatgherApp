@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/storage_service.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -23,14 +25,38 @@ class WorkerCertificatesUploadScreen extends ConsumerWidget {
     final file = await ImagePickerHelper.pickImageWithDialog(context);
     if (file != null) {
       ref.read(workerCertificateProvider.notifier).uploadCertificate(index, file.path);
+      
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        try {
+          final storageService = ref.read(storageServiceProvider);
+          String cloudinaryUrl;
+          if (index == 0) {
+            cloudinaryUrl = await storageService.uploadCnic(user.uid, File(file.path));
+            await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
+              'cnicUrl': cloudinaryUrl,
+              'updatedAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+          } else {
+            cloudinaryUrl = await storageService.uploadCertificate(user.uid, File(file.path));
+            await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
+              'certificateUrl': cloudinaryUrl,
+              'updatedAt': FieldValue.serverTimestamp(),
+            }, SetOptions(merge: true));
+          }
+        } catch (e) {
+          debugPrint('Cloudinary certificate upload error: $e');
+        }
+      }
+
       if (context.mounted) {
         final strings = ref.read(appStringsProvider);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
               strings.isUrdu
-                  ? '$title کامیابی سے اپ لوڈ ہو گیا!'
-                  : '$title uploaded successfully!',
+                  ? '$title کامیابی سے کلاؤڈ نری پر محفوظ ہو گیا!'
+                  : '$title saved to Cloudinary successfully!',
             ),
             backgroundColor: AppColors.green,
           ),

@@ -7,6 +7,7 @@ class WorkerModel {
   final String profession;
   final List<String> skills;
   final String city;
+  final String workArea;
   final double rating;
   final int totalJobs;
   final String? bio;
@@ -27,6 +28,7 @@ class WorkerModel {
     required this.profession,
     this.skills = const [],
     this.city = '',
+    this.workArea = '',
     this.rating = 0.0,
     this.totalJobs = 0,
     this.bio,
@@ -50,6 +52,7 @@ class WorkerModel {
       profession: data['profession'] ?? '',
       skills: List<String>.from(data['skills'] ?? []),
       city: data['city'] ?? '',
+      workArea: data['workArea'] ?? '',
       rating: (data['rating'] ?? 0.0).toDouble(),
       totalJobs: (data['totalJobs'] ?? 0) as int,
       bio: data['bio'] as String?,
@@ -72,6 +75,7 @@ class WorkerModel {
     'profession': profession,
     'skills': skills,
     'city': city,
+    'workArea': workArea,
     'rating': rating,
     'totalJobs': totalJobs,
     'bio': bio ?? '',
@@ -93,6 +97,7 @@ class WorkerModel {
     String? profession,
     List<String>? skills,
     String? city,
+    String? workArea,
     double? rating,
     int? totalJobs,
     String? bio,
@@ -113,6 +118,7 @@ class WorkerModel {
       profession: profession ?? this.profession,
       skills: skills ?? this.skills,
       city: city ?? this.city,
+      workArea: workArea ?? this.workArea,
       rating: rating ?? this.rating,
       totalJobs: totalJobs ?? this.totalJobs,
       bio: bio ?? this.bio,

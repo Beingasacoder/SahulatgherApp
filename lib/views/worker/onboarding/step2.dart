@@ -50,23 +50,10 @@ class _WorkerOnboardingStep2ScreenState
   late final TextEditingController _nameController;
   late final TextEditingController _cnicController;
   late final TextEditingController _cityController;
-  late final TextEditingController _experienceController;
-  late final TextEditingController _dailyRateController;
+  late final TextEditingController _workAreaController;
   late final TextEditingController _bioController;
 
-  final List<String> _selectedSkills = ['Electrician'];
   bool _isLoading = false;
-
-  final List<Map<String, String>> _availableSkills = [
-    {'en': 'Electrician', 'ur': 'الیکٹریشن'},
-    {'en': 'Plumber', 'ur': 'پلمبر'},
-    {'en': 'Carpenter', 'ur': 'کارپینٹر'},
-    {'en': 'Painter', 'ur': 'پینٹر'},
-    {'en': 'Mason', 'ur': 'مستری'},
-    {'en': 'AC Technician', 'ur': 'اے سی ٹیکنیشن'},
-    {'en': 'Welder', 'ur': 'ویلڈر'},
-    {'en': 'Cleaner', 'ur': 'صفائی کا عملہ'},
-  ];
 
   @override
   void initState() {
@@ -74,8 +61,7 @@ class _WorkerOnboardingStep2ScreenState
     _nameController = TextEditingController();
     _cnicController = TextEditingController();
     _cityController = TextEditingController(text: 'Lahore');
-    _experienceController = TextEditingController(text: '5');
-    _dailyRateController = TextEditingController(text: '1500');
+    _workAreaController = TextEditingController(text: 'Gulberg III');
     _bioController = TextEditingController();
 
     _loadExistingWorkerData();
@@ -92,16 +78,7 @@ class _WorkerOnboardingStep2ScreenState
           if (worker.name.isNotEmpty) _nameController.text = worker.name;
           if (worker.cnic.isNotEmpty) _cnicController.text = worker.cnic;
           if (worker.city.isNotEmpty) _cityController.text = worker.city;
-          if (worker.skills.isNotEmpty) {
-            _selectedSkills.clear();
-            _selectedSkills.addAll(worker.skills);
-          }
-          if (worker.experienceYears > 0) {
-            _experienceController.text = worker.experienceYears.toString();
-          }
-          if (worker.dailyRate > 0) {
-            _dailyRateController.text = worker.dailyRate.toInt().toString();
-          }
+          if (worker.workArea.isNotEmpty) _workAreaController.text = worker.workArea;
           if (worker.bio != null && worker.bio!.isNotEmpty) {
             _bioController.text = worker.bio!;
           }
@@ -115,38 +92,15 @@ class _WorkerOnboardingStep2ScreenState
     _nameController.dispose();
     _cnicController.dispose();
     _cityController.dispose();
-    _experienceController.dispose();
-    _dailyRateController.dispose();
+    _workAreaController.dispose();
     _bioController.dispose();
     super.dispose();
-  }
-
-  void _toggleSkill(String skill) {
-    setState(() {
-      if (_selectedSkills.contains(skill)) {
-        if (_selectedSkills.length > 1) {
-          _selectedSkills.remove(skill);
-        }
-      } else {
-        _selectedSkills.add(skill);
-      }
-    });
   }
 
   Future<void> _submitWorkerRegistration() async {
     final strings = ref.read(appStringsProvider);
 
     if (!_formKey.currentState!.validate()) {
-      return;
-    }
-
-    if (_selectedSkills.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(strings.selectAtLeastOneSkill),
-          backgroundColor: Colors.red.shade700,
-        ),
-      );
       return;
     }
 
@@ -169,26 +123,33 @@ class _WorkerOnboardingStep2ScreenState
       final name = _nameController.text.trim();
       final cnic = _cnicController.text.trim();
       final city = _cityController.text.trim();
+      final workArea = _workAreaController.text.trim();
       final bio = _bioController.text.trim();
-      final expYears = int.tryParse(_experienceController.text.trim().replaceAll(RegExp(r'\D'), '')) ?? 1;
-      final dailyRate = double.tryParse(_dailyRateController.text.trim().replaceAll(RegExp(r'\D'), '')) ?? 1500.0;
+
+      // Fetch existing worker document to retain previously selected profession/skills
+      final existingWorker = await ref.read(workerServiceProvider).getWorker(user.uid);
 
       // 1. Save / Update in workers collection
       final worker = WorkerModel(
         uid: user.uid,
         name: name,
         phone: user.phoneNumber ?? '',
-        profession: _selectedSkills.first,
-        skills: _selectedSkills,
+        profession: existingWorker?.profession.isNotEmpty == true
+            ? existingWorker!.profession
+            : 'Electrician',
+        skills: existingWorker?.skills.isNotEmpty == true
+            ? existingWorker!.skills
+            : ['Electrician'],
         city: city,
+        workArea: workArea,
         cnic: cnic,
-        experienceYears: expYears,
-        dailyRate: dailyRate,
+        experienceYears: existingWorker?.experienceYears ?? 5,
+        dailyRate: existingWorker?.dailyRate ?? 1500,
         bio: bio.isNotEmpty ? bio : null,
-        rating: 5.0,
-        totalJobs: 0,
-        isAvailable: true,
-        verificationStatus: 'pending',
+        rating: existingWorker?.rating ?? 5.0,
+        totalJobs: existingWorker?.totalJobs ?? 0,
+        isAvailable: existingWorker?.isAvailable ?? true,
+        verificationStatus: existingWorker?.verificationStatus ?? 'pending',
       );
 
       await ref.read(workerServiceProvider).saveWorkerProfile(worker);
@@ -198,6 +159,8 @@ class _WorkerOnboardingStep2ScreenState
         uid: user.uid,
         phone: user.phoneNumber ?? '',
         role: 'worker',
+        name: name,
+        city: city,
       );
 
       await ref.read(firestoreServiceProvider).updateUserProfile(
@@ -217,10 +180,10 @@ class _WorkerOnboardingStep2ScreenState
         ),
       );
 
-      // Navigate to next onboarding step: Certificate / CNIC upload
+      // Navigate to Step 3 (Show Your Work / Portfolio Photos)
       Navigator.pushNamed(
         context,
-        AppRoutes.workerCertificates,
+        AppRoutes.workerStep3,
       );
     } catch (e) {
       if (!mounted) return;
@@ -242,7 +205,6 @@ class _WorkerOnboardingStep2ScreenState
   @override
   Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
-    final isUrdu = strings.isUrdu;
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
 
@@ -401,125 +363,30 @@ class _WorkerOnboardingStep2ScreenState
                   ),
                   const SizedBox(height: 20),
 
-                  // 4. Skills Selector Chips
-                  _buildFieldLabel(strings.selectSkillsLabelWithSub),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: _availableSkills.map((skillItem) {
-                      final skillName = skillItem['en']!;
-                      final displayName = isUrdu ? skillItem['ur']! : skillName;
-                      final isSelected = _selectedSkills.contains(skillName);
-
-                      return InkWell(
-                        onTap: () => _toggleSkill(skillName),
-                        borderRadius: BorderRadius.circular(24),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? AppColors.green
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(
-                              color: isSelected
-                                  ? AppColors.green
-                                  : const Color(0xFFD1D5DB),
-                              width: 1.2,
-                            ),
-                          ),
-                          child: Text(
-                            displayName,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: isSelected
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                              color: isSelected
-                                  ? Colors.white
-                                  : const Color(0xFF374151),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 22),
-
-                  // 5. Experience (Years) & Daily Rate (Rs) Row
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Experience Column
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildFieldLabel(strings.experienceYearsLabelWithSub),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _experienceController,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.next,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black87,
-                              ),
-                              decoration: _inputDecoration(
-                                hint: strings.experienceYearsPlaceholder,
-                              ),
-                              validator: (val) {
-                                if (val == null || val.trim().isEmpty) {
-                                  return strings.pleaseFillAllFields;
-                                }
-                                return null;
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-
-                      // Daily Rate Column
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildFieldLabel(strings.dailyRateLabelWithSub),
-                            const SizedBox(height: 8),
-                            TextFormField(
-                              controller: _dailyRateController,
-                              keyboardType: TextInputType.number,
-                              textInputAction: TextInputAction.done,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                                color: Colors.black87,
-                              ),
-                              decoration: _inputDecoration(
-                                hint: strings.dailyRatePlaceholder,
-                              ),
-                              validator: (val) {
-                                if (val == null || val.trim().isEmpty) {
-                                  return strings.pleaseFillAllFields;
-                                }
-                                return null;
-                              },
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                  // 4. Work Area Field (New Field with dynamic title/placeholder)
+                  _buildFieldLabel(strings.workAreaLabelWithSub),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _workAreaController,
+                    textInputAction: TextInputAction.next,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.black87,
+                    ),
+                    decoration: _inputDecoration(
+                      hint: strings.workAreaPlaceholder,
+                    ),
+                    validator: (val) {
+                      if (val == null || val.trim().isEmpty) {
+                        return strings.pleaseFillAllFields;
+                      }
+                      return null;
+                    },
                   ),
                   const SizedBox(height: 20),
 
-                  // 6. About Yourself (Bio) Field
+                  // 5. About Yourself (Bio) Field
                   _buildFieldLabel(strings.aboutYourselfLabelWithSub),
                   const SizedBox(height: 8),
                   TextFormField(

@@ -419,6 +419,8 @@ class AppStrings {
   String get cnicHintPlaceholder => '35201-XXXXXXX-X';
   String get cityLabelWithSub => isUrdu ? 'آپ کا شہر (City)' : 'Aapka Shehar (City)';
   String get cityPlaceholder => isUrdu ? 'لاہور' : 'Lahore';
+  String get workAreaLabelWithSub => isUrdu ? 'کام کا علاقہ (Work Area)' : 'Work Area (Service Area)';
+  String get workAreaPlaceholder => isUrdu ? 'مثلاً گلبرگ، ڈی ایچ اے، ماڈل ٹاؤن' : 'e.g. Gulberg, DHA, Model Town';
   String get selectSkillsLabelWithSub => isUrdu ? 'ہنر / شعبہ منتخب کریں' : 'Hunar / Skill Select Karein';
   String get experienceYearsLabelWithSub => isUrdu ? 'تجربہ (سال)' : 'Tajurba (Years)';
   String get experienceYearsPlaceholder => isUrdu ? '5 سال' : '5 Saal';

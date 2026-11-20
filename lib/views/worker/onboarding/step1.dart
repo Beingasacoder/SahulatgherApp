@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -149,7 +151,23 @@ class WorkerOnboardingStep1Screen extends ConsumerWidget {
                     width: double.infinity,
                     height: Responsive.buttonHeight(context),
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        final user = FirebaseAuth.instance.currentUser;
+                        final category = ref.read(workerCategoryProvider);
+                        if (user != null) {
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection('workers')
+                                .doc(user.uid)
+                                .set({
+                              'uid': user.uid,
+                              'profession': category,
+                              'skills': [category],
+                              'updatedAt': FieldValue.serverTimestamp(),
+                            }, SetOptions(merge: true));
+                          } catch (_) {}
+                        }
+                        if (!context.mounted) return;
                         Navigator.pushNamed(
                           context,
                           AppRoutes.workerStep2,
