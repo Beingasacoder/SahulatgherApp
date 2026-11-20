@@ -31,10 +31,13 @@ class WorkerDashboardHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
-    final displayName = (customWorkerName != null && customWorkerName!.trim().isNotEmpty)
-        ? customWorkerName!.trim()
-        : dashboard.workerName;
+    final customName = customWorkerName?.trim();
+    final displayName = (customName != null && customName.isNotEmpty)
+        ? customName
+        : (dashboard.workerName.isNotEmpty ? dashboard.workerName : 'Muhammad Asif');
     final displayGreeting = strings.isUrdu ? 'السلام علیکم،' : 'Assalam-o-Alaikum,';
+    final pic = profilePicUrl?.trim();
+    final hasPic = pic != null && pic.isNotEmpty;
 
     return Container(
       width: double.infinity,
@@ -108,14 +111,14 @@ class WorkerDashboardHeader extends ConsumerWidget {
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
                             color: const Color(0xFF28486A),
-                            image: (profilePicUrl != null && profilePicUrl!.trim().isNotEmpty)
+                            image: hasPic
                                 ? DecorationImage(
-                                    image: NetworkImage(profilePicUrl!),
+                                    image: NetworkImage(pic),
                                     fit: BoxFit.cover,
                                   )
                                 : null,
                           ),
-                          child: (profilePicUrl == null || profilePicUrl!.trim().isEmpty)
+                          child: !hasPic
                               ? const Icon(
                                   Icons.person_rounded,
                                   color: Colors.white,
@@ -316,119 +319,141 @@ class WorkerDashboardJobCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF0F7FF),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFDBEAFE), width: 1.2),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x061D4ED8),
-              blurRadius: 8,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top tag row: ELECTRICIAN | Budget | Time / Status
-            Row(
-              children: [
-                // Category Pill
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFDBEAFE),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    job.category.toUpperCase(),
-                    style: const TextStyle(
-                      color: Color(0xFF1D4ED8),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
+    final rawCategory = job.category.trim();
+    final category = rawCategory.isNotEmpty ? rawCategory.toUpperCase() : 'ELECTRICIAN';
+    final rawBudget = job.estimatedBudget.trim();
+    final budget = rawBudget.isNotEmpty ? rawBudget : 'Rs 1,200 Budget';
+    final displayBudget = budget.contains('Budget') ? budget : '$budget Budget';
+    final rawPostedTime = job.postedTime.trim();
+    final postedTime = rawPostedTime.isNotEmpty ? rawPostedTime : '5 mins ago';
+    final rawTitle = job.title.trim();
+    final title = rawTitle.isNotEmpty ? rawTitle : 'Job Details';
+    final rawLocation = job.location.trim();
+    final location = rawLocation.isNotEmpty ? rawLocation : 'Location not specified';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0F7FF),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFDBEAFE), width: 1.2),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x061D4ED8),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Top Tappable Area (Card info / details)
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Top tag row: ELECTRICIAN | Budget | Time / Status
+                    Row(
+                      children: [
+                        // Category Pill
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDBEAFE),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            category,
+                            style: const TextStyle(
+                              color: Color(0xFF1D4ED8),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+
+                        // Budget
+                        Expanded(
+                          child: Text(
+                            displayBudget,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF16A34A),
+                            ),
+                          ),
+                        ),
+
+                        // Posted Time
+                        Text(
+                          postedTime,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: Color(0xFF9CA3AF),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
 
-                // Budget
-                Expanded(
-                  child: Text(
-                    job.estimatedBudget.contains('Budget')
-                        ? job.estimatedBudget
-                        : '${job.estimatedBudget} Budget',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF16A34A),
+                    const SizedBox(height: 10),
+
+                    // Job Title
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
+                        height: 1.25,
+                      ),
                     ),
-                  ),
+
+                    const SizedBox(height: 8),
+
+                    // Location
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 15,
+                          color: Color(0xFF6B7280),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            location,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF6B7280),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-
-                // Posted Time
-                Text(
-                  job.postedTime,
-                  style: const TextStyle(
-                    fontSize: 11.5,
-                    color: Color(0xFF9CA3AF),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-
-            // Job Title
-            Text(
-              job.title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-                height: 1.25,
               ),
             ),
+          ),
 
-            const SizedBox(height: 8),
-
-            // Location
-            Row(
-              children: [
-                const Icon(
-                  Icons.location_on_outlined,
-                  size: 15,
-                  color: Color(0xFF6B7280),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: Text(
-                    job.location,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: Color(0xFF6B7280),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 14),
-
-            // Bottom Action Row: [Bid Lagaein] on Left, [View Bids ->] on Right
-            Row(
+          // Bottom Action Row: [Bid Lagaein] on Left, [View Bids ->] on Right
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+            child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 // Primary Bid Button (Dark Navy)
@@ -454,36 +479,39 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                 ),
 
                 // View Bids Link (Orange with Arrow)
-                InkWell(
-                  onTap: onBidTap ?? onTap,
-                  borderRadius: BorderRadius.circular(6),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          strings.isUrdu ? 'بڈز دیکھیں' : 'View Bids',
-                          style: const TextStyle(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onBidTap ?? onTap,
+                    borderRadius: BorderRadius.circular(6),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            strings.isUrdu ? 'بڈز دیکھیں' : 'View Bids',
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.orange,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 15,
                             color: AppColors.orange,
                           ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(
-                          Icons.arrow_forward_rounded,
-                          size: 15,
-                          color: AppColors.orange,
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

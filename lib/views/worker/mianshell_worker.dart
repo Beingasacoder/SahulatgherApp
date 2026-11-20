@@ -68,15 +68,11 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
         },
         children: [
           WorkerDashboardScreen(onNavigateToBids: () => _onTabTapped(1)),
-
           WorkerBidsScreen(showBackButton: true, onBack: () => _onTabTapped(0)),
-
           const WorkerMessagesListScreen(),
-
           const WorkerMeraProfileScreen(),
         ],
       ),
-
       bottomNavigationBar: NavBarContainer(
         children: List.generate(navItems.length, (index) {
           final item = navItems[index];

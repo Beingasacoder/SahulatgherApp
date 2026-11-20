@@ -22,7 +22,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
 
   void _openBids(BuildContext context) {
     if (onNavigateToBids != null) {
-      onNavigateToBids!();
+      onNavigateToBids?.call();
     } else {
       Navigator.pushNamed(
         context,
@@ -49,6 +49,29 @@ class WorkerDashboardScreen extends ConsumerWidget {
             : (profileName != null && profileName.isNotEmpty
                 ? profileName
                 : (strings.isUrdu ? 'نامعلوم' : 'Unknown'));
+
+    final workerProfession = worker?.profession.trim();
+    final hasWorkerProf =
+        workerProfession != null && workerProfession.isNotEmpty;
+    final jobsNearYouTitle = strings.isUrdu
+        ? 'آپ کے علاقے میں نئی جابز'
+        : (hasWorkerProf
+            ? '$workerProfession jobs near you'
+            : 'Electrician jobs near you');
+
+    final earningsText = (worker != null && worker.dailyRate > 0)
+        ? (strings.isUrdu
+            ? 'روپے ${worker.dailyRate.toInt()}'
+            : 'Rs ${worker.dailyRate.toInt()}')
+        : 'Rs 2,400';
+
+    final completedJobsText = (worker != null)
+        ? '${worker.totalJobs} ${strings.isUrdu ? "آج" : "Today"}'
+        : (strings.isUrdu ? '3 آج' : '3 Today');
+
+    final ratingText = (worker != null)
+        ? '⭐ ${worker.rating > 0 ? worker.rating.toStringAsFixed(1) : "4.9"}'
+        : '⭐ 4.9';
 
     final content = Container(
       width: double.infinity,
@@ -115,11 +138,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
                             title: strings.isUrdu
                                 ? 'آج کی کمائی'
                                 : "Today's Earnings",
-                            value: worker != null && worker.dailyRate > 0
-                                ? (strings.isUrdu
-                                    ? 'روپے ${worker.dailyRate.toInt()}'
-                                    : 'Rs ${worker.dailyRate.toInt()}')
-                                : 'Rs 2,400',
+                            value: earningsText,
                             valueColor: AppColors.green,
                           ),
                         ),
@@ -127,9 +146,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: WorkerDashboardMetricCard(
                             title: strings.isUrdu ? 'مکمل کام' : 'Completed',
-                            value: worker != null
-                                ? '${worker.totalJobs} ${strings.isUrdu ? "آج" : "Today"}'
-                                : (strings.isUrdu ? '3 آج' : '3 Today'),
+                            value: completedJobsText,
                             valueColor: AppColors.navy,
                           ),
                         ),
@@ -137,9 +154,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
                         Expanded(
                           child: WorkerDashboardMetricCard(
                             title: strings.isUrdu ? 'ریٹنگ' : 'Rating',
-                            value: worker != null
-                                ? '⭐ ${worker.rating > 0 ? worker.rating.toStringAsFixed(1) : "4.9"}'
-                                : '⭐ 4.9',
+                            value: ratingText,
                             valueColor: AppColors.navy,
                           ),
                         ),
@@ -186,12 +201,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            strings.isUrdu
-                                ? 'آپ کے علاقے میں نئی جابز'
-                                : (worker?.profession != null &&
-                                        worker!.profession.isNotEmpty
-                                    ? '${worker.profession} jobs near you'
-                                    : 'Electrician jobs near you'),
+                            jobsNearYouTitle,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

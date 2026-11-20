@@ -29,9 +29,9 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                 ? profileName
                 : (isUrdu ? 'محمد آصف' : 'Muhammad Asif'));
 
-    final workerProfession = (worker?.profession != null &&
-            worker!.profession.trim().isNotEmpty)
-        ? worker.profession.trim()
+    final workerProf = worker?.profession.trim();
+    final workerProfession = (workerProf != null && workerProf.isNotEmpty)
+        ? workerProf
         : 'Electrician';
 
     final professionSubtitle = isUrdu
@@ -54,14 +54,16 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
             ? profileCity
             : 'Lahore');
 
-    final bio = (worker?.bio != null && worker!.bio!.trim().isNotEmpty)
-        ? worker.bio!.trim()
+    final workerBio = worker?.bio?.trim();
+    final bio = (workerBio != null && workerBio.isNotEmpty)
+        ? workerBio
         : (isUrdu
             ? 'گھر کا کوئی بھی بجلی کا کام ہو، شارٹ سرکٹ تبدیل کرنا، سیفٹی بریکر لگانا، یا نئی وائرنگ۔ تسلی بخش اور گارنٹی شدہ کام۔'
             : 'Ghar ka koi bhi bijli ka kaam ho, short circuit tabdeel karna, safety breaker lagana, ya nayi wiring. Tasalli bakhsh aur guarantee shuda kaam.');
 
-    final skills = (worker?.skills != null && worker!.skills.isNotEmpty)
-        ? worker.skills
+    final workerSkills = worker?.skills;
+    final skills = (workerSkills != null && workerSkills.isNotEmpty)
+        ? workerSkills
         : [
             'Home Wiring',
             'UPS Fixing',
@@ -69,6 +71,13 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
             'Ceiling Fan',
             'Breaker Repair',
           ];
+
+    final workerPic = worker?.profilePicUrl?.trim();
+    final userPic = userProfile?.photoUrl?.trim();
+    final profilePic = (workerPic != null && workerPic.isNotEmpty)
+        ? workerPic
+        : (userPic != null && userPic.isNotEmpty ? userPic : null);
+    final hasProfilePic = profilePic != null && profilePic.isNotEmpty;
 
     final verificationStatus = worker?.verificationStatus ?? 'unverified';
     final isVerified = verificationStatus.toLowerCase() == 'verified';
@@ -121,16 +130,14 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 3),
                       color: const Color(0xFF28486A),
-                      image: (worker?.profilePicUrl != null &&
-                              worker!.profilePicUrl!.trim().isNotEmpty)
+                      image: hasProfilePic
                           ? DecorationImage(
-                              image: NetworkImage(worker.profilePicUrl!),
+                              image: NetworkImage(profilePic),
                               fit: BoxFit.cover,
                             )
                           : null,
                     ),
-                    child: (worker?.profilePicUrl == null ||
-                            worker!.profilePicUrl!.trim().isEmpty)
+                    child: !hasProfilePic
                         ? const Icon(
                             Icons.person_rounded,
                             color: Colors.white,
