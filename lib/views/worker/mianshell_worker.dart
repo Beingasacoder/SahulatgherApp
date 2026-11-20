@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/bottom_nav_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/views/worker/dashbord/chat/massage_list.dart';
-import 'package:sahulatgher/views/worker/dashbord/settings/payment.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_big.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_dashbord.dart';
+import 'package:sahulatgher/views/worker/dashbord/worker_profile.dart';
 import 'package:sahulatgher/views/worker/navtab.dart';
 
 class WorkerMainShell extends ConsumerStatefulWidget {
@@ -73,7 +73,7 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
 
           const WorkerMessagesListScreen(),
 
-          const WorkerEarningsScreen(),
+          const WorkerMeraProfileScreen(),
         ],
       ),
 

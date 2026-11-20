@@ -48,7 +48,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
             ? workerProfileName
             : (profileName != null && profileName.isNotEmpty
                 ? profileName
-                : (strings.isUrdu ? 'محمد آصف' : 'Muhammad Asif'));
+                : (strings.isUrdu ? 'نامعلوم' : 'Unknown'));
 
     final content = Container(
       width: double.infinity,
