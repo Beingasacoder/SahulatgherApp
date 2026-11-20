@@ -62,7 +62,7 @@ final languageProvider = NotifierProvider<LanguageNotifier, AppLanguage>(
 
 class LanguageNotifier extends Notifier<AppLanguage> {
   @override
-  AppLanguage build() => AppLanguage.urdu;
+  AppLanguage build() => AppLanguage.english;
 
   void selectLanguage(AppLanguage language) {
     state = language;

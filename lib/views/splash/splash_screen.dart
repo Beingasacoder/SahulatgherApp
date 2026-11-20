@@ -199,22 +199,25 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
                 const Spacer(),
 
-                SizedBox(
-                  width: 140,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: AnimatedBuilder(
-                      animation: _progressAnimation,
-                      builder: (context, child) {
-                        return LinearProgressIndicator(
-                          value: _progressAnimation.value,
-                          minHeight: 4,
-                          backgroundColor: AppColors.splashTrack,
-                          valueColor: const AlwaysStoppedAnimation<Color>(
-                            AppColors.orange,
-                          ),
-                        );
-                      },
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: SizedBox(
+                    width: 140,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: AnimatedBuilder(
+                        animation: _progressAnimation,
+                        builder: (context, child) {
+                          return LinearProgressIndicator(
+                            value: _progressAnimation.value,
+                            minHeight: 4,
+                            backgroundColor: AppColors.splashTrack,
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              AppColors.orange,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
