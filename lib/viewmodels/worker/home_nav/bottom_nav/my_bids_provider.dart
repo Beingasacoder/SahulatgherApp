@@ -51,23 +51,39 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
   StreamSubscription<List<Bid>>? _subscription;
   bool _isTabVisible = false;
   bool _isAppInForeground = true;
+  bool _isDisposed = false;
 
   @override
   MyBidsState build() {
+    _isDisposed = false;
     WidgetsBinding.instance.addObserver(this);
 
     ref.onDispose(() {
+      _isDisposed = true;
       WidgetsBinding.instance.removeObserver(this);
       _cancelSubscription();
     });
 
-    // Watch tab changes to manage listener lifecycle
-    final currentTab = ref.watch(workerNavProvider.select((nav) => nav.index));
-    final isVisible = currentTab == 1;
+    // Check initial tab visibility
+    final initialTab = ref.read(workerNavProvider).index;
+    _isTabVisible = initialTab == 1;
 
-    if (isVisible != _isTabVisible) {
-      _isTabVisible = isVisible;
-      _updateSubscription();
+    // Listen to tab changes without rebuilding the entire notifier
+    ref.listen<int>(workerNavProvider.select((nav) => nav.index), (previous, next) {
+      final isVisible = next == 1;
+      if (isVisible != _isTabVisible) {
+        _isTabVisible = isVisible;
+        _updateSubscription();
+      }
+    });
+
+    // If tab is visible initially, schedule subscription after build finishes
+    if (_isTabVisible) {
+      Future.microtask(() {
+        if (!_isDisposed && _isTabVisible && _isAppInForeground) {
+          _updateSubscription();
+        }
+      });
     }
 
     return MyBidsState(
@@ -77,11 +93,13 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (_isDisposed) return;
     _isAppInForeground = state == AppLifecycleState.resumed;
     _updateSubscription();
   }
 
   void setFilter(MyBidFilter newFilter) {
+    if (_isDisposed) return;
     if (state.filter == newFilter) return;
     state = state.copyWith(filter: newFilter);
     _updateSubscription();
@@ -99,6 +117,7 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
   }
 
   void _updateSubscription() {
+    if (_isDisposed) return;
     if (!_isTabVisible || !_isAppInForeground) {
       _cancelSubscription();
       return;
@@ -108,6 +127,7 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
   }
 
   void _startSubscription() {
+    if (_isDisposed) return;
     _cancelSubscription();
 
     final user = ref.read(firebaseUserProvider).value;
@@ -130,6 +150,7 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
 
     _subscription = repo.watchMyBids(user.uid, statuses).listen(
       (liveBids) {
+        if (_isDisposed) return;
         state = state.copyWith(
           bids: liveBids,
           isLoading: false,
@@ -140,6 +161,7 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
         );
       },
       onError: (err) {
+        if (_isDisposed) return;
         // If Firestore index is pending or collectionGroup fails, gracefully show mock data
         final fallback = _initialMockBids.where((b) => statuses.contains(b.status.name)).toList();
         state = state.copyWith(
