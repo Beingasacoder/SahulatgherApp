@@ -27,22 +27,7 @@ class _WorkerAvailabilityScheduleScreenState
     'Sat',
   ];
 
-  bool _initialized = false;
   bool _isSaving = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_initialized) {
-      _initialized = true;
-      final worker = ref.read(currentWorkerProfileProvider).value;
-      if (worker?.availability != null) {
-        ref
-            .read(workerAvailabilityProvider.notifier)
-            .setFromMap(worker!.availability!);
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context) {

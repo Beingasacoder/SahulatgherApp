@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/models/firebase/booking_model.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/active_job.dart';
 import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
@@ -223,6 +224,20 @@ final workerProfileProviderA = Provider<WorkerProfileModelW>((ref) {
 class WorkerAvailabilityNotifier extends Notifier<WorkerAvailabilityModel> {
   @override
   WorkerAvailabilityModel build() {
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    if (worker?.availability != null) {
+      final data = worker!.availability!;
+      return WorkerAvailabilityModel(
+        isOnline: data['isOnline'] as bool? ?? true,
+        isEmergencyJobs: data['emergencyJobs'] as bool? ?? false,
+        radius: (data['serviceRadiusKm'] as num?)?.toDouble() ?? 5.0,
+        startTime: data['startTime'] as String? ?? '9:00 AM',
+        endTime: data['endTime'] as String? ?? '6:00 PM',
+        selectedDays: (data['days'] is List)
+            ? Set<String>.from((data['days'] as List).map((e) => e.toString()))
+            : const {'Mon', 'Tue', 'Wed', 'Thu', 'Fri'},
+      );
+    }
     return const WorkerAvailabilityModel(
       isOnline: true,
       isEmergencyJobs: false,
