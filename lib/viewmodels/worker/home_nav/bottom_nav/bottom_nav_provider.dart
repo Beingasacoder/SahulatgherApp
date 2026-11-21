@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/models/worker/onboarding/bottom_nav/bottom_model.dart';
 
-final workerNavProvider = Provider<List<WorkerNavModel>>((ref) {
+final workerNavItemsProvider = Provider<List<WorkerNavModel>>((ref) {
   return const [
     WorkerNavModel(
       svgPath: 'assets/icons/nav/Tab-Jobs.svg',
@@ -22,3 +22,6 @@ final workerNavProvider = Provider<List<WorkerNavModel>>((ref) {
     ),
   ];
 });
+
+// Backward compatibility alias
+final workerNavProviderList = workerNavItemsProvider;

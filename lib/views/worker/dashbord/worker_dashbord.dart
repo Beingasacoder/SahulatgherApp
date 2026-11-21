@@ -73,6 +73,9 @@ class WorkerDashboardScreen extends ConsumerWidget {
         ? '⭐ ${worker.rating > 0 ? worker.rating.toStringAsFixed(1) : "4.9"}'
         : '⭐ 4.9';
 
+    final verificationStatus = worker?.verificationStatus ?? 'unverified';
+    final isApproved = verificationStatus.toLowerCase() == 'approved';
+
     final content = Container(
       width: double.infinity,
       color: const Color(0xFFF8F9FA),
@@ -119,6 +122,78 @@ class WorkerDashboardScreen extends ConsumerWidget {
                     Responsive.horizontalPadding(context),
                   ),
                   children: [
+                    if (!isApproved) ...[
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: () {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.workerVerification,
+                            );
+                          },
+                          borderRadius: BorderRadius.circular(12),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFFBEB),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: const Color(0xFFFDE68A),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.warning_amber_rounded,
+                                  color: Color(0xFFD97706),
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        strings.isUrdu
+                                            ? 'تصدیق نامکمل ہے'
+                                            : 'Verification Required',
+                                        style: const TextStyle(
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF92400E),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        strings.isUrdu
+                                            ? 'کام شروع کرنے اور بولیاں لگانے کے لیے اپنی تصدیق مکمل کریں۔ یہاں کلک کریں۔'
+                                            : 'Complete your verification to accept jobs and place bids. Tap here.',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: Color(0xFFB45309),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Color(0xFFD97706),
+                                  size: 20,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+
                     // Section 1: Today's Performance
                     Text(
                       strings.isUrdu ? 'آج کی کارکردگی' : "Today's Performance",

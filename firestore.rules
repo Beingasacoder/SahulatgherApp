@@ -2,86 +2,158 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Users — read own, write own only
-    match /users/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == uid;
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
     }
     
-    // Workers — readable by all logged-in users, writable by worker or admin
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    // Users — read own, write own only
+    match /users/{uid} {
+      allow read: if isAuthenticated();
+      allow write: if isOwner(uid);
+    }
+    
+    // Workers — readable by authenticated users, writable by worker themselves
     match /workers/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == uid;
+      allow read: if isAuthenticated();
+      allow write: if isOwner(uid);
       
       match /{document=**} {
-        allow read: if request.auth != null;
-        allow write: if request.auth.uid == uid;
+        allow read: if isAuthenticated();
+        allow write: if isOwner(uid);
       }
     }
 
-    // Businesses — readable by all logged-in users, writable by business owner
+    // Businesses — readable by authenticated users, writable by owner
     match /businesses/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth.uid == uid;
+      allow read: if isAuthenticated();
+      allow write: if isOwner(uid);
       
       match /{document=**} {
-        allow read: if request.auth != null;
-        allow write: if request.auth.uid == uid;
+        allow read: if isAuthenticated();
+        allow write: if isOwner(uid);
       }
     }
 
     // Jobs posted by clients
     match /jobs/{jobId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
-      allow update: if request.auth != null;
-      allow delete: if request.auth.uid == resource.data.clientId;
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.resource.data.clientId == request.auth.uid;
+      
+      // Update: client can edit their job; workers can only increment/decrement bidsCount atomically
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.clientId ||
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bidsCount'])
+      );
+      
+      allow delete: if isAuthenticated() && request.auth.uid == resource.data.clientId;
+
+      // Nested Bids path: /jobs/{jobId}/bids/{workerId}
+      match /bids/{workerId} {
+        // Read: Worker can read their own bid; Client who posted the job can read all bids on their job
+        allow read: if isAuthenticated() && (
+          request.auth.uid == workerId ||
+          request.auth.uid == resource.data.workerId ||
+          request.auth.uid == get(/databases/$(database)/documents/jobs/$(jobId)).data.clientId
+        );
+
+        // Create: Worker submits bid
+        // - Authenticated as workerId
+        // - Worker must be approved in /workers/{workerId}
+        // - Target job must be open
+        // - Initial status must be 'pending' and price must be positive
+        allow create: if isAuthenticated() &&
+          request.auth.uid == workerId &&
+          request.resource.data.workerId == workerId &&
+          request.resource.data.status == 'pending' &&
+          request.resource.data.price is int &&
+          request.resource.data.price > 0 &&
+          get(/databases/$(database)/documents/jobs/$(jobId)).data.status == 'open' &&
+          (
+            get(/databases/$(database)/documents/workers/$(workerId)).data.verificationStatus == 'approved' ||
+            get(/databases/$(database)/documents/workers/$(workerId)).data.verification.status == 'approved'
+          );
+
+        // Update:
+        // - Worker can edit details while status is 'pending', or withdraw (status -> 'withdrawn')
+        // - Job owner (Client) can accept or reject the bid (status -> 'accepted' or 'rejected')
+        allow update: if isAuthenticated() && (
+          // Worker edit or withdraw
+          (
+            request.auth.uid == workerId &&
+            resource.data.status == 'pending' &&
+            request.resource.data.workerId == workerId &&
+            (request.resource.data.status == 'pending' || request.resource.data.status == 'withdrawn')
+          ) ||
+          // Client accept or reject
+          (
+            request.auth.uid == get(/databases/$(database)/documents/jobs/$(jobId)).data.clientId &&
+            (request.resource.data.status == 'accepted' || request.resource.data.status == 'rejected')
+          )
+        );
+
+        allow delete: if false; // Audit trail: preserve all bids
+      }
+    }
+
+    // Collection Group Query Rule for Bids:
+    // Enables workers to query watchMyBids: collectionGroup('bids').where('workerId', isEqualTo: uid)...
+    match /{path=**}/bids/{workerId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == workerId ||
+        request.auth.uid == resource.data.workerId
+      );
     }
     
     // Bookings — client can create, both client+worker can read/update
     match /bookings/{bookingId} {
-      allow create: if request.auth != null;
-      allow read: if request.auth.uid == resource.data.clientId
-                  || request.auth.uid == resource.data.workerId;
-      allow update: if request.auth.uid == resource.data.clientId
-                    || request.auth.uid == resource.data.workerId;
-    }
-    
-    // Bids — workers create, booking owner reads
-    match /bids/{bidId} {
-      allow create: if request.auth != null;
-      allow read: if request.auth != null;
-      allow update: if request.auth != null;
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.clientId ||
+        request.auth.uid == resource.data.workerId
+      );
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.clientId ||
+        request.auth.uid == resource.data.workerId
+      );
     }
     
     // Reviews — authenticated users create, everyone reads
     match /reviews/{reviewId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null;
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
     }
     
     // Chats — participants only
     match /chats/{chatId} {
-      allow read, write: if request.auth.uid in resource.data.participants;
-      allow create: if request.auth != null;
+      allow read, write: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      allow create: if isAuthenticated();
       
       match /messages/{msgId} {
-        allow read, write: if request.auth != null;
+        allow read, write: if isAuthenticated();
       }
     }
     
     // Notifications — own only
     match /notifications/{uid}/items/{notifId} {
-      allow read, write: if request.auth.uid == uid;
+      allow read, write: if isOwner(uid);
     }
     
     // Payments — client or worker of that payment
     match /payments/{paymentId} {
-      allow read: if request.auth.uid == resource.data.clientId
-                  || request.auth.uid == resource.data.workerId;
-      allow create: if request.auth != null;
-      allow update: if request.auth.uid == resource.data.clientId
-                    || request.auth.uid == resource.data.workerId;
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.clientId ||
+        request.auth.uid == resource.data.workerId
+      );
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.clientId ||
+        request.auth.uid == resource.data.workerId
+      );
     }
   }
 }

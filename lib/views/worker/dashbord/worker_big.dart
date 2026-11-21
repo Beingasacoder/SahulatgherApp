@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
-import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/bid_repository.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
-import 'package:sahulatgher/models/worker/onboarding/dashboard/worker_big.dart';
 import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
+import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/my_bids_provider.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/dashbord_widget.dart';
+import 'package:sahulatgher/views/worker/dashbord/bids/worker_detail_widget.dart';
 import 'package:sahulatgher/views/worker/dashbord/chat/chat_screen.dart';
+import 'package:sahulatgher/views/worker/dashbord/worker_detail.dart';
 
 class WorkerBidsScreen extends ConsumerWidget {
   final bool showBackButton;
@@ -54,6 +55,7 @@ class WorkerBidsScreen extends ConsumerWidget {
                   ),
                   onTap: () {
                     Navigator.pop(ctx);
+                    ref.read(myBidsProvider.notifier).refresh();
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
@@ -90,8 +92,8 @@ class WorkerBidsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final bidsState = ref.watch(workerBidsProvider);
-    final notifier = ref.read(workerBidsProvider.notifier);
+    final bidsState = ref.watch(myBidsProvider);
+    final notifier = ref.read(myBidsProvider.notifier);
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
 
@@ -104,6 +106,7 @@ class WorkerBidsScreen extends ConsumerWidget {
         backgroundColor: const Color(0xFFF8F9FA),
         body: Column(
           children: [
+            // Dark Navy Top Bar
             Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
@@ -116,114 +119,152 @@ class WorkerBidsScreen extends ConsumerWidget {
               ),
             ),
 
+            // Filter Tabs: Pending (count), Accepted (count), Rejected (count)
             Center(
               child: ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: maxWidth),
                 child: WorkerBidFilterTabs(
-                  selectedFilter: bidsState.selectedFilter,
-                  onFilterChanged: notifier.changeFilter,
-                  pendingCount: bidsState.pendingBids,
-                  acceptedCount: bidsState.acceptedBids,
-                  rejectedCount: bidsState.rejectedBids,
+                  selectedFilter: bidsState.filter.index,
+                  onFilterChanged: (idx) {
+                    notifier.setFilter(MyBidFilter.values[idx]);
+                  },
+                  pendingCount: bidsState.pendingCount,
+                  acceptedCount: bidsState.acceptedCount,
+                  rejectedCount: bidsState.rejectedCount,
                 ),
               ),
             ),
 
+            // Pull to Refresh Bid Card List
             Expanded(
               child: Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(maxWidth: maxWidth),
-                  child: bidsState.filteredBids.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.assignment_outlined,
-                                size: 52,
-                                color: Color(0xFFCBD5E1),
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                isUrdu
-                                    ? 'اس کیٹیگری میں کوئی بڈ موجود نہیں'
-                                    : 'No bids in this category',
-                                style: const TextStyle(
-                                  color: Color(0xFF94A3B8),
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        )
-                      : ListView.separated(
-                          padding: EdgeInsets.all(horizontalPadding),
-                          itemCount: bidsState.filteredBids.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 12),
-                          itemBuilder: (context, index) {
-                            final bid = bidsState.filteredBids[index];
+                  child: RefreshIndicator(
+                    onRefresh: notifier.refresh,
+                    color: AppColors.green,
+                    child: bidsState.isLoading
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.green,
+                            ),
+                          )
+                        : bidsState.bids.isEmpty
+                            ? ListView(
+                                padding: EdgeInsets.all(horizontalPadding),
+                                children: [
+                                  SizedBox(
+                                    height: MediaQuery.of(context).size.height * 0.4,
+                                    child: Center(
+                                      child: Column(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          const Icon(
+                                            Icons.assignment_outlined,
+                                            size: 52,
+                                            color: Color(0xFFCBD5E1),
+                                          ),
+                                          const SizedBox(height: 12),
+                                          Text(
+                                            isUrdu
+                                                ? 'اس کیٹیگری میں کوئی بڈ موجود نہیں'
+                                                : 'No bids in this category',
+                                            style: const TextStyle(
+                                              color: Color(0xFF94A3B8),
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : ListView.separated(
+                                padding: EdgeInsets.all(horizontalPadding),
+                                itemCount: bidsState.bids.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 12),
+                                itemBuilder: (context, index) {
+                                  final bid = bidsState.bids[index];
 
-                            return WorkerBidCard(
-                              bid: bid,
-                              onTap: () {
-                                if (bid.status == WorkerBidStatus.accepted) {
-                                  // Accepted bids navigate to Job Details screen
-                                  Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.workerJobDetails,
+                                  return WorkerBidCard(
+                                    bid: bid,
+                                    onTap: () {
+                                      if (bid.status == BidStatus.accepted) {
+                                        // Accepted bids open Booking Detail
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                const WorkerBookingDetailScreen(),
+                                          ),
+                                        );
+                                      } else {
+                                        // Pending, rejected, withdrawn bids open Job Detail in view mode
+                                        Navigator.push(
+                                          context,
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                WorkerJobDetailsScreen(
+                                              jobId: bid.jobId,
+                                              initialBid: bid,
+                                              isViewOnly: true,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
+                                    onChat: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) =>
+                                              WorkerChatDetailScreen(
+                                            clientName: bid.clientName,
+                                            jobTitle: bid.jobTitle,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    onAccept: () {
+                                      // Local confirmation
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            isUrdu
+                                                ? 'بڈ منظور ہو گئی ہے! اب یہ جابز میں شامل ہے۔'
+                                                : 'Bid accepted! Now visible in active jobs.',
+                                          ),
+                                          backgroundColor: AppColors.green,
+                                          duration:
+                                              const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    },
+                                    onReject: () {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                          content: Text(
+                                            isUrdu
+                                                ? 'بڈ مسترد کر دی گئی ہے۔'
+                                                : 'Bid rejected.',
+                                          ),
+                                          backgroundColor:
+                                              const Color(0xFFDC2626),
+                                          duration:
+                                              const Duration(seconds: 2),
+                                        ),
+                                      );
+                                    },
                                   );
-                                } else {
-                                  // New / Pending bids navigate to Place a Bid / Submit Bid screen
-                                  Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.workerSubmitBid,
-                                  );
-                                }
-                              },
-                              onChat: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => WorkerChatDetailScreen(
-                                      clientName: bid.clientName,
-                                      jobTitle: bid.jobTitle,
-                                    ),
-                                  ),
-                                );
-                              },
-                              onAccept: () {
-                                notifier.acceptBid(bid.id);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      isUrdu
-                                          ? 'بڈ منظور ہو گئی ہے! اب یہ جابز میں شامل ہے۔'
-                                          : 'Bid accepted! Now visible in active jobs.',
-                                    ),
-                                    backgroundColor: AppColors.green,
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              },
-                              onReject: () {
-                                notifier.rejectBid(bid.id);
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      isUrdu
-                                          ? 'بڈ مسترد کر دی گئی ہے۔'
-                                          : 'Bid rejected.',
-                                    ),
-                                    backgroundColor: const Color(0xFFDC2626),
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        ),
+                                },
+                              ),
+                  ),
                 ),
               ),
             ),

@@ -142,7 +142,8 @@ class WorkerBidsNotifier extends Notifier<WorkerBidsState> {
           submittedTime: 'Submitted 12 Oct',
           urduSubmittedTime: '12 اکتوبر کو جمع کروائی',
           note: '"Gulberg III — 5 years commercial AC experience"',
-          urduNote: '"گلبرگ III — کمرشل اے سی وائرنگ کا 5 سالہ تصدیق شدہ تجربہ"',
+          urduNote:
+              '"گلبرگ III — کمرشل اے سی وائرنگ کا 5 سالہ تصدیق شدہ تجربہ"',
         ),
         WorkerBidModel(
           id: '7',
@@ -208,12 +209,11 @@ class WorkerBidsNotifier extends Notifier<WorkerBidsState> {
     } catch (_) {}
   }
 }
-}
 
 final workerBidsProvider =
     NotifierProvider<WorkerBidsNotifier, WorkerBidsState>(
-      WorkerBidsNotifier.new,
-    );
+  WorkerBidsNotifier.new,
+);
 
 // Notifecation provider
 
@@ -295,8 +295,8 @@ class WorkerNotificationNotifier
 
 final workerNotificationProvider =
     NotifierProvider<WorkerNotificationNotifier, List<WorkerNotificationModel>>(
-      WorkerNotificationNotifier.new,
-    );
+  WorkerNotificationNotifier.new,
+);
 
 // Worker Profile Provider
 
@@ -397,8 +397,8 @@ class WorkerAvailabilityNotifier extends Notifier<WorkerAvailabilityModel> {
 
 final workerAvailabilityProvider =
     NotifierProvider<WorkerAvailabilityNotifier, WorkerAvailabilityModel>(
-      WorkerAvailabilityNotifier.new,
-    );
+  WorkerAvailabilityNotifier.new,
+);
 
 // Worker details Provider
 
@@ -416,8 +416,7 @@ final workerJobDetailsProvider = Provider<WorkerJobDetailsModel>((ref) {
     urduBudget: '2,500 - 4,000 روپے',
     timeFrame: 'Same Day',
     urduTimeFrame: 'آج ہی',
-    description:
-        'Smoke is coming from the main switchboard of the house, '
+    description: 'Smoke is coming from the main switchboard of the house, '
         'and the lights in three rooms have stopped working. '
         'Urgent wiring inspection and repair are required. '
         'The client will provide the required materials.',
@@ -527,12 +526,7 @@ final workerActiveJobsProvider = Provider<List<WorkerActiveJobModel>>((ref) {
 
 // Worker Chat List Provider
 
-
-
-
-
-class WorkerChatDetailNotifier
-    extends Notifier<List<WorkerChatMessageModel>> {
+class WorkerChatDetailNotifier extends Notifier<List<WorkerChatMessageModel>> {
   @override
   List<WorkerChatMessageModel> build() {
     return const [
@@ -578,8 +572,10 @@ class WorkerChatDetailNotifier
       ),
       WorkerChatMessageModel(
         id: '6',
-        text: 'I will confirm after inspection, but it will be between Rs 2,000 and 3,500.',
-        urduText: 'معائنے کے بعد حتمی بتاؤں گا، لیکن 2,000 سے 3,500 روپے کے درمیان ہو گا۔',
+        text:
+            'I will confirm after inspection, but it will be between Rs 2,000 and 3,500.',
+        urduText:
+            'معائنے کے بعد حتمی بتاؤں گا، لیکن 2,000 سے 3,500 روپے کے درمیان ہو گا۔',
         time: '2:20 PM',
         urduTime: '2:20 دوپہر',
         isMe: true,
@@ -612,8 +608,7 @@ class WorkerChatDetailNotifier
   }
 }
 
-final workerChatDetailProvider = NotifierProvider<
-    WorkerChatDetailNotifier,
-    List<WorkerChatMessageModel>>(
+final workerChatDetailProvider =
+    NotifierProvider<WorkerChatDetailNotifier, List<WorkerChatMessageModel>>(
   WorkerChatDetailNotifier.new,
 );

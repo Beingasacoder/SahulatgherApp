@@ -40,6 +40,7 @@ class NavTabItem extends StatelessWidget {
   final String? label;
   final bool selected;
   final VoidCallback onTap;
+  final int badgeCount;
 
   const NavTabItem({
     super.key,
@@ -48,6 +49,7 @@ class NavTabItem extends StatelessWidget {
     this.label,
     required this.selected,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   @override
@@ -65,16 +67,52 @@ class NavTabItem extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SvgPicture.asset(
-              svgPath,
-              width: 25,
-              height: 25,
-              colorFilter: ColorFilter.mode(itemColor, BlendMode.srcIn),
-              placeholderBuilder: (context) =>
-                  Icon(fallbackIcon, size: 25, color: itemColor),
-              errorBuilder: (context, error, stackTrace) {
-                return Icon(fallbackIcon, size: 25, color: itemColor);
-              },
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                SvgPicture.asset(
+                  svgPath,
+                  width: 25,
+                  height: 25,
+                  colorFilter: ColorFilter.mode(itemColor, BlendMode.srcIn),
+                  placeholderBuilder: (context) =>
+                      Icon(fallbackIcon, size: 25, color: itemColor),
+                  errorBuilder: (context, error, stackTrace) {
+                    return Icon(fallbackIcon, size: 25, color: itemColor);
+                  },
+                ),
+                if (badgeCount > 0)
+                  Positioned(
+                    top: -5,
+                    right: -7,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 1.5,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 16,
+                        minHeight: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFDC2626),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                      child: Center(
+                        child: Text(
+                          badgeCount > 99 ? '99+' : '$badgeCount',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            height: 1.0,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
             if (label != null) ...[
               const SizedBox(height: 4),

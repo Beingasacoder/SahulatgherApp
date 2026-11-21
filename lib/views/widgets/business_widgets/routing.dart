@@ -47,7 +47,7 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final navItems = ref.watch(workerNavProvider);
+    final navItems = ref.watch(workerNavItemsProvider);
 
     return Scaffold(
       body: PageView(

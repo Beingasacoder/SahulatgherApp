@@ -362,9 +362,14 @@ class WorkerVerifiedProfileBanner extends ConsumerWidget {
 }
 
 class WorkerSubmitBidButton extends ConsumerWidget {
-  const WorkerSubmitBidButton({super.key, required this.onPressed});
+  const WorkerSubmitBidButton({
+    super.key,
+    required this.onPressed,
+    this.isLoading = false,
+  });
 
   final VoidCallback onPressed;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -373,20 +378,33 @@ class WorkerSubmitBidButton extends ConsumerWidget {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.green,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: AppColors.green.withValues(alpha: 0.6),
           elevation: 0,
           padding: const EdgeInsets.symmetric(vertical: 15),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),
         ),
-        child: Text(
-          strings.submitBid,
-          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-        ),
+        child: isLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2.5,
+                ),
+              )
+            : Text(
+                strings.submitBid,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
       ),
     );
   }

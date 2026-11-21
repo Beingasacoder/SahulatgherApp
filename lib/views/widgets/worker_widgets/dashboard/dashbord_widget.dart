@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
-import 'package:sahulatgher/models/worker/onboarding/dashboard/worker_big.dart';
+import 'package:sahulatgher/core/services/bid_repository.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
 class WorkerBidsHeader extends ConsumerWidget {
@@ -173,7 +173,7 @@ class WorkerBidFilterTabs extends ConsumerWidget {
 }
 
 class WorkerBidCard extends ConsumerWidget {
-  final WorkerBidModel bid;
+  final Bid bid;
   final VoidCallback onTap;
   final VoidCallback onChat;
   final VoidCallback onAccept;
@@ -197,31 +197,47 @@ class WorkerBidCard extends ConsumerWidget {
     final String badgeText;
 
     switch (bid.status) {
-      case WorkerBidStatus.newBid:
+      case BidStatus.pending:
         badgeColor = const Color(0xFFF59E0B);
         badgeText = isUrdu ? 'نئی بڈ' : 'New Bid';
         break;
-      case WorkerBidStatus.accepted:
+      case BidStatus.accepted:
         badgeColor = const Color(0xFF15803D);
         badgeText = isUrdu ? 'منظور شدہ' : 'Accepted';
         break;
-      case WorkerBidStatus.rejected:
+      case BidStatus.rejected:
         badgeColor = const Color(0xFFDC2626);
         badgeText = isUrdu ? 'مسترد شدہ' : 'Rejected';
         break;
+      case BidStatus.withdrawn:
+        badgeColor = const Color(0xFF64748B);
+        badgeText = isUrdu ? 'واپس لی گئی' : 'Withdrawn';
+        break;
     }
 
-    final displayTime = (isUrdu && bid.urduSubmittedTime != null)
-        ? bid.urduSubmittedTime!
-        : bid.submittedTime;
+    final initials = bid.clientName.trim().isNotEmpty
+        ? bid.clientName
+            .trim()
+            .split(' ')
+            .map((e) => e.isNotEmpty ? e[0] : '')
+            .take(2)
+            .join()
+            .toUpperCase()
+        : 'AK';
 
-    final displayNote = (isUrdu && bid.urduNote != null)
-        ? bid.urduNote!
-        : bid.note;
-
-    final verifiedText = bid.isVerified
-        ? (isUrdu ? 'تصدیق شدہ' : 'Verified')
-        : (isUrdu ? 'غیر تصدیق شدہ' : 'Unverified');
+    // Format submitted time
+    final now = DateTime.now();
+    final diff = now.difference(bid.createdAt);
+    final String timeStr;
+    if (diff.inMinutes < 60) {
+      timeStr = isUrdu ? '${diff.inMinutes} منٹ پہلے' : '${diff.inMinutes}m ago';
+    } else if (diff.inHours < 24) {
+      timeStr = isUrdu ? '${diff.inHours} گھنٹے پہلے' : '${diff.inHours}h ago';
+    } else if (diff.inDays < 7) {
+      timeStr = isUrdu ? '${diff.inDays} دن پہلے' : '${diff.inDays}d ago';
+    } else {
+      timeStr = '${bid.createdAt.day}/${bid.createdAt.month}/${bid.createdAt.year}';
+    }
 
     return Container(
       decoration: BoxDecoration(
@@ -259,7 +275,7 @@ class WorkerBidCard extends ConsumerWidget {
                       ),
                       child: Center(
                         child: Text(
-                          bid.clientInitials,
+                          initials,
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 15,
@@ -273,13 +289,43 @@ class WorkerBidCard extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            bid.clientName,
-                            style: const TextStyle(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  bid.clientName,
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.navy,
+                                  ),
+                                ),
+                              ),
+                              if (bid.edited) ...[
+                                const SizedBox(width: 6),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF1F5F9),
+                                    borderRadius: BorderRadius.circular(4),
+                                    border: Border.all(
+                                      color: const Color(0xFFCBD5E1),
+                                    ),
+                                  ),
+                                  child: Text(
+                                    isUrdu ? 'ترمیم شدہ' : 'Edited',
+                                    style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                           const SizedBox(height: 3),
                           Row(
@@ -291,7 +337,7 @@ class WorkerBidCard extends ConsumerWidget {
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                '${bid.rating} · $verifiedText',
+                                '4.8 · ${isUrdu ? "تصدیق شدہ" : "Verified"}',
                                 style: const TextStyle(
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w500,
@@ -338,7 +384,7 @@ class WorkerBidCard extends ConsumerWidget {
                       ),
                     ),
                     Text(
-                      bid.amount,
+                      'Rs ${bid.price}',
                       style: const TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w800,
@@ -347,7 +393,7 @@ class WorkerBidCard extends ConsumerWidget {
                     ),
                     Flexible(
                       child: Text(
-                        ' · $displayTime',
+                        ' · ${isUrdu ? "$timeStr جمع کروائی" : "Submitted $timeStr"}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -363,7 +409,7 @@ class WorkerBidCard extends ConsumerWidget {
 
                 // Proposal Note / Quote
                 Text(
-                  displayNote,
+                  bid.message,
                   style: const TextStyle(
                     fontSize: 13,
                     color: Color(0xFF475569),
@@ -371,8 +417,8 @@ class WorkerBidCard extends ConsumerWidget {
                   ),
                 ),
 
-                // Action Buttons for Pending / New Bids
-                if (bid.status == WorkerBidStatus.newBid) ...[
+                // Action Buttons for Pending Bids
+                if (bid.status == BidStatus.pending) ...[
                   const SizedBox(height: 12),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
