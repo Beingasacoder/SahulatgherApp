@@ -19,6 +19,7 @@ class WorkerModel {
   final String? cnicUrl;
   final String? certificateUrl;
   final String? profilePicUrl;
+  final Map<String, dynamic>? verificationDocuments;
   final Map<String, dynamic>? availability;
   final double? lat;
   final double? lng;
@@ -45,6 +46,7 @@ class WorkerModel {
     this.cnicUrl,
     this.certificateUrl,
     this.profilePicUrl,
+    this.verificationDocuments,
     this.availability,
     this.lat,
     this.lng,
@@ -82,6 +84,8 @@ class WorkerModel {
       cnicUrl: data['cnicUrl'] as String?,
       certificateUrl: data['certificateUrl'] as String?,
       profilePicUrl: data['profilePicUrl'] as String?,
+      verificationDocuments:
+          data['verificationDocuments'] as Map<String, dynamic>?,
       availability: data['availability'] as Map<String, dynamic>?,
       lat: parsedLat,
       lng: parsedLng,
@@ -117,6 +121,8 @@ class WorkerModel {
     if (cnicUrl != null) 'cnicUrl': cnicUrl,
     if (certificateUrl != null) 'certificateUrl': certificateUrl,
     if (profilePicUrl != null) 'profilePicUrl': profilePicUrl,
+    if (verificationDocuments != null)
+      'verificationDocuments': verificationDocuments,
     if (availability != null) 'availability': availability,
     if (lat != null) 'lat': lat,
     if (lng != null) 'lng': lng,
@@ -144,6 +150,7 @@ class WorkerModel {
     String? cnicUrl,
     String? certificateUrl,
     String? profilePicUrl,
+    Map<String, dynamic>? verificationDocuments,
     Map<String, dynamic>? availability,
     double? lat,
     double? lng,
@@ -170,6 +177,8 @@ class WorkerModel {
       cnicUrl: cnicUrl ?? this.cnicUrl,
       certificateUrl: certificateUrl ?? this.certificateUrl,
       profilePicUrl: profilePicUrl ?? this.profilePicUrl,
+      verificationDocuments:
+          verificationDocuments ?? this.verificationDocuments,
       availability: availability ?? this.availability,
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,

@@ -132,7 +132,7 @@ class WorkerSettingsScreen extends ConsumerWidget {
                         onCertificates: () {
                           Navigator.pushNamed(
                             context,
-                            AppRoutes.workerCertificates,
+                            AppRoutes.workerVerification,
                           );
                         },
                         onNotifications: () {

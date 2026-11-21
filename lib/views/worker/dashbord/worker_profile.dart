@@ -81,17 +81,27 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
 
     final verificationStatus = worker?.verificationStatus ?? 'unverified';
     final isVerified = verificationStatus.toLowerCase() == 'verified';
-    final isPending = verificationStatus.toLowerCase() == 'pending';
+    final isPending = verificationStatus.toLowerCase() == 'pending' ||
+        verificationStatus.toLowerCase() == 'under_review';
+    final isRejected = verificationStatus.toLowerCase() == 'rejected';
 
     final Color badgeColor = isVerified
         ? const Color(0xFF15803D)
-        : (isPending ? const Color(0xFFD97706) : const Color(0xFF475569));
+        : (isPending
+            ? const Color(0xFFD97706)
+            : (isRejected
+                ? const Color(0xFFDC2626)
+                : const Color(0xFF475569)));
 
     final String badgeText = isVerified
         ? (isUrdu ? 'شناختی تصدیق شدہ' : 'CNIC VERIFIED')
         : (isPending
-            ? (isUrdu ? 'تصدیق زیر التواء' : 'VERIFICATION PENDING')
-            : (isUrdu ? 'غیر تصدیق شدہ (تصدیق کروائیں)' : 'UNVERIFIED (VERIFY NOW)'));
+            ? (isUrdu ? 'تصدیق زیر جائزہ (Under Review)' : 'UNDER REVIEW')
+            : (isRejected
+                ? (isUrdu ? 'تصدیق مسترد (دوبارہ بھیجیں)' : 'REJECTED (RE-UPLOAD)')
+                : (isUrdu
+                    ? 'غیر تصدیق شدہ (تصدیق کروائیں)'
+                    : 'UNVERIFIED (VERIFY NOW)')));
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -197,7 +207,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                     onTap: () {
                       Navigator.pushNamed(
                         context,
-                        AppRoutes.workerCertificates,
+                        AppRoutes.workerVerification,
                       );
                     },
                     borderRadius: BorderRadius.circular(20),
@@ -400,7 +410,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                           onPressed: () {
                             Navigator.pushNamed(
                               context,
-                              AppRoutes.workerCertificates,
+                              AppRoutes.workerVerification,
                             );
                           },
                           style: OutlinedButton.styleFrom(

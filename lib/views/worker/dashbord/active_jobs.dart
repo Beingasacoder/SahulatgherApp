@@ -269,9 +269,11 @@ class WorkerActiveJobsScreen extends ConsumerWidget {
                                       top: Radius.circular(16),
                                     ),
                                     child: Padding(
-                                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                                      padding: const EdgeInsets.fromLTRB(
+                                          16, 16, 16, 8),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           // Title + Open Badge
                                           Row(
@@ -289,12 +291,14 @@ class WorkerActiveJobsScreen extends ConsumerWidget {
                                                 ),
                                               ),
                                               Container(
-                                                padding: const EdgeInsets.symmetric(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
                                                   horizontal: 10,
                                                   vertical: 3,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  color: const Color(0xFFF59E0B),
+                                                  color:
+                                                      const Color(0xFFF59E0B),
                                                   borderRadius:
                                                       BorderRadius.circular(12),
                                                 ),
@@ -319,7 +323,8 @@ class WorkerActiveJobsScreen extends ConsumerWidget {
                                             ),
                                             decoration: BoxDecoration(
                                               color: const Color(0xFFF1F5F9),
-                                              borderRadius: BorderRadius.circular(6),
+                                              borderRadius:
+                                                  BorderRadius.circular(6),
                                             ),
                                             child: Text(
                                               category,
@@ -368,7 +373,8 @@ class WorkerActiveJobsScreen extends ConsumerWidget {
                                                 child: Text(
                                                   location,
                                                   maxLines: 1,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                   style: const TextStyle(
                                                     fontSize: 12.5,
                                                     color: Color(0xFF6B7280),
@@ -385,7 +391,8 @@ class WorkerActiveJobsScreen extends ConsumerWidget {
 
                                 // Bottom Row: Posted Time + View Bids Link
                                 Padding(
-                                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                                  padding:
+                                      const EdgeInsets.fromLTRB(16, 0, 16, 14),
                                   child: Row(
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
@@ -416,7 +423,8 @@ class WorkerActiveJobsScreen extends ConsumerWidget {
                                               AppRoutes.workerBids,
                                             );
                                           },
-                                          borderRadius: BorderRadius.circular(6),
+                                          borderRadius:
+                                              BorderRadius.circular(6),
                                           child: Padding(
                                             padding: const EdgeInsets.symmetric(
                                               horizontal: 4,

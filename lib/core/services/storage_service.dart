@@ -125,6 +125,21 @@ class StorageService {
     );
   }
 
+  // Worker Verification Documents (CNIC Front, CNIC Back, Certificate, Selfie)
+  Future<String> uploadWorkerDocument({
+    required String workerId,
+    required String documentType,
+    required File file,
+  }) async {
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final ext = file.path.split('.').last;
+    return await uploadToCloudinary(
+      file,
+      folder: 'worker_verification',
+      customFileName: '${documentType}_${workerId}_$timestamp.$ext',
+    );
+  }
+
   // Business Documents (NTN, Registration, Address, CNIC)
   Future<String> uploadBusinessDocument({
     required String businessId,
