@@ -21,6 +21,9 @@ class WorkerModel {
   final String? profilePicUrl;
   final Map<String, dynamic>? verificationDocuments;
   final Map<String, dynamic>? availability;
+  final Map<String, dynamic>? verification;
+  final Map<String, dynamic>? badges;
+  final bool isVerified;
   final double? lat;
   final double? lng;
   final String? geohash;
@@ -48,6 +51,9 @@ class WorkerModel {
     this.profilePicUrl,
     this.verificationDocuments,
     this.availability,
+    this.verification,
+    this.badges,
+    this.isVerified = false,
     this.lat,
     this.lng,
     this.geohash,
@@ -65,6 +71,12 @@ class WorkerModel {
     final parsedGeohash = (data['geohash'] as String?) ??
         (rawLoc != null ? rawLoc['geohash'] as String? : null);
 
+    final rawVerif = data['verification'] as Map<String, dynamic>?;
+    final verifStatus = (rawVerif?['status'] as String?) ??
+        (data['verificationStatus'] as String?) ??
+        'draft';
+    final isVerif = data['isVerified'] == true || verifStatus == 'approved';
+
     return WorkerModel(
       uid: doc.id,
       name: data['name'] ?? '',
@@ -78,7 +90,7 @@ class WorkerModel {
       bio: data['bio'] as String?,
       dailyRate: (data['dailyRate'] as num?)?.toDouble() ?? 0.0,
       isAvailable: data['isAvailable'] ?? true,
-      verificationStatus: data['verificationStatus'] ?? 'pending',
+      verificationStatus: verifStatus,
       cnic: data['cnic'] ?? '',
       experienceYears: (data['experienceYears'] as num?)?.toInt() ?? 0,
       cnicUrl: data['cnicUrl'] as String?,
@@ -87,6 +99,9 @@ class WorkerModel {
       verificationDocuments:
           data['verificationDocuments'] as Map<String, dynamic>?,
       availability: data['availability'] as Map<String, dynamic>?,
+      verification: rawVerif,
+      badges: data['badges'] as Map<String, dynamic>?,
+      isVerified: isVerif,
       lat: parsedLat,
       lng: parsedLng,
       geohash: parsedGeohash,
@@ -116,9 +131,10 @@ class WorkerModel {
     'dailyRate': dailyRate,
     'isAvailable': isAvailable,
     'verificationStatus': verificationStatus,
-    'cnic': cnic,
     'experienceYears': experienceYears,
-    if (cnicUrl != null) 'cnicUrl': cnicUrl,
+    'isVerified': isVerified,
+    if (verification != null) 'verification': verification,
+    if (badges != null) 'badges': badges,
     if (certificateUrl != null) 'certificateUrl': certificateUrl,
     if (profilePicUrl != null) 'profilePicUrl': profilePicUrl,
     if (verificationDocuments != null)
@@ -152,6 +168,9 @@ class WorkerModel {
     String? profilePicUrl,
     Map<String, dynamic>? verificationDocuments,
     Map<String, dynamic>? availability,
+    Map<String, dynamic>? verification,
+    Map<String, dynamic>? badges,
+    bool? isVerified,
     double? lat,
     double? lng,
     String? geohash,
@@ -180,6 +199,9 @@ class WorkerModel {
       verificationDocuments:
           verificationDocuments ?? this.verificationDocuments,
       availability: availability ?? this.availability,
+      verification: verification ?? this.verification,
+      badges: badges ?? this.badges,
+      isVerified: isVerified ?? this.isVerified,
       lat: lat ?? this.lat,
       lng: lng ?? this.lng,
       geohash: geohash ?? this.geohash,

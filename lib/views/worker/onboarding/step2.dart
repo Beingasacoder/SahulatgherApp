@@ -1,9 +1,11 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/verification_repository.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/geohash_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -77,13 +79,25 @@ class _WorkerOnboardingStep2ScreenState
       if (worker != null && mounted) {
         setState(() {
           if (worker.name.isNotEmpty) _nameController.text = worker.name;
-          if (worker.cnic.isNotEmpty) _cnicController.text = worker.cnic;
           if (worker.city.isNotEmpty) _cityController.text = worker.city;
           if (worker.workArea.isNotEmpty) _workAreaController.text = worker.workArea;
           if (worker.bio != null && worker.bio!.isNotEmpty) {
             _bioController.text = worker.bio!;
           }
         });
+      }
+
+      // Check private identity document for CNIC
+      final identitySnap = await FirebaseFirestore.instance
+          .doc('workers/${user.uid}/private/identity')
+          .get();
+      if (identitySnap.exists && mounted) {
+        final rawCnic = identitySnap.data()?['cnicNumber'] as String?;
+        if (rawCnic != null && rawCnic.isNotEmpty && _cnicController.text.isEmpty) {
+          setState(() {
+            _cnicController.text = rawCnic;
+          });
+        }
       }
     } catch (_) {}
   }
@@ -127,6 +141,45 @@ class _WorkerOnboardingStep2ScreenState
       final workArea = _workAreaController.text.trim();
       final bio = _bioController.text.trim();
 
+      // Clean and validate CNIC: exactly 13 digits
+      final digits = cnic.replaceAll(RegExp(r'[^0-9]'), '');
+      if (digits.length != 13) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(strings.isUrdu
+                ? 'براہ کرم درست 13 ہندسوں کا قومی شناختی کارڈ نمبر درج کریں۔'
+                : 'Please enter a valid 13-digit CNIC number.'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+        setState(() => _isLoading = false);
+        return;
+      }
+
+      // 1. Duplicate CNIC check and private identity storage
+      final verifRepo = ref.read(verificationRepositoryProvider);
+      try {
+        await verifRepo.saveIdentityAndRegisterCnic(
+          uid: user.uid,
+          cnicNumber: digits,
+          fullName: name,
+        );
+      } on VerificationException {
+        setState(() => _isLoading = false);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(strings.isUrdu
+                  ? 'یہ شناختی کارڈ نمبر پہلے سے کسی دوسرے اکاؤنٹ پر رجسٹرڈ ہے۔'
+                  : 'This CNIC is already registered with another account.'),
+              backgroundColor: Colors.red.shade700,
+              duration: const Duration(seconds: 4),
+            ),
+          );
+        }
+        return;
+      }
+
       // Fetch existing worker document to retain previously selected profession/skills
       final existingWorker = await ref.read(workerServiceProvider).getWorker(user.uid);
 
@@ -136,7 +189,7 @@ class _WorkerOnboardingStep2ScreenState
       final lng = coords['lng']!;
       final geohash = GeohashHelper.encode(lat, lng, precision: 9);
 
-      // 1. Save / Update in workers collection
+      // 2. Save / Update in workers collection (CNIC is intentionally omitted for privacy)
       final worker = WorkerModel(
         uid: user.uid,
         name: name,
@@ -157,18 +210,24 @@ class _WorkerOnboardingStep2ScreenState
           'lng': lng,
           'geohash': geohash,
         },
-        cnic: cnic,
+        cnic: '', // Privacy: Stored in workers/{uid}/private/identity
         experienceYears: existingWorker?.experienceYears ?? 5,
         dailyRate: existingWorker?.dailyRate ?? 1500,
         bio: bio.isNotEmpty ? bio : null,
         rating: existingWorker?.rating ?? 5.0,
         totalJobs: existingWorker?.totalJobs ?? 0,
         isAvailable: existingWorker?.isAvailable ?? true,
-        verificationStatus: existingWorker?.verificationStatus ?? 'pending',
+        verificationStatus: existingWorker?.verificationStatus ?? 'draft',
+        verification: existingWorker?.verification ?? {'status': 'draft'},
+        badges: existingWorker?.badges ?? {
+          'cnicVerified': false,
+          'policeVerified': false,
+          'skillVerified': false,
+        },
+        isVerified: existingWorker?.isVerified ?? false,
         availability: existingWorker?.availability,
         profilePicUrl: existingWorker?.profilePicUrl,
         certificateUrl: existingWorker?.certificateUrl,
-        cnicUrl: existingWorker?.cnicUrl,
       );
 
       await ref.read(workerServiceProvider).saveWorkerProfile(worker);

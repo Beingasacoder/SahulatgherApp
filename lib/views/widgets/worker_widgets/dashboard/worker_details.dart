@@ -236,9 +236,7 @@ class WorkerJobDetailsContent extends ConsumerWidget {
           isUrgent: job.isUrgent,
           postedTime: job.localizedPostedTime(isUrdu),
         ),
-
         const SizedBox(height: 12),
-
         Text(
           job.localizedTitle(isUrdu),
           style: const TextStyle(
@@ -247,23 +245,17 @@ class WorkerJobDetailsContent extends ConsumerWidget {
             color: AppColors.navy,
           ),
         ),
-
         const SizedBox(height: 10),
-
         WorkerJobInfoRow(
           icon: Icons.person_outline_rounded,
           text: '${job.clientName} (${strings.client})',
         ),
-
         const SizedBox(height: 6),
-
         WorkerJobInfoRow(
           icon: Icons.location_on_outlined,
           text: job.localizedLocation(isUrdu),
         ),
-
         const SizedBox(height: 16),
-
         Row(
           children: [
             Expanded(
@@ -283,13 +275,9 @@ class WorkerJobDetailsContent extends ConsumerWidget {
             ),
           ],
         ),
-
         const SizedBox(height: 24),
-
         WorkerJobSectionTitle(title: strings.description),
-
         const SizedBox(height: 8),
-
         Text(
           job.localizedDescription(isUrdu),
           style: const TextStyle(
@@ -298,15 +286,10 @@ class WorkerJobDetailsContent extends ConsumerWidget {
             height: 1.5,
           ),
         ),
-
         const SizedBox(height: 24),
-
         WorkerJobSectionTitle(title: strings.requiredSkills),
-
         const SizedBox(height: 12),
-
         WorkerJobSkills(skills: job.localizedSkills(isUrdu)),
-
         const SizedBox(height: 24),
       ],
     );
@@ -342,9 +325,7 @@ class WorkerJobActionButtons extends ConsumerWidget {
             ),
           ),
         ),
-
         const SizedBox(width: 12),
-
         Expanded(
           flex: 6,
           child: ElevatedButton(

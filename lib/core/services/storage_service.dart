@@ -6,14 +6,38 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final storageServiceProvider =
     Provider<StorageService>((ref) => StorageService());
 
+final cloudinaryServiceProvider = Provider<CloudinaryService>((ref) {
+  return CloudinaryService(ref.read(storageServiceProvider));
+});
+
+class CloudinaryUploadResult {
+  final String url;
+  final String publicId;
+
+  const CloudinaryUploadResult({
+    required this.url,
+    required this.publicId,
+  });
+}
+
+class CloudinaryService {
+  final StorageService _storageService;
+  CloudinaryService(this._storageService);
+
+  Future<CloudinaryUploadResult> uploadImage(
+    File file, {
+    String folder = 'workers/docs',
+  }) {
+    return _storageService.uploadToCloudinaryWithResult(file, folder: folder);
+  }
+}
+
 class StorageService {
   static const String cloudName = 'dpbjpf7bj';
   static const String uploadPreset = 'SahulatGher';
 
-  /// Primary Cloudinary Upload Function
-  /// Uploads any file (Images: JPG, PNG, WEBP, or Documents: PDF, etc.) to Cloudinary.
-  /// Automatically detects file type and returns the secure HTTPS URL.
-  Future<String> uploadToCloudinary(
+  /// Primary Cloudinary Upload Function with full Result (url + publicId)
+  Future<CloudinaryUploadResult> uploadToCloudinaryWithResult(
     File file, {
     String? folder,
     String? customFileName,
@@ -74,9 +98,10 @@ class StorageService {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final json = jsonDecode(responseBody) as Map<String, dynamic>;
         final secureUrl = json['secure_url'] as String?;
+        final publicId = json['public_id'] as String? ?? '';
         if (secureUrl != null && secureUrl.isNotEmpty) {
-          debugPrint('Cloudinary Upload Success: $secureUrl');
-          return secureUrl;
+          debugPrint('Cloudinary Upload Success: $secureUrl (publicId: $publicId)');
+          return CloudinaryUploadResult(url: secureUrl, publicId: publicId);
         }
       }
 
@@ -86,6 +111,22 @@ class StorageService {
     } finally {
       client.close();
     }
+  }
+
+  /// Primary Cloudinary Upload Function
+  /// Uploads any file (Images: JPG, PNG, WEBP, or Documents: PDF, etc.) to Cloudinary.
+  /// Automatically detects file type and returns the secure HTTPS URL.
+  Future<String> uploadToCloudinary(
+    File file, {
+    String? folder,
+    String? customFileName,
+  }) async {
+    final res = await uploadToCloudinaryWithResult(
+      file,
+      folder: folder,
+      customFileName: customFileName,
+    );
+    return res.url;
   }
 
   // Profile Picture Upload

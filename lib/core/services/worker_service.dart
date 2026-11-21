@@ -36,19 +36,16 @@ class WorkerService {
     required Map<String, String> documents,
   }) async {
     final updateData = <String, dynamic>{
-      'verificationStatus': 'pending',
-      'verificationDocuments': documents,
-      if (documents.containsKey('cnic_front')) 'cnicUrl': documents['cnic_front'],
-      if (documents.containsKey('trade_certificate'))
-        'certificateUrl': documents['trade_certificate'],
+      'verificationStatus': 'submitted',
+      'verification.status': 'submitted',
+      'verification.submittedAt': FieldValue.serverTimestamp(),
       'isVerified': false,
-      'verificationSubmittedAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
 
     await _col.doc(uid).set(updateData, SetOptions(merge: true));
     await _db.collection('users').doc(uid).set({
-      'verificationStatus': 'pending',
+      'verificationStatus': 'submitted',
       'isVerified': false,
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));

@@ -10,6 +10,7 @@ import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/my_bids_provider.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_bids.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_nav_provider.dart';
+import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/bids/submit_bid.dart';
 
 class WorkerSubmitBidScreen extends ConsumerStatefulWidget {
@@ -87,6 +88,23 @@ class _WorkerSubmitBidScreenState
                 : 'Please enter a valid positive price (e.g. 2500)',
           ),
           backgroundColor: const Color(0xFFDC2626),
+        ),
+      );
+      return;
+    }
+
+    // 2. Verification Gate: Only approved workers can submit bids
+    final verifState = ref.read(workerVerificationStateProvider).value;
+    if (verifState != null && !verifState.isApproved) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            strings.isUrdu
+                ? 'بولی لگانے کے لیے آپ کے اکاؤنٹ کی تصدیق لازمی ہے۔ تصدیقی اسٹیٹس: ${verifState.status}'
+                : 'Account verification is required to submit bids. Current status: ${verifState.status}',
+          ),
+          backgroundColor: const Color(0xFFDC2626),
+          duration: const Duration(seconds: 4),
         ),
       );
       return;

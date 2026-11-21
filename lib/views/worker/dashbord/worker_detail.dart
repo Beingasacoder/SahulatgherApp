@@ -8,8 +8,10 @@ import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/my_bids_provider.dart';
+import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/worker_details.dart';
 import 'package:sahulatgher/views/worker/dashbord/bids/submit_bid.dart';
+import 'package:sahulatgher/views/worker/verification/worker_verification.dart';
 
 class WorkerJobDetailsScreen extends ConsumerStatefulWidget {
   final String? jobId;
@@ -102,6 +104,35 @@ class _WorkerJobDetailsScreenState
   }
 
   void _openSubmitBid() {
+    final verifState = ref.read(workerVerificationStateProvider).value;
+    if (verifState != null && !verifState.isApproved) {
+      final strings = ref.read(appStringsProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            strings.isUrdu
+                ? 'بولیاں لگانے کے لیے آپ کے اکاؤنٹ کی تصدیق لازمی ہے۔'
+                : 'Account verification is required to place bids.',
+          ),
+          backgroundColor: const Color(0xFFDC2626),
+          action: SnackBarAction(
+            label: strings.isUrdu ? 'تصدیق کریں' : 'Verify',
+            textColor: Colors.white,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const WorkerVerificationStatusScreen(),
+                ),
+              );
+            },
+          ),
+          duration: const Duration(seconds: 4),
+        ),
+      );
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
