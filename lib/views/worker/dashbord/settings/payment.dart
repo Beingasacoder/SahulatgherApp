@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'package:sahulatgher/core/services/worker_service.dart';
-import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
-import 'package:sahulatgher/viewmodels/worker_profile/setting_provide.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
+import 'package:sahulatgher/viewmodels/worker_profile/setting_provide.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/settings/payment.dart';
 import 'package:sahulatgher/views/worker/dashbord/settings/payout.dart';
 
@@ -83,6 +84,14 @@ class WorkerEarningsScreen extends ConsumerWidget {
                           WorkerEarningsProfile(
                             name: displayName,
                             profession: displayProfession,
+                            profilePicUrl:
+                                worker?.profilePicUrl ?? userProfile?.photoUrl,
+                            onAvatarTap: () {
+                              Navigator.pushNamed(
+                                context,
+                                AppRoutes.workerProfile,
+                              );
+                            },
                           ),
                           const SizedBox(height: 24),
                           WorkerEarningSummaryCards(

@@ -1,84 +1,116 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/models/worker/worker_profile/worker_payment.dart';
 import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/views/worker/dashbord/settings/payout.dart';
-import 'package:sahulatgher/views/worker/dashbord/settings/seeting.dart';
 
 class WorkerEarningsProfile extends StatelessWidget {
   final String name;
   final String profession;
+  final String? profilePicUrl;
+  final VoidCallback? onAvatarTap;
 
   const WorkerEarningsProfile({
     super.key,
     required this.name,
     required this.profession,
+    this.profilePicUrl,
+    this.onAvatarTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasPic = profilePicUrl != null && profilePicUrl!.trim().isNotEmpty;
+
+    void handleTap() {
+      if (onAvatarTap != null) {
+        onAvatarTap?.call();
+      } else {
+        Navigator.pushNamed(context, AppRoutes.workerProfile);
+      }
+    }
+
     return Row(
       children: [
-        InkWell(
-          onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const WorkerSettingsScreen(),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: handleTap,
+            borderRadius: BorderRadius.circular(24),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 2),
+                image: hasPic
+                    ? DecorationImage(
+                        image: NetworkImage(profilePicUrl!.trim()),
+                        fit: BoxFit.cover,
+                      )
+                    : null,
               ),
-            );
-          },
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.person_outline_rounded,
-              color: AppColors.navy,
-              size: 27,
+              child: !hasPic
+                  ? const Icon(
+                      Icons.person_outline_rounded,
+                      color: AppColors.navy,
+                      size: 28,
+                    )
+                  : null,
             ),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 3),
-              Row(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: handleTap,
+              borderRadius: BorderRadius.circular(8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: AppColors.green,
-                      shape: BoxShape.circle,
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 5),
-                  Text(
-                    profession,
-                    style: const TextStyle(
-                      color: AppColors.green,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                    ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          color: AppColors.green,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          profession,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.green,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
       ],
@@ -139,12 +171,15 @@ class WorkerEarningSummaryCards extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final titleThisMonth =
+        strings.isUrdu ? 'اس مہینے کی کمائی' : "This Month's Earnings";
+    final titleTotal = strings.isUrdu ? 'کل کمائی (Total)' : 'Total Earnings';
 
     return Row(
       children: [
-        _summaryCard(strings.thisMonth, monthlyEarning),
+        _summaryCard(titleThisMonth, monthlyEarning),
         const SizedBox(width: 14),
-        _summaryCard(strings.totalEarnings, totalEarning),
+        _summaryCard(titleTotal, totalEarning),
       ],
     );
   }
@@ -163,6 +198,10 @@ class WorkerMonthlyEarningsChart extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final chartTitle =
+        strings.isUrdu ? 'مہینے کی کمائی' : 'Monthly Earnings';
+    final growthText =
+        strings.isUrdu ? '+5.9% پچھلے مہینے سے' : '+5.9% from last month';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 15, 15, 13),
@@ -182,7 +221,7 @@ class WorkerMonthlyEarningsChart extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            strings.monthlyEarnings,
+            chartTitle,
             style: const TextStyle(
               color: AppColors.navy,
               fontSize: 15,
@@ -197,7 +236,7 @@ class WorkerMonthlyEarningsChart extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           Text(
-            growth,
+            growth.isNotEmpty ? growth : growthText,
             style: const TextStyle(
               color: AppColors.green,
               fontSize: 11.5,
@@ -325,30 +364,25 @@ class WorkerWithdrawButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final buttonText =
+        strings.isUrdu ? 'کمائی نکالیں (Withdraw)' : 'Withdraw Earnings';
 
     return SizedBox(
       width: double.infinity,
-      height: 43,
+      height: 48,
       child: ElevatedButton(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const WorkerPayoutSetupScreen(),
-            ),
-          );
-        },
+        onPressed: onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.green,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(12),
           ),
         ),
         child: Text(
-          strings.withdrawEarnings,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          buttonText,
+          style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
         ),
       ),
     );
@@ -363,26 +397,33 @@ class WorkerRecentPaymentsHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final recentText =
+        strings.isUrdu ? 'حال ہی کی ادائیگیاں' : 'Recent Payments';
+    final seeAllText = strings.isUrdu ? 'سب دیکھیں' : 'View All';
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(
-          strings.recentPayments,
+          recentText,
           style: const TextStyle(
             color: Color(0xFF202124),
-            fontSize: 14,
+            fontSize: 14.5,
             fontWeight: FontWeight.w700,
           ),
         ),
-        GestureDetector(
+        InkWell(
           onTap: onSeeAll,
-          child: Text(
-            strings.seeAll,
-            style: const TextStyle(
-              color: AppColors.orange,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
+          borderRadius: BorderRadius.circular(4),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            child: Text(
+              seeAllText,
+              style: const TextStyle(
+                color: AppColors.orange,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ),

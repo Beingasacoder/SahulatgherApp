@@ -82,7 +82,6 @@ class WorkerSettingsScreen extends ConsumerWidget {
         body: Column(
           children: [
             WorkerSettingsHeader(onBack: () => Navigator.maybePop(context)),
-
             Expanded(
               child: Center(
                 child: ConstrainedBox(
@@ -95,7 +94,6 @@ class WorkerSettingsScreen extends ConsumerWidget {
                     children: [
                       const WorkerSettingsProfile(),
                       const SizedBox(height: 16),
-
                       WorkerSettingsProfileButton(
                         onPressed: () {
                           Navigator.push(
@@ -107,7 +105,6 @@ class WorkerSettingsScreen extends ConsumerWidget {
                         },
                       ),
                       const SizedBox(height: 16),
-
                       WorkerAvailabilityTile(
                         isAvailable: settings.isAvailable,
                         onTap: () {
@@ -127,7 +124,6 @@ class WorkerSettingsScreen extends ConsumerWidget {
                         },
                       ),
                       const SizedBox(height: 16),
-
                       WorkerSettingsOptionsCard(
                         onCertificates: () {
                           Navigator.pushNamed(
@@ -164,10 +160,11 @@ class WorkerSettingsScreen extends ConsumerWidget {
                         },
                       ),
                       const SizedBox(height: 20),
-
                       WorkerLogoutButton(
                         onPressed: () async {
-                          await ref.read(authViewModelProvider.notifier).signOut();
+                          await ref
+                              .read(authViewModelProvider.notifier)
+                              .signOut();
                           if (!context.mounted) return;
                           Navigator.pushNamedAndRemoveUntil(
                             context,

@@ -273,8 +273,8 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: _buildProfileStatCard(
-                              label: isUrdu ? 'تجربہ' : 'Tajurba',
-                              value: '$experienceYears ${isUrdu ? 'سال' : 'Saal'}',
+                              label: isUrdu ? 'تجربہ' : 'Experience',
+                              value: '$experienceYears ${isUrdu ? 'سال' : 'Year'}',
                               valueColor: AppColors.navy,
                             ),
                           ),
@@ -289,7 +289,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: _buildProfileStatCard(
-                              label: isUrdu ? 'شہر' : 'Shehar',
+                              label: isUrdu ? 'شہر' : 'City',
                               value: city,
                               valueColor: AppColors.navy,
                             ),
@@ -301,7 +301,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
 
                       // Mera Taaruf Section
                       Text(
-                        isUrdu ? 'میرا تعارف' : 'Mera Taaruf',
+                        isUrdu ? 'میرا تعارف' : 'About me ',
                         style: const TextStyle(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
@@ -331,7 +331,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
 
                       // Maharat (Skills) Section
                       Text(
-                        isUrdu ? 'مہارت (Skills)' : 'Maharat (Skills)',
+                        isUrdu ? 'مہارت (Skills)' : ' Skills',
                         style: const TextStyle(
                           fontSize: 16.5,
                           fontWeight: FontWeight.w700,
@@ -390,7 +390,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                             ),
                           ),
                           child: Text(
-                            isUrdu ? 'پروفائل تبدیل کریں' : 'Profile Tabdeel Karein',
+                            isUrdu ? 'پروفائل تبدیل کریں' : 'Edit Profile',
                             style: const TextStyle(
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,

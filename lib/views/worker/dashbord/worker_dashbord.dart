@@ -251,7 +251,12 @@ class WorkerDashboardScreen extends ConsumerWidget {
                               AppRoutes.workerJobDetails,
                             );
                           },
-                          onBidTap: () => _openBids(context),
+                          onBidTap: () {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.workerSubmitBid,
+                            );
+                          },
                         ),
                       ),
                     ),

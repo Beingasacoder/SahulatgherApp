@@ -58,7 +58,7 @@ class WorkerDashboardHeader extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Row: Greeting & Name on Left, Notification & Profile on Right
+                // Top Row: Greeting & Name on Left, Avatar on Right
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -89,24 +89,14 @@ class WorkerDashboardHeader extends ConsumerWidget {
                         ],
                       ),
                     ),
-                    IconButton(
-                      onPressed: onNotificationTap,
-                      splashRadius: 22,
-                      icon: const Icon(
-                        Icons.notifications_none_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
                     Material(
                       color: Colors.transparent,
                       child: InkWell(
                         onTap: onProfileTap,
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(24),
                         child: Container(
-                          width: 42,
-                          height: 42,
+                          width: 44,
+                          height: 44,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 2),
@@ -122,7 +112,7 @@ class WorkerDashboardHeader extends ConsumerWidget {
                               ? const Icon(
                                   Icons.person_rounded,
                                   color: Colors.white,
-                                  size: 24,
+                                  size: 26,
                                 )
                               : null,
                         ),
@@ -450,65 +440,29 @@ class WorkerDashboardJobCard extends ConsumerWidget {
             ),
           ),
 
-          // Bottom Action Row: [Bid Lagaein] on Left, [View Bids ->] on Right
+          // Bottom Action: [Bid Lagaein] Button matching screenshot
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                // Primary Bid Button (Dark Navy)
-                ElevatedButton(
-                  onPressed: onBidTap ?? onTap,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.splashBackground,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  child: Text(
-                    strings.isUrdu ? 'بولی لگائیں' : 'Bid Lagaein',
-                    style: const TextStyle(
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
+            child: ElevatedButton(
+              onPressed: onBidTap ?? onTap,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.splashBackground,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 26, vertical: 11),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
-
-                // View Bids Link (Orange with Arrow)
-                Material(
-                  color: Colors.transparent,
-                  child: InkWell(
-                    onTap: onBidTap ?? onTap,
-                    borderRadius: BorderRadius.circular(6),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            strings.isUrdu ? 'بڈز دیکھیں' : 'View Bids',
-                            style: const TextStyle(
-                              fontSize: 13.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.orange,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(
-                            Icons.arrow_forward_rounded,
-                            size: 15,
-                            color: AppColors.orange,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+              ),
+              child: Text(
+                strings.isUrdu ? 'بولی لگائیں' : 'Bid Lagaein',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
                 ),
-              ],
+              ),
             ),
           ),
         ],
