@@ -41,6 +41,9 @@ class WorkerBidsState {
 
   int get pendingBids =>
       bids.where((bid) => bid.status == WorkerBidStatus.newBid).length;
+
+  int get rejectedBids =>
+      bids.where((bid) => bid.status == WorkerBidStatus.rejected).length;
 }
 
 class WorkerBidsNotifier extends Notifier<WorkerBidsState> {
@@ -48,8 +51,11 @@ class WorkerBidsNotifier extends Notifier<WorkerBidsState> {
   WorkerBidsState build() {
     return const WorkerBidsState(
       bids: [
+        // 5 Pending Bids (matching Screenshot: Pending (5))
         WorkerBidModel(
           id: '1',
+          jobId: 'job_101',
+          jobTitle: 'Electrical Repair Needed',
           clientInitials: 'AK',
           clientName: 'Ahmed Khan',
           rating: 4.8,
@@ -57,21 +63,76 @@ class WorkerBidsNotifier extends Notifier<WorkerBidsState> {
           status: WorkerBidStatus.newBid,
           amount: 'Rs 3,200',
           submittedTime: 'Submitted 2 hours ago',
+          urduSubmittedTime: '2 گھنٹے پہلے جمع کروائی',
           note: '"DHA Phase 5 — available for immediate start"',
+          urduNote: '"ڈی ایچ اے فیز 5 — فوری کام شروع کرنے کے لیے دستیاب"',
         ),
         WorkerBidModel(
           id: '2',
+          jobId: 'job_102',
+          jobTitle: 'Electrical Repair Needed',
           clientInitials: 'AK',
           clientName: 'Ahmed Khan',
           rating: 4.8,
           isVerified: true,
           status: WorkerBidStatus.newBid,
           amount: 'Rs 1,100',
-          submittedTime: 'Submitted yesterday morning',
+          submittedTime: 'Submitted kal subah',
+          urduSubmittedTime: 'کل صبح جمع کروائی',
           note: '"Gulshan area — can visit tomorrow for inspection"',
+          urduNote: '"گلشن علاقہ — کل معائنے کے لیے وزٹ کر سکتا ہوں"',
         ),
         WorkerBidModel(
           id: '3',
+          jobId: 'job_103',
+          jobTitle: 'UPS Battery Installation',
+          clientInitials: 'MR',
+          clientName: 'Muhammad Rashid',
+          rating: 4.9,
+          isVerified: true,
+          status: WorkerBidStatus.newBid,
+          amount: 'Rs 2,500',
+          submittedTime: 'Submitted 4 hours ago',
+          urduSubmittedTime: '4 گھنٹے پہلے جمع کروائی',
+          note: '"Model Town — tools and genuine parts available"',
+          urduNote: '"ماڈل ٹاؤن — تمام ضروری اوزار اور اصل پرزے دستیاب ہیں"',
+        ),
+        WorkerBidModel(
+          id: '4',
+          jobId: 'job_104',
+          jobTitle: 'Short Circuit & Breaker Fix',
+          clientInitials: 'TA',
+          clientName: 'Tariq Ali',
+          rating: 4.7,
+          isVerified: true,
+          status: WorkerBidStatus.newBid,
+          amount: 'Rs 4,000',
+          submittedTime: 'Submitted yesterday',
+          urduSubmittedTime: 'کل جمع کروائی',
+          note: '"Johar Town — Complete short circuit repair & testing"',
+          urduNote: '"جوہر ٹاؤن — مکمل شارٹ سرکٹ فالٹ ٹریسنگ اور تسلی بخش حل"',
+        ),
+        WorkerBidModel(
+          id: '5',
+          jobId: 'job_105',
+          jobTitle: 'Ceiling Fan & Board Wiring',
+          clientInitials: 'BS',
+          clientName: 'Bilal Siddiqui',
+          rating: 4.9,
+          isVerified: true,
+          status: WorkerBidStatus.newBid,
+          amount: 'Rs 1,800',
+          submittedTime: 'Submitted 2 days ago',
+          urduSubmittedTime: '2 دن پہلے جمع کروائی',
+          note: '"Cantt — Same day UPS installation and testing"',
+          urduNote: '"کینٹ — اسی دن یو پی ایس انسٹالیشن اور مکمل ٹیسٹنگ"',
+        ),
+
+        // 2 Accepted Bids (matching Screenshot: Accepted (2))
+        WorkerBidModel(
+          id: '6',
+          jobId: 'job_106',
+          jobTitle: 'Commercial AC Wiring',
           clientInitials: 'AK',
           clientName: 'Ahmed Khan',
           rating: 4.8,
@@ -79,7 +140,41 @@ class WorkerBidsNotifier extends Notifier<WorkerBidsState> {
           status: WorkerBidStatus.accepted,
           amount: 'Rs 8,500',
           submittedTime: 'Submitted 12 Oct',
+          urduSubmittedTime: '12 اکتوبر کو جمع کروائی',
           note: '"Gulberg III — 5 years commercial AC experience"',
+          urduNote: '"گلبرگ III — کمرشل اے سی وائرنگ کا 5 سالہ تصدیق شدہ تجربہ"',
+        ),
+        WorkerBidModel(
+          id: '7',
+          jobId: 'job_107',
+          jobTitle: 'Main Distribution Box Upgrade',
+          clientInitials: 'UK',
+          clientName: 'Usman Khalid',
+          rating: 5.0,
+          isVerified: true,
+          status: WorkerBidStatus.accepted,
+          amount: 'Rs 6,200',
+          submittedTime: 'Submitted 15 Oct',
+          urduSubmittedTime: '15 اکتوبر کو جمع کروائی',
+          note: '"Wapda Town — High voltage breaker fitting and safety test"',
+          urduNote: '"واپڈا ٹاؤن — ہائی وولٹیج بریکر فٹنگ اور مکمل سیفٹی چیک"',
+        ),
+
+        // 1 Rejected Bid (matching Screenshot: Rejected (1))
+        WorkerBidModel(
+          id: '8',
+          jobId: 'job_108',
+          jobTitle: 'Generator Changeover Switch',
+          clientInitials: 'HK',
+          clientName: 'Hamza Karim',
+          rating: 4.6,
+          isVerified: true,
+          status: WorkerBidStatus.rejected,
+          amount: 'Rs 5,500',
+          submittedTime: 'Submitted 18 Oct',
+          urduSubmittedTime: '18 اکتوبر کو جمع کروائی',
+          note: '"Faisal Town — Industrial generator maintenance"',
+          urduNote: '"فیصل ٹاؤن — انڈسٹریل جنریٹر مینٹیننس"',
         ),
       ],
     );
@@ -106,7 +201,13 @@ class WorkerBidsNotifier extends Notifier<WorkerBidsState> {
     }).toList();
 
     state = state.copyWith(bids: updatedBids);
+
+    // Backend sync hook: when connected to Firebase Firestore
+    try {
+      // FirebaseFirestore.instance.collection('bids').doc(id).update({'status': status.toDbString()});
+    } catch (_) {}
   }
+}
 }
 
 final workerBidsProvider =

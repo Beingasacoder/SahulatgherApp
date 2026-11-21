@@ -89,16 +89,16 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
         ? const Color(0xFF15803D)
         : (isPending
             ? const Color(0xFFD97706)
-            : (isRejected
-                ? const Color(0xFFDC2626)
-                : const Color(0xFF475569)));
+            : (isRejected ? const Color(0xFFDC2626) : const Color(0xFF475569)));
 
     final String badgeText = isVerified
         ? (isUrdu ? 'شناختی تصدیق شدہ' : 'CNIC VERIFIED')
         : (isPending
             ? (isUrdu ? 'تصدیق زیر جائزہ (Under Review)' : 'UNDER REVIEW')
             : (isRejected
-                ? (isUrdu ? 'تصدیق مسترد (دوبارہ بھیجیں)' : 'REJECTED (RE-UPLOAD)')
+                ? (isUrdu
+                    ? 'تصدیق مسترد (دوبارہ بھیجیں)'
+                    : 'REJECTED (RE-UPLOAD)')
                 : (isUrdu
                     ? 'غیر تصدیق شدہ (تصدیق کروائیں)'
                     : 'UNVERIFIED (VERIFY NOW)')));
@@ -123,7 +123,8 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   Padding(
-                    padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                    padding:
+                        EdgeInsets.symmetric(horizontal: horizontalPadding),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -277,14 +278,16 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                           Expanded(
                             child: _buildProfileStatCard(
                               label: isUrdu ? 'تجربہ' : 'Experience',
-                              value: '$experienceYears ${isUrdu ? 'سال' : 'Year'}',
+                              value:
+                                  '$experienceYears ${isUrdu ? 'سال' : 'Year'}',
                               valueColor: AppColors.navy,
                             ),
                           ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: _buildProfileStatCard(
-                              label: isUrdu ? 'ریٹ (وزٹ فیس)' : 'Rate (Visit Fee)',
+                              label:
+                                  isUrdu ? 'ریٹ (وزٹ فیس)' : 'Rate (Visit Fee)',
                               value: 'Rs $visitFee',
                               valueColor: const Color(0xFFEA580C),
                             ),
@@ -355,7 +358,8 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                             decoration: BoxDecoration(
                               color: const Color(0xFFEFF6FF),
                               borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: const Color(0xFFBFDBFE)),
+                              border:
+                                  Border.all(color: const Color(0xFFBFDBFE)),
                             ),
                             child: Text(
                               skill,

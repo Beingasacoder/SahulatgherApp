@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
@@ -8,123 +7,68 @@ import 'package:sahulatgher/theme/app_color.dart';
 class WorkerBidsHeader extends ConsumerWidget {
   final bool showBackButton;
   final VoidCallback onBack;
-  final int totalBids;
-  final int acceptedBids;
-  final int pendingBids;
+  final VoidCallback? onMore;
 
   const WorkerBidsHeader({
     super.key,
     required this.showBackButton,
     required this.onBack,
-    required this.totalBids,
-    required this.acceptedBids,
-    required this.pendingBids,
+    this.onMore,
   });
-
-  Widget _buildStat(String label, int value, {Color? color}) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF28486A),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 11,
-              color: Color(0xFF94A3B8),
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            '$value',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: color ?? Colors.white,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
 
     return Container(
       width: double.infinity,
       color: AppColors.splashBackground,
       padding: EdgeInsets.only(
-        top: MediaQuery.paddingOf(context).top + 14,
-        bottom: 18,
+        top: MediaQuery.paddingOf(context).top + 8,
+        bottom: 12,
+        left: 12,
+        right: 12,
       ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                if (showBackButton) ...[
-                  IconButton(
-                    onPressed: onBack,
-                    icon: const Icon(
-                      Icons.arrow_back,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-                Text(
-                  strings.sahulatBids,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                  ),
+      child: Row(
+        children: [
+          if (showBackButton)
+            IconButton(
+              onPressed: onBack,
+              icon: const Icon(
+                Icons.arrow_back,
+                color: Colors.white,
+                size: 22,
+              ),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            )
+          else
+            const SizedBox(width: 24),
+          Expanded(
+            child: Center(
+              child: Text(
+                isUrdu ? 'سہولت' : 'Sahulat',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18.5,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
                 ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(
-              strings.bidsSubtitle,
-              style: const TextStyle(
-                color: Color(0xFF94A3B8),
-                fontSize: 13,
               ),
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(child: _buildStat(strings.totalBids, totalBids)),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildStat(
-                    strings.accepted,
-                    acceptedBids,
-                    color: const Color(0xFF4ADE80),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildStat(
-                    strings.pending,
-                    pendingBids,
-                    color: const Color(0xFFFBBF24),
-                  ),
-                ),
-              ],
+          ),
+          IconButton(
+            onPressed: onMore,
+            icon: const Icon(
+              Icons.more_horiz_rounded,
+              color: Colors.white,
+              size: 24,
             ),
-          ],
-        ),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(),
+          ),
+        ],
       ),
     );
   }
@@ -133,58 +77,96 @@ class WorkerBidsHeader extends ConsumerWidget {
 class WorkerBidFilterTabs extends ConsumerWidget {
   final int selectedFilter;
   final ValueChanged<int> onFilterChanged;
+  final int pendingCount;
+  final int acceptedCount;
+  final int rejectedCount;
 
   const WorkerBidFilterTabs({
     super.key,
     required this.selectedFilter,
     required this.onFilterChanged,
+    this.pendingCount = 0,
+    this.acceptedCount = 0,
+    this.rejectedCount = 0,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
-    final filters = [strings.newBids, strings.accepted, strings.rejected];
+    final isUrdu = strings.isUrdu;
+
+    final filterItems = [
+      {
+        'label': isUrdu ? 'زیر التواء ($pendingCount)' : 'Pending ($pendingCount)',
+      },
+      {
+        'label': isUrdu ? 'منظور شدہ ($acceptedCount)' : 'Accepted ($acceptedCount)',
+      },
+      {
+        'label': isUrdu ? 'مسترد شدہ ($rejectedCount)' : 'Rejected ($rejectedCount)',
+      },
+    ];
 
     return Container(
       color: Colors.white,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: List.generate(filters.length, (index) {
-          final selected = selectedFilter == index;
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: List.generate(filterItems.length, (index) {
+            final isSelected = selectedFilter == index;
+            final label = filterItems[index]['label']!;
 
-          return Expanded(
-            child: Padding(
+            return Padding(
               padding: EdgeInsets.only(
-                right: index == filters.length - 1 ? 0 : 8,
+                right: index == filterItems.length - 1 ? 0 : 10,
               ),
-              child: GestureDetector(
-                onTap: () => onFilterChanged(index),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? AppColors.green
-                        : const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => onFilterChanged(index),
+                  borderRadius: BorderRadius.circular(24),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFF1E3A5F)
+                            : const Color(0xFFE2E8F0),
+                        width: isSelected ? 1.6 : 1.0,
+                      ),
+                      boxShadow: isSelected
+                          ? const [
+                              BoxShadow(
+                                color: Color(0x0C000000),
+                                blurRadius: 4,
+                                offset: Offset(0, 1),
+                              ),
+                            ]
+                          : null,
+                    ),
                     child: Text(
-                      filters[index],
+                      label,
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 13.5,
                         fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected
-                            ? Colors.white
+                            isSelected ? FontWeight.w700 : FontWeight.w500,
+                        color: isSelected
+                            ? AppColors.navy
                             : const Color(0xFF64748B),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          );
-        }),
+            );
+          }),
+        ),
       ),
     );
   }
@@ -209,153 +191,265 @@ class WorkerBidCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x06000000),
-              blurRadius: 6,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    final isUrdu = strings.isUrdu;
+
+    final Color badgeColor;
+    final String badgeText;
+
+    switch (bid.status) {
+      case WorkerBidStatus.newBid:
+        badgeColor = const Color(0xFFF59E0B);
+        badgeText = isUrdu ? 'نئی بڈ' : 'New Bid';
+        break;
+      case WorkerBidStatus.accepted:
+        badgeColor = const Color(0xFF15803D);
+        badgeText = isUrdu ? 'منظور شدہ' : 'Accepted';
+        break;
+      case WorkerBidStatus.rejected:
+        badgeColor = const Color(0xFFDC2626);
+        badgeText = isUrdu ? 'مسترد شدہ' : 'Rejected';
+        break;
+    }
+
+    final displayTime = (isUrdu && bid.urduSubmittedTime != null)
+        ? bid.urduSubmittedTime!
+        : bid.submittedTime;
+
+    final displayNote = (isUrdu && bid.urduNote != null)
+        ? bid.urduNote!
+        : bid.note;
+
+    final verifiedText = bid.isVerified
+        ? (isUrdu ? 'تصدیق شدہ' : 'Verified')
+        : (isUrdu ? 'غیر تصدیق شدہ' : 'Unverified');
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06000000),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.splashBackground,
-                  ),
-                  child: Center(
-                    child: Text(
-                      bid.clientInitials,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                // Top Row: Avatar + Name & Rating + Status Badge
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0xFF1E3A5F),
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        bid.clientName,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
+                      child: Center(
+                        child: Text(
+                          bid.clientInitials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Row(
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(
-                            Icons.star_rounded,
-                            size: 15,
-                            color: Color(0xFFF59E0B),
-                          ),
-                          const SizedBox(width: 3),
                           Text(
-                            '${bid.rating} · ${bid.isVerified ? (strings.isUrdu ? 'تصدیق شدہ' : 'Verified') : (strings.isUrdu ? 'غیر تصدیق شدہ' : 'Unverified')}',
+                            bid.clientName,
                             style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF64748B),
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.navy,
                             ),
+                          ),
+                          const SizedBox(height: 3),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                size: 16,
+                                color: Color(0xFFF59E0B),
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${bid.rating} · $verifiedText',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: badgeColor,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        badgeText,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 12),
+
+                // Bid Amount & Submitted Time Row
+                Row(
+                  children: [
+                    Text(
+                      isUrdu ? 'بڈ کی رقم: ' : 'Bid Amount: ',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        color: Color(0xFF64748B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      bid.amount,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF15803D),
+                      ),
+                    ),
+                    Flexible(
+                      child: Text(
+                        ' · $displayTime',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF64748B),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 8),
+
+                // Proposal Note / Quote
+                Text(
+                  displayNote,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Color(0xFF475569),
+                    height: 1.35,
+                  ),
+                ),
+
+                // Action Buttons for Pending / New Bids
+                if (bid.status == WorkerBidStatus.newBid) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: onAccept,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              isUrdu ? 'قبول کریں' : 'Accept',
+                              style: const TextStyle(
+                                color: Color(0xFF15803D),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: onReject,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              isUrdu ? 'مسترد کریں' : 'Reject',
+                              style: const TextStyle(
+                                color: Color(0xFFDC2626),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: onChat,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              isUrdu ? 'پیغام' : 'Message',
+                              style: const TextStyle(
+                                color: Color(0xFFEA580C),
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-                IconButton(
-                  onPressed: onChat,
-                  icon: const Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    color: AppColors.navy,
-                    size: 20,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  strings.isUrdu ? 'بولی: ${bid.amount}' : 'Bid: ${bid.amount}',
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.green,
-                  ),
-                ),
-                Text(
-                  bid.submittedTime,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF94A3B8),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              bid.note,
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: Color(0xFF475569),
-                fontStyle: FontStyle.italic,
-              ),
-            ),
-            if (bid.status == WorkerBidStatus.newBid) ...[
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: onAccept,
-                    child: Text(
-                      strings.accept,
-                      style: const TextStyle(
-                        color: AppColors.green,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  TextButton(
-                    onPressed: onReject,
-                    child: Text(
-                      strings.reject,
-                      style: const TextStyle(
-                        color: Color(0xFFDC2626),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
                 ],
-              ),
-            ],
-          ],
+              ],
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
   }
 }
