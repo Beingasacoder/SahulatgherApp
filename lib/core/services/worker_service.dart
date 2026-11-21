@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:dart_geohash/dart_geohash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/models/firebase/worker_model.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
@@ -30,6 +31,68 @@ class WorkerService {
     }, SetOptions(merge: true));
   }
 
+  Future<void> saveAvailabilitySchedule({
+    required String uid,
+    required bool isOnline,
+    required List<String> days,
+    required String startTime,
+    required String endTime,
+    required double serviceRadiusKm,
+    required bool emergencyJobs,
+  }) async {
+    final availability = {
+      'isOnline': isOnline,
+      'days': days,
+      'startTime': startTime,
+      'endTime': endTime,
+      'serviceRadiusKm': serviceRadiusKm,
+      'emergencyJobs': emergencyJobs,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    await _col.doc(uid).set({
+      'isAvailable': isOnline,
+      'availability': availability,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> toggleOnlineStatus(String uid, bool isOnline) async {
+    await _col.doc(uid).set({
+      'isAvailable': isOnline,
+      'availability.isOnline': isOnline,
+      'availability.updatedAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> updateWorkerLocation({
+    required String uid,
+    required double lat,
+    required double lng,
+    String? workArea,
+    String? city,
+  }) async {
+    final hasher = GeoHasher();
+    final geohash = hasher.encode(lat, lng, precision: 9);
+
+    final data = <String, dynamic>{
+      'lat': lat,
+      'lng': lng,
+      'geohash': geohash,
+      'location': {
+        'lat': lat,
+        'lng': lng,
+        'geohash': geohash,
+      },
+      if (workArea != null && workArea.isNotEmpty) 'workArea': workArea,
+      if (city != null && city.isNotEmpty) 'city': city,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    await _col.doc(uid).set(data, SetOptions(merge: true));
+  }
+
   Stream<List<WorkerModel>> workersByCategory(String profession) {
     return _col
         .where('profession', isEqualTo: profession)
@@ -57,7 +120,7 @@ class WorkerService {
   }
 
   Future<void> updateAvailability(String uid, bool isAvailable) async {
-    await _col.doc(uid).update({'isAvailable': isAvailable});
+    await toggleOnlineStatus(uid, isAvailable);
   }
 
   Future<void> updateRating(String uid, double newRating, int totalJobs) async {

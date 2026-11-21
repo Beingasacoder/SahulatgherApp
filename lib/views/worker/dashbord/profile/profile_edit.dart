@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/core/utils/geohash_helper.dart';
 import 'package:sahulatgher/models/firebase/worker_model.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_bids.dart';
@@ -40,6 +41,7 @@ class _WorkerProfileEditScreenState
     final wName = worker?.name.trim();
     final wPhone = worker?.phone.trim();
     final wCity = worker?.city.trim();
+    final wArea = worker?.workArea.trim();
 
     _nameController = TextEditingController(
       text: (wName != null && wName.isNotEmpty) ? worker!.name : profile.name,
@@ -57,8 +59,9 @@ class _WorkerProfileEditScreenState
     _cityController = TextEditingController(
       text: (wCity != null && wCity.isNotEmpty) ? worker!.city : profile.city,
     );
-    _areaController =
-        TextEditingController(text: profile.serviceAreas);
+    _areaController = TextEditingController(
+      text: (wArea != null && wArea.isNotEmpty) ? wArea : profile.serviceAreas,
+    );
     _bioController = TextEditingController(
       text: worker?.bio ?? profile.bio,
     );
@@ -111,6 +114,15 @@ class _WorkerProfileEditScreenState
             existingWorker?.experienceYears ??
             1;
 
+        final newCity = _cityController.text.trim();
+        final newArea = _areaController.text.trim();
+
+        // Calculate coordinates and geohash with dart_geohash
+        final coords = GeohashHelper.getCityCoordinates(newCity, newArea);
+        final lat = existingWorker?.lat ?? coords['lat']!;
+        final lng = existingWorker?.lng ?? coords['lng']!;
+        final geohash = GeohashHelper.encode(lat, lng, precision: 9);
+
         await ref.read(workerServiceProvider).saveWorkerProfile(
           WorkerModel(
             uid: user.uid,
@@ -118,12 +130,26 @@ class _WorkerProfileEditScreenState
             phone: _phoneController.text.trim(),
             profession: existingWorker?.profession ?? 'Worker',
             skills: existingWorker?.skills ?? ['Electrician'],
-            city: _cityController.text.trim(),
+            city: newCity,
+            workArea: newArea,
+            lat: lat,
+            lng: lng,
+            geohash: geohash,
+            location: {
+              'lat': lat,
+              'lng': lng,
+              'geohash': geohash,
+            },
             cnic: existingWorker?.cnic ?? '',
             experienceYears: expYears,
             dailyRate: existingWorker?.dailyRate ?? 1500,
             bio: _bioController.text.trim(),
             verificationStatus: existingWorker?.verificationStatus ?? 'pending',
+            profilePicUrl: existingWorker?.profilePicUrl,
+            certificateUrl: existingWorker?.certificateUrl,
+            cnicUrl: existingWorker?.cnicUrl,
+            availability: existingWorker?.availability,
+            isAvailable: existingWorker?.isAvailable ?? true,
           ),
         );
 
@@ -131,7 +157,7 @@ class _WorkerProfileEditScreenState
           uid: user.uid,
           name: _nameController.text.trim(),
           phone: _phoneController.text.trim(),
-          city: _cityController.text.trim(),
+          city: newCity,
         );
       }
     } catch (e) {

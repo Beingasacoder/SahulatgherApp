@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
@@ -113,7 +115,22 @@ class LocationPermissionScreen extends ConsumerWidget {
                     width: double.infinity,
                     height: Responsive.buttonHeight(context),
                     child: ElevatedButton(
-                      onPressed: () {
+                      onPressed: () async {
+                        final user = FirebaseAuth.instance.currentUser;
+                        if (user != null) {
+                          try {
+                            await ref
+                                .read(workerServiceProvider)
+                                .updateWorkerLocation(
+                                  uid: user.uid,
+                                  lat: 31.4697,
+                                  lng: 74.2728,
+                                  workArea: 'Lahore',
+                                  city: 'Lahore',
+                                );
+                          } catch (_) {}
+                        }
+                        if (!context.mounted) return;
                         Navigator.pushNamed(
                           context,
                           AppRoutes.addAddress,

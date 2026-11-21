@@ -19,6 +19,11 @@ class WorkerModel {
   final String? cnicUrl;
   final String? certificateUrl;
   final String? profilePicUrl;
+  final Map<String, dynamic>? availability;
+  final double? lat;
+  final double? lng;
+  final String? geohash;
+  final Map<String, dynamic>? location;
   final Timestamp? createdAt;
 
   const WorkerModel({
@@ -40,11 +45,24 @@ class WorkerModel {
     this.cnicUrl,
     this.certificateUrl,
     this.profilePicUrl,
+    this.availability,
+    this.lat,
+    this.lng,
+    this.geohash,
+    this.location,
     this.createdAt,
   });
 
   factory WorkerModel.fromFirestore(DocumentSnapshot doc) {
     final data = (doc.data() as Map<String, dynamic>?) ?? {};
+    final rawLoc = data['location'] as Map<String, dynamic>?;
+    final parsedLat = (data['lat'] as num?)?.toDouble() ??
+        (rawLoc != null ? (rawLoc['lat'] as num?)?.toDouble() : null);
+    final parsedLng = (data['lng'] as num?)?.toDouble() ??
+        (rawLoc != null ? (rawLoc['lng'] as num?)?.toDouble() : null);
+    final parsedGeohash = (data['geohash'] as String?) ??
+        (rawLoc != null ? rawLoc['geohash'] as String? : null);
+
     return WorkerModel(
       uid: doc.id,
       name: data['name'] ?? '',
@@ -53,17 +71,29 @@ class WorkerModel {
       skills: List<String>.from(data['skills'] ?? []),
       city: data['city'] ?? '',
       workArea: data['workArea'] ?? '',
-      rating: (data['rating'] ?? 0.0).toDouble(),
-      totalJobs: (data['totalJobs'] ?? 0) as int,
+      rating: (data['rating'] as num?)?.toDouble() ?? 0.0,
+      totalJobs: (data['totalJobs'] as num?)?.toInt() ?? 0,
       bio: data['bio'] as String?,
-      dailyRate: (data['dailyRate'] ?? 0).toDouble(),
+      dailyRate: (data['dailyRate'] as num?)?.toDouble() ?? 0.0,
       isAvailable: data['isAvailable'] ?? true,
       verificationStatus: data['verificationStatus'] ?? 'pending',
       cnic: data['cnic'] ?? '',
-      experienceYears: (data['experienceYears'] ?? 0) as int,
+      experienceYears: (data['experienceYears'] as num?)?.toInt() ?? 0,
       cnicUrl: data['cnicUrl'] as String?,
       certificateUrl: data['certificateUrl'] as String?,
       profilePicUrl: data['profilePicUrl'] as String?,
+      availability: data['availability'] as Map<String, dynamic>?,
+      lat: parsedLat,
+      lng: parsedLng,
+      geohash: parsedGeohash,
+      location: rawLoc ??
+          (parsedLat != null && parsedLng != null
+              ? {
+                  'lat': parsedLat,
+                  'lng': parsedLng,
+                  if (parsedGeohash != null) 'geohash': parsedGeohash,
+                }
+              : null),
       createdAt: data['createdAt'] as Timestamp?,
     );
   }
@@ -87,6 +117,11 @@ class WorkerModel {
     if (cnicUrl != null) 'cnicUrl': cnicUrl,
     if (certificateUrl != null) 'certificateUrl': certificateUrl,
     if (profilePicUrl != null) 'profilePicUrl': profilePicUrl,
+    if (availability != null) 'availability': availability,
+    if (lat != null) 'lat': lat,
+    if (lng != null) 'lng': lng,
+    if (geohash != null) 'geohash': geohash,
+    if (location != null) 'location': location,
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
@@ -109,6 +144,11 @@ class WorkerModel {
     String? cnicUrl,
     String? certificateUrl,
     String? profilePicUrl,
+    Map<String, dynamic>? availability,
+    double? lat,
+    double? lng,
+    String? geohash,
+    Map<String, dynamic>? location,
     Timestamp? createdAt,
   }) {
     return WorkerModel(
@@ -130,6 +170,11 @@ class WorkerModel {
       cnicUrl: cnicUrl ?? this.cnicUrl,
       certificateUrl: certificateUrl ?? this.certificateUrl,
       profilePicUrl: profilePicUrl ?? this.profilePicUrl,
+      availability: availability ?? this.availability,
+      lat: lat ?? this.lat,
+      lng: lng ?? this.lng,
+      geohash: geohash ?? this.geohash,
+      location: location ?? this.location,
       createdAt: createdAt ?? this.createdAt,
     );
   }

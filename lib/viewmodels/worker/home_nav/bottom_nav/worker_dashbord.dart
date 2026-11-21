@@ -1,13 +1,30 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/chat/worker_chat_list.dart';
 import 'package:sahulatgher/models/worker/onboarding/bottom_nav/worker_dashbord.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
 class WorkerDashboardNotifier extends Notifier<bool> {
   @override
-  bool build() => true;
+  bool build() {
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    if (worker != null) {
+      if (worker.availability != null &&
+          worker.availability!['isOnline'] is bool) {
+        return worker.availability!['isOnline'] as bool;
+      }
+      return worker.isAvailable;
+    }
+    return true;
+  }
 
-  void toggleOnline(bool value) {
+  Future<void> toggleOnline(bool value) async {
     state = value;
+    final user = ref.read(firebaseUserProvider).value ??
+        ref.read(authServiceProvider).currentUser;
+    if (user != null) {
+      await ref.read(workerServiceProvider).toggleOnlineStatus(user.uid, value);
+    }
   }
 }
 

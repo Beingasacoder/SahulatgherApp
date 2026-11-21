@@ -48,7 +48,7 @@ class WorkerDashboardScreen extends ConsumerWidget {
             ? workerProfileName
             : (profileName != null && profileName.isNotEmpty
                 ? profileName
-                : (strings.isUrdu ? 'نامعلوم' : 'Unknown'));
+                : (strings.isUrdu ? 'محمد آصف' : 'Muhammad Asif'));
 
     final workerProfession = worker?.profession.trim();
     final hasWorkerProf =

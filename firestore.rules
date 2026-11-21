@@ -8,10 +8,34 @@ service cloud.firestore {
       allow write: if request.auth.uid == uid;
     }
     
-    // Workers — readable by all logged-in users, writable by worker only
+    // Workers — readable by all logged-in users, writable by worker or admin
     match /workers/{uid} {
       allow read: if request.auth != null;
       allow write: if request.auth.uid == uid;
+      
+      match /{document=**} {
+        allow read: if request.auth != null;
+        allow write: if request.auth.uid == uid;
+      }
+    }
+
+    // Businesses — readable by all logged-in users, writable by business owner
+    match /businesses/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth.uid == uid;
+      
+      match /{document=**} {
+        allow read: if request.auth != null;
+        allow write: if request.auth.uid == uid;
+      }
+    }
+
+    // Jobs posted by clients
+    match /jobs/{jobId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null;
+      allow update: if request.auth != null;
+      allow delete: if request.auth.uid == resource.data.clientId;
     }
     
     // Bookings — client can create, both client+worker can read/update

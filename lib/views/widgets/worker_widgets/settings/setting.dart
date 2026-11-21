@@ -68,26 +68,29 @@ class WorkerSettingsProfile extends ConsumerWidget {
     final worker = ref.watch(currentWorkerProfileProvider).value;
     final userProfile = ref.watch(currentUserProfileProvider).value;
 
-    final name = (worker?.name != null && worker!.name.trim().isNotEmpty)
-        ? worker.name.trim()
-        : ((userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
-            ? userProfile.name!.trim()
+    final wName = worker?.name.trim();
+    final uName = userProfile?.name?.trim();
+    final name = (wName != null && wName.isNotEmpty)
+        ? wName
+        : ((uName != null && uName.isNotEmpty)
+            ? uName
             : (strings.isUrdu ? 'کاریگر' : 'Worker'));
 
-    final profession = (worker?.profession != null &&
-            worker!.profession.trim().isNotEmpty)
-        ? worker.profession.trim()
+    final wProf = worker?.profession.trim();
+    final profession = (wProf != null && wProf.isNotEmpty)
+        ? wProf
         : (strings.isUrdu ? 'ماہر کاریگر' : 'Skilled Worker');
 
-    final city = (worker?.city != null && worker!.city.trim().isNotEmpty)
-        ? worker.city.trim()
-        : ((userProfile?.city != null && userProfile!.city!.trim().isNotEmpty)
-            ? userProfile.city!.trim()
-            : '');
+    final wCity = worker?.city.trim();
+    final uCity = userProfile?.city?.trim();
+    final city = (wCity != null && wCity.isNotEmpty)
+        ? wCity
+        : ((uCity != null && uCity.isNotEmpty) ? uCity : '');
 
     final initial = name.isNotEmpty ? name[0].toUpperCase() : 'W';
-    final hasPhoto = worker?.profilePicUrl != null &&
-        worker!.profilePicUrl!.trim().isNotEmpty;
+    final photo =
+        worker?.profilePicUrl?.trim() ?? userProfile?.photoUrl?.trim();
+    final hasPhoto = photo != null && photo.isNotEmpty;
 
     return Row(
       children: [
@@ -99,7 +102,7 @@ class WorkerSettingsProfile extends ConsumerWidget {
             color: AppColors.splashBackground,
             image: hasPhoto
                 ? DecorationImage(
-                    image: NetworkImage(worker.profilePicUrl!),
+                    image: NetworkImage(photo),
                     fit: BoxFit.cover,
                   )
                 : null,
@@ -343,6 +346,7 @@ class WorkerSettingsOptionsCard extends ConsumerWidget {
   final VoidCallback onLanguage;
   final VoidCallback onLocation;
   final VoidCallback onSupport;
+  final VoidCallback? onCertificates;
 
   const WorkerSettingsOptionsCard({
     super.key,
@@ -350,6 +354,7 @@ class WorkerSettingsOptionsCard extends ConsumerWidget {
     required this.onLanguage,
     required this.onLocation,
     required this.onSupport,
+    this.onCertificates,
   });
 
   @override
@@ -364,6 +369,17 @@ class WorkerSettingsOptionsCard extends ConsumerWidget {
       ),
       child: Column(
         children: [
+          WorkerSettingsTile(
+            icon: Icons.verified_user_outlined,
+            title: strings.isUrdu
+                ? 'مہارت اور اسناد کی تصدیق'
+                : 'Skill Certification & CNIC',
+            subtitle: strings.isUrdu
+                ? 'اسناد اور شناختی کارڈ اپلوڈ کریں'
+                : 'Upload certificates and CNIC verification',
+            onTap: onCertificates ?? () {},
+          ),
+          const Divider(height: 1, color: Color(0xFFF3F4F6)),
           WorkerSettingsTile(
             icon: Icons.notifications_none_rounded,
             title: strings.notificationPreferences,

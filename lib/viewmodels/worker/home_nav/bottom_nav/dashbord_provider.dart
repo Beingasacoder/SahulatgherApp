@@ -264,6 +264,19 @@ class WorkerAvailabilityNotifier extends Notifier<WorkerAvailabilityModel> {
   void updateEndTime(String value) {
     state = state.copyWith(endTime: value);
   }
+
+  void setFromMap(Map<String, dynamic> data) {
+    state = state.copyWith(
+      isOnline: data['isOnline'] as bool? ?? state.isOnline,
+      isEmergencyJobs: data['emergencyJobs'] as bool? ?? state.isEmergencyJobs,
+      radius: (data['serviceRadiusKm'] as num?)?.toDouble() ?? state.radius,
+      startTime: data['startTime'] as String? ?? state.startTime,
+      endTime: data['endTime'] as String? ?? state.endTime,
+      selectedDays: (data['days'] is List)
+          ? Set<String>.from((data['days'] as List).map((e) => e.toString()))
+          : state.selectedDays,
+    );
+  }
 }
 
 final workerAvailabilityProvider =

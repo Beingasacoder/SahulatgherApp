@@ -112,12 +112,35 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
               ),
               child: Column(
                 children: [
-                  Text(
-                    isUrdu ? 'میرا پروفائل' : 'Mera Profile',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const SizedBox(width: 40),
+                        Text(
+                          isUrdu ? 'میرا پروفائل' : 'Mera Profile',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.workerSettings,
+                            );
+                          },
+                          splashRadius: 22,
+                          icon: const Icon(
+                            Icons.settings_outlined,
+                            color: Colors.white,
+                            size: 24,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -362,6 +385,46 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                               fontSize: 15.5,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // Skill Certification Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pushNamed(
+                              context,
+                              AppRoutes.workerCertificates,
+                            );
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(
+                              color: Color(0xFF1D4ED8),
+                              width: 1.5,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: const Icon(
+                            Icons.verified_outlined,
+                            color: Color(0xFF1D4ED8),
+                            size: 20,
+                          ),
+                          label: Text(
+                            isUrdu
+                                ? 'مہارت اور اسناد اپلوڈ کریں'
+                                : 'Skill & CNIC Certification',
+                            style: const TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF1D4ED8),
                             ),
                           ),
                         ),

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/core/utils/geohash_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/firebase/worker_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -129,6 +130,12 @@ class _WorkerOnboardingStep2ScreenState
       // Fetch existing worker document to retain previously selected profession/skills
       final existingWorker = await ref.read(workerServiceProvider).getWorker(user.uid);
 
+      // Compute location coordinates & geohash with dart_geohash
+      final coords = GeohashHelper.getCityCoordinates(city, workArea);
+      final lat = coords['lat']!;
+      final lng = coords['lng']!;
+      final geohash = GeohashHelper.encode(lat, lng, precision: 9);
+
       // 1. Save / Update in workers collection
       final worker = WorkerModel(
         uid: user.uid,
@@ -142,6 +149,14 @@ class _WorkerOnboardingStep2ScreenState
             : ['Electrician'],
         city: city,
         workArea: workArea,
+        lat: lat,
+        lng: lng,
+        geohash: geohash,
+        location: {
+          'lat': lat,
+          'lng': lng,
+          'geohash': geohash,
+        },
         cnic: cnic,
         experienceYears: existingWorker?.experienceYears ?? 5,
         dailyRate: existingWorker?.dailyRate ?? 1500,
@@ -150,6 +165,10 @@ class _WorkerOnboardingStep2ScreenState
         totalJobs: existingWorker?.totalJobs ?? 0,
         isAvailable: existingWorker?.isAvailable ?? true,
         verificationStatus: existingWorker?.verificationStatus ?? 'pending',
+        availability: existingWorker?.availability,
+        profilePicUrl: existingWorker?.profilePicUrl,
+        certificateUrl: existingWorker?.certificateUrl,
+        cnicUrl: existingWorker?.cnicUrl,
       );
 
       await ref.read(workerServiceProvider).saveWorkerProfile(worker);

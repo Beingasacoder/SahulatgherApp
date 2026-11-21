@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -5,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/core/utils/geohash_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
@@ -78,29 +81,21 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           const SizedBox(height: 20),
-
                           _MapBox(
                             height: mapHeight,
                             center: _initialCenter,
                           ),
-
                           const SizedBox(height: 24),
-
                           _buildLabel(strings.fullAddress),
-
                           _buildTextField(
                             controller: _addressController,
                             hint: strings.enterFullAddressHint,
                             icon: Icons.location_on_outlined,
                             nextAction: TextInputAction.next,
                           ),
-
                           const SizedBox(height: 22),
-
                           _buildLabel(strings.addressType),
-
                           const SizedBox(height: 12),
-
                           Wrap(
                             spacing: 12,
                             runSpacing: 10,
@@ -149,22 +144,16 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                               );
                             }).toList(),
                           ),
-
                           const SizedBox(height: 22),
-
                           _buildLabel(strings.nearbyLandmark),
-
                           _buildTextField(
                             controller: _landmarkController,
                             hint: strings.enterLandmarkHint,
                             icon: Icons.search,
                             nextAction: TextInputAction.next,
                           ),
-
                           const SizedBox(height: 22),
-
                           _buildLabel(strings.phoneNumber),
-
                           _buildTextField(
                             controller: _phoneController,
                             hint: strings.enterPhoneHint,
@@ -172,13 +161,11 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                             keyboardType: TextInputType.phone,
                             nextAction: TextInputAction.done,
                           ),
-
                           const SizedBox(height: 24),
                         ],
                       ),
                     ),
                   ),
-
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       padding,
@@ -190,7 +177,25 @@ class _AddAddressScreenState extends ConsumerState<AddAddressScreen> {
                       width: double.infinity,
                       height: Responsive.buttonHeight(context),
                       child: ElevatedButton(
-                        onPressed: () {
+                        onPressed: () async {
+                          final user = FirebaseAuth.instance.currentUser;
+                          if (user != null) {
+                            try {
+                              final addr = _addressController.text.trim();
+                              final landmark = _landmarkController.text.trim();
+                              final coords = GeohashHelper.getCityCoordinates(addr, landmark);
+                              await ref
+                                  .read(workerServiceProvider)
+                                  .updateWorkerLocation(
+                                    uid: user.uid,
+                                    lat: coords['lat']!,
+                                    lng: coords['lng']!,
+                                    workArea: addr.isNotEmpty ? addr : 'Lahore',
+                                    city: addr.isNotEmpty ? addr : 'Lahore',
+                                  );
+                            } catch (_) {}
+                          }
+                          if (!context.mounted) return;
                           Navigator.pushReplacementNamed(
                             context,
                             AppRoutes.roleSelection,
@@ -320,13 +325,11 @@ class _MapBox extends StatelessWidget {
               ),
               children: [
                 TileLayer(
-                  urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'sahulatgher',
                 ),
               ],
             ),
-
             const IgnorePointer(
               child: Icon(
                 Icons.location_pin,
@@ -334,7 +337,6 @@ class _MapBox extends StatelessWidget {
                 color: AppColors.orange,
               ),
             ),
-
             Positioned(
               right: 6,
               bottom: 4,

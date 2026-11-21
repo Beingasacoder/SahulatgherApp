@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_dashbord.dart';
 import 'package:sahulatgher/viewmodels/worker_profile/setting_provide.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
@@ -118,11 +119,22 @@ class WorkerSettingsScreen extends ConsumerWidget {
                             ),
                           );
                         },
-                        onToggle: notifier.toggleAvailability,
+                        onToggle: () {
+                          notifier.toggleAvailability();
+                          ref
+                              .read(workerOnlineProvider.notifier)
+                              .toggleOnline(!settings.isAvailable);
+                        },
                       ),
                       const SizedBox(height: 16),
 
                       WorkerSettingsOptionsCard(
+                        onCertificates: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.workerCertificates,
+                          );
+                        },
                         onNotifications: () {
                           Navigator.push(
                             context,

@@ -1,15 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
+import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/availability_screen.dart';
 
-class WorkerAvailabilityScheduleScreen extends ConsumerWidget {
+class WorkerAvailabilityScheduleScreen extends ConsumerStatefulWidget {
   const WorkerAvailabilityScheduleScreen({super.key});
 
+  @override
+  ConsumerState<WorkerAvailabilityScheduleScreen> createState() =>
+      _WorkerAvailabilityScheduleScreenState();
+}
+
+class _WorkerAvailabilityScheduleScreenState
+    extends ConsumerState<WorkerAvailabilityScheduleScreen> {
   static const List<String> _firstRowDays = [
     'Mon',
     'Tue',
@@ -19,8 +27,25 @@ class WorkerAvailabilityScheduleScreen extends ConsumerWidget {
     'Sat',
   ];
 
+  bool _initialized = false;
+  bool _isSaving = false;
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      _initialized = true;
+      final worker = ref.read(currentWorkerProfileProvider).value;
+      if (worker?.availability != null) {
+        ref
+            .read(workerAvailabilityProvider.notifier)
+            .setFromMap(worker!.availability!);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final availability = ref.watch(workerAvailabilityProvider);
     final notifier = ref.read(workerAvailabilityProvider.notifier);
 
@@ -143,18 +168,54 @@ class WorkerAvailabilityScheduleScreen extends ConsumerWidget {
 
                       // Save Changes
                       WorkerAvailabilitySaveButton(
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Schedule changes saved successfully!',
-                              ),
-                              backgroundColor: AppColors.green,
-                            ),
-                          );
+                        onPressed: _isSaving
+                            ? () {}
+                            : () async {
+                                setState(() => _isSaving = true);
+                                try {
+                                  final user = ref.read(firebaseUserProvider).value ??
+                                      ref.read(authServiceProvider).currentUser;
+                                  if (user != null) {
+                                    await ref
+                                        .read(workerServiceProvider)
+                                        .saveAvailabilitySchedule(
+                                          uid: user.uid,
+                                          isOnline: availability.isOnline,
+                                          days: availability.selectedDays.toList(),
+                                          startTime: availability.startTime,
+                                          endTime: availability.endTime,
+                                          serviceRadiusKm: availability.radius,
+                                          emergencyJobs:
+                                              availability.isEmergencyJobs,
+                                        );
+                                  }
 
-                          Navigator.maybePop(context);
-                        },
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'Schedule changes saved successfully!',
+                                      ),
+                                      backgroundColor: AppColors.green,
+                                    ),
+                                  );
+
+                                  Navigator.maybePop(context);
+                                } catch (e) {
+                                  if (context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text('Error saving schedule: $e'),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                  }
+                                } finally {
+                                  if (mounted) {
+                                    setState(() => _isSaving = false);
+                                  }
+                                }
+                              },
                       ),
 
                       const SizedBox(height: 16),
