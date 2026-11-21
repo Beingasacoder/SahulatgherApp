@@ -46,8 +46,11 @@ class WorkerBookingDetailScreen extends ConsumerWidget {
                         WorkerBookingCustomerCard(
                           booking: booking,
                           onCall: () {
-                            final customerName = strings.isUrdu && booking.urduCustomerName != null
-                                ? booking.urduCustomerName!
+                            final urduCust = booking.urduCustomerName?.trim();
+                            final customerName = (strings.isUrdu &&
+                                    urduCust != null &&
+                                    urduCust.isNotEmpty)
+                                ? urduCust
                                 : booking.customerName;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(

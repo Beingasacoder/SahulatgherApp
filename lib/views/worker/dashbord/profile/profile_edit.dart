@@ -37,15 +37,16 @@ class _WorkerProfileEditScreenState
 
     final profile = ref.read(workerProfileEditProvider);
     final worker = ref.read(currentWorkerProfileProvider).value;
+    final wName = worker?.name.trim();
+    final wPhone = worker?.phone.trim();
+    final wCity = worker?.city.trim();
 
     _nameController = TextEditingController(
-      text: (worker?.name != null && worker!.name.trim().isNotEmpty)
-          ? worker.name
-          : profile.name,
+      text: (wName != null && wName.isNotEmpty) ? worker!.name : profile.name,
     );
     _phoneController = TextEditingController(
-      text: (worker?.phone != null && worker!.phone.trim().isNotEmpty)
-          ? worker.phone
+      text: (wPhone != null && wPhone.isNotEmpty)
+          ? worker!.phone
           : profile.phone,
     );
     _experienceController = TextEditingController(
@@ -54,9 +55,7 @@ class _WorkerProfileEditScreenState
           : profile.experience,
     );
     _cityController = TextEditingController(
-      text: (worker?.city != null && worker!.city.trim().isNotEmpty)
-          ? worker.city
-          : profile.city,
+      text: (wCity != null && wCity.isNotEmpty) ? worker!.city : profile.city,
     );
     _areaController =
         TextEditingController(text: profile.serviceAreas);

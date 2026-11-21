@@ -30,24 +30,32 @@ class WorkerEarningsScreen extends ConsumerWidget {
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
 
-    final displayName = (worker?.name != null && worker!.name.trim().isNotEmpty)
-        ? worker.name.trim()
-        : ((userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
-            ? userProfile.name!.trim()
-            : (strings.isUrdu && earnings.urduWorkerName != null
-                ? earnings.urduWorkerName!
+    final workerName = worker?.name.trim();
+    final profileName = userProfile?.name?.trim();
+    final urduWorkerName = earnings.urduWorkerName?.trim();
+    final displayName = (workerName != null && workerName.isNotEmpty)
+        ? workerName
+        : ((profileName != null && profileName.isNotEmpty)
+            ? profileName
+            : (strings.isUrdu &&
+                    urduWorkerName != null &&
+                    urduWorkerName.isNotEmpty
+                ? urduWorkerName
                 : earnings.workerName));
 
-    final displayProfession = (worker?.profession != null &&
-            worker!.profession.trim().isNotEmpty)
-        ? worker.profession.trim()
-        : (strings.isUrdu && earnings.urduProfession != null
-            ? earnings.urduProfession!
+    final workerProf = worker?.profession.trim();
+    final urduProf = earnings.urduProfession?.trim();
+    final displayProfession = (workerProf != null && workerProf.isNotEmpty)
+        ? workerProf
+        : (strings.isUrdu && urduProf != null && urduProf.isNotEmpty
+            ? urduProf
             : earnings.profession);
 
-    final displayGrowth = strings.isUrdu && earnings.urduMonthlyGrowth != null
-        ? earnings.urduMonthlyGrowth!
-        : earnings.monthlyGrowth;
+    final urduGrowth = earnings.urduMonthlyGrowth?.trim();
+    final displayGrowth =
+        strings.isUrdu && urduGrowth != null && urduGrowth.isNotEmpty
+            ? urduGrowth
+            : earnings.monthlyGrowth;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,

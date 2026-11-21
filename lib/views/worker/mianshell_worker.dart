@@ -57,35 +57,44 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
       strings.navProfile,
     ];
 
-    return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        physics: const NeverScrollableScrollPhysics(),
-        onPageChanged: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
-        },
-        children: [
-          WorkerDashboardScreen(onNavigateToBids: () => _onTabTapped(1)),
-          WorkerBidsScreen(showBackButton: true, onBack: () => _onTabTapped(0)),
-          const WorkerMessagesListScreen(),
-          const WorkerMeraProfileScreen(),
-        ],
-      ),
-      bottomNavigationBar: NavBarContainer(
-        children: List.generate(navItems.length, (index) {
-          final item = navItems[index];
+    return PopScope(
+      canPop: _currentIndex == 0,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop && _currentIndex != 0) {
+          _onTabTapped(0);
+        }
+      },
+      child: Scaffold(
+        body: PageView(
+          controller: _pageController,
+          physics: const NeverScrollableScrollPhysics(),
+          onPageChanged: (index) {
+            setState(() {
+              _currentIndex = index;
+            });
+          },
+          children: [
+            WorkerDashboardScreen(onNavigateToBids: () => _onTabTapped(1)),
+            WorkerBidsScreen(
+                showBackButton: true, onBack: () => _onTabTapped(0)),
+            const WorkerMessagesListScreen(),
+            const WorkerMeraProfileScreen(),
+          ],
+        ),
+        bottomNavigationBar: NavBarContainer(
+          children: List.generate(navItems.length, (index) {
+            final item = navItems[index];
 
-          return NavTabItem(
-            key: ValueKey('worker-tab-${item.svgPath}-$index'),
-            svgPath: item.svgPath,
-            fallbackIcon: item.fallbackIcon,
-            label: index < labels.length ? labels[index] : null,
-            selected: index == _currentIndex,
-            onTap: () => _onTabTapped(index),
-          );
-        }),
+            return NavTabItem(
+              key: ValueKey('worker-tab-${item.svgPath}-$index'),
+              svgPath: item.svgPath,
+              fallbackIcon: item.fallbackIcon,
+              label: index < labels.length ? labels[index] : null,
+              selected: index == _currentIndex,
+              onTap: () => _onTabTapped(index),
+            );
+          }),
+        ),
       ),
     );
   }
