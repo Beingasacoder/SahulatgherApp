@@ -327,15 +327,7 @@ class WorkerJobActionButtons extends ConsumerWidget {
         Expanded(
           flex: 5,
           child: OutlinedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(strings.bidSubmittedSuccess),
-                  backgroundColor: AppColors.green,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
+            onPressed: onSubmitBid,
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.orange,
               side: const BorderSide(color: AppColors.orange, width: 1.5),
@@ -356,15 +348,7 @@ class WorkerJobActionButtons extends ConsumerWidget {
         Expanded(
           flex: 6,
           child: ElevatedButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(strings.jobAppliedSuccess),
-                  backgroundColor: AppColors.green,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            },
+            onPressed: onSubmitBid,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.green,
               foregroundColor: Colors.white,

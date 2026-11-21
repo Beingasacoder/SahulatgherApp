@@ -455,7 +455,7 @@ class WorkerDashboardJobCard extends ConsumerWidget {
 
           const SizedBox(height: 4),
 
-          // Bottom Action: Compact [Bid Lagaein] Button on left corner
+          // Bottom Action: Compact [Place a Bid] Button on left corner
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
             child: Align(
@@ -475,7 +475,7 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                     ),
                   ),
                   child: const Text(
-                    'Bid Lagaein',
+                    'Place a Bid',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

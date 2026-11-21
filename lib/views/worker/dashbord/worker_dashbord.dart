@@ -9,6 +9,7 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashbord.dart';
+import 'package:sahulatgher/views/worker/dashbord/worker_detail.dart';
 
 class WorkerDashboardScreen extends ConsumerWidget {
   final VoidCallback? onNavigateToBids;
@@ -321,15 +322,25 @@ class WorkerDashboardScreen extends ConsumerWidget {
                         child: WorkerDashboardJobCard(
                           job: job,
                           onTap: () {
-                            Navigator.pushNamed(
+                            Navigator.push(
                               context,
-                              AppRoutes.workerJobDetails,
+                              MaterialPageRoute(
+                                builder: (_) => WorkerJobDetailsScreen(
+                                  jobId: job.id,
+                                  isFromDashboard: true,
+                                ),
+                              ),
                             );
                           },
                           onBidTap: () {
-                            Navigator.pushNamed(
+                            Navigator.push(
                               context,
-                              AppRoutes.workerSubmitBid,
+                              MaterialPageRoute(
+                                builder: (_) => WorkerJobDetailsScreen(
+                                  jobId: job.id,
+                                  isFromDashboard: true,
+                                ),
+                              ),
                             );
                           },
                         ),

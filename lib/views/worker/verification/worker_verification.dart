@@ -620,30 +620,37 @@ class _WorkerVerificationStatusScreenState
                                   ),
                                 )
                               else
-                                ElevatedButton.icon(
-                                  onPressed: () =>
+                                InkWell(
+                                  onTap: () =>
                                       _pickAndUploadDocument(id, title),
-                                  icon: const Icon(
-                                    Icons.upload_rounded,
-                                    size: 15,
-                                  ),
-                                  label: Text(
-                                    isUrdu ? 'اپلوڈ' : 'Upload',
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.orange,
-                                    foregroundColor: Colors.white,
-                                    elevation: 0,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 8,
                                     ),
-                                    shape: RoundedRectangleBorder(
+                                    decoration: BoxDecoration(
+                                      color: AppColors.orange,
                                       borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.upload_rounded,
+                                          size: 15,
+                                          color: Colors.white,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          isUrdu ? 'اپلوڈ' : 'Upload',
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),

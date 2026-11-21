@@ -15,12 +15,14 @@ class WorkerJobDetailsScreen extends ConsumerStatefulWidget {
   final String? jobId;
   final Bid? initialBid;
   final bool isViewOnly;
+  final bool isFromDashboard;
 
   const WorkerJobDetailsScreen({
     super.key,
     this.jobId,
     this.initialBid,
     this.isViewOnly = false,
+    this.isFromDashboard = false,
   });
 
   @override
@@ -41,16 +43,39 @@ class _WorkerJobDetailsScreenState
   }
 
   Future<void> _checkExistingBid() async {
+    // If opened from dashboard where a bid has not been placed yet
+    if (widget.isFromDashboard) {
+      if (mounted) {
+        setState(() {
+          _existingBid = null;
+          _isLoadingBid = false;
+        });
+      }
+      return;
+    }
+
     if (_existingBid != null) {
-      setState(() {
-        _isLoadingBid = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoadingBid = false;
+        });
+      }
+      return;
+    }
+
+    final targetJobId = widget.jobId;
+    if (targetJobId == null) {
+      if (mounted) {
+        setState(() {
+          _existingBid = null;
+          _isLoadingBid = false;
+        });
+      }
       return;
     }
 
     final user = ref.read(firebaseUserProvider).value;
     final uid = user?.uid ?? 'mock_worker_uid';
-    final targetJobId = widget.jobId ?? 'job_101';
 
     // First check local MyBids provider
     final localBids = ref.read(myBidsProvider).bids;
@@ -84,7 +109,11 @@ class _WorkerJobDetailsScreenState
           jobId: widget.jobId ?? 'job_101',
         ),
       ),
-    ).then((_) => _checkExistingBid());
+    ).then((_) {
+      if (!widget.isFromDashboard) {
+        _checkExistingBid();
+      }
+    });
   }
 
   void _openEditBid(Bid bid) {
