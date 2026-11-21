@@ -162,7 +162,9 @@ class WorkerBidDurationDropdown extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
           focusColor: Colors.white,
-          value: selectedDuration,
+          value: options.contains(selectedDuration)
+              ? selectedDuration
+              : (options.isNotEmpty ? options.first : null),
           isExpanded: true,
           icon: const Icon(
             Icons.keyboard_arrow_down_rounded,

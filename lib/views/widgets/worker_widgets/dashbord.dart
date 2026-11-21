@@ -34,8 +34,11 @@ class WorkerDashboardHeader extends ConsumerWidget {
     final customName = customWorkerName?.trim();
     final displayName = (customName != null && customName.isNotEmpty)
         ? customName
-        : (dashboard.workerName.isNotEmpty ? dashboard.workerName : 'Muhammad Asif');
-    final displayGreeting = strings.isUrdu ? 'السلام علیکم،' : 'Assalam-o-Alaikum,';
+        : (dashboard.workerName.isNotEmpty
+            ? dashboard.workerName
+            : 'Muhammad Asif');
+    final displayGreeting =
+        strings.isUrdu ? 'السلام علیکم،' : 'Assalam-o-Alaikum,';
     final pic = profilePicUrl?.trim();
     final hasPic = pic != null && pic.isNotEmpty;
 
@@ -136,39 +139,47 @@ class WorkerDashboardHeader extends ConsumerWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: InkWell(
-                          onTap: onAvailabilityTap,
-                          borderRadius: BorderRadius.circular(10),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 10,
-                                height: 10,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isOnline
-                                      ? const Color(0xFF22C55E)
-                                      : const Color(0xFF94A3B8),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  isOnline
-                                      ? (strings.isUrdu
-                                          ? 'کام کے لیے تیار (آن لائن)'
-                                          : 'Available for work (Online)')
-                                      : (strings.isUrdu ? 'آف لائن' : 'Offline'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
+                        child: Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onAvailabilityTap,
+                            borderRadius: BorderRadius.circular(10),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isOnline
+                                          ? const Color(0xFF22C55E)
+                                          : const Color(0xFF94A3B8),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      isOnline
+                                          ? (strings.isUrdu
+                                              ? 'کام کے لیے تیار (آن لائن)'
+                                              : 'Available for work (Online)')
+                                          : (strings.isUrdu
+                                              ? 'آف لائن'
+                                              : 'Offline'),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -308,7 +319,8 @@ class WorkerDashboardJobCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rawCategory = job.category.trim();
-    final category = rawCategory.isNotEmpty ? rawCategory.toUpperCase() : 'ELECTRICIAN';
+    final category =
+        rawCategory.isNotEmpty ? rawCategory.toUpperCase() : 'ELECTRICIAN';
     final rawBudget = job.estimatedBudget.trim();
     final budget = rawBudget.isNotEmpty ? rawBudget : 'Rs 1,200 Budget';
     final displayBudget = budget.contains('Budget') ? budget : '$budget Budget';
@@ -317,7 +329,8 @@ class WorkerDashboardJobCard extends ConsumerWidget {
     final rawTitle = job.title.trim();
     final title = rawTitle.isNotEmpty ? rawTitle : 'Job Details';
     final rawLocation = job.location.trim();
-    final location = rawLocation.isNotEmpty ? rawLocation : 'Location not specified';
+    final location =
+        rawLocation.isNotEmpty ? rawLocation : 'Location not specified';
 
     return Container(
       decoration: BoxDecoration(
@@ -445,27 +458,30 @@ class WorkerDashboardJobCard extends ConsumerWidget {
           // Bottom Action: Compact [Bid Lagaein] Button on left corner
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
-            child: SizedBox(
-              height: 44,
-              child: ElevatedButton(
-                onPressed: onBidTap ?? onTap,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.splashBackground,
-                  foregroundColor: Colors.white,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                height: 42,
+                child: ElevatedButton(
+                  onPressed: onBidTap ?? onTap,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.splashBackground,
+                    foregroundColor: Colors.white,
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
-                ),
-                child: const Text(
-                  'Bid Lagaein',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                    letterSpacing: 0.2,
+                  child: const Text(
+                    'Bid Lagaein',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      letterSpacing: 0.2,
+                    ),
                   ),
                 ),
               ),

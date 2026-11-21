@@ -84,10 +84,12 @@ class WorkerPayoutMethodTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final isSelected = selectedMethod == index;
 
-    return InkWell(
-      onTap: () => onTap(index),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => onTap(index),
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
@@ -150,7 +152,8 @@ class WorkerPayoutMethodTile extends StatelessWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }
 

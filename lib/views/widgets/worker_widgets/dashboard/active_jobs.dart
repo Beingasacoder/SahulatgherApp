@@ -74,10 +74,12 @@ class WorkerActiveJobCard extends ConsumerWidget {
         ? (isUrdu ? 'کام مکمل نشان زد کریں' : 'Mark Job Complete')
         : (isUrdu ? 'بکنگ کی تفصیل دیکھیں' : 'View Booking Details');
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -183,7 +185,8 @@ class WorkerActiveJobCard extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 
   Widget _buildTitleRow(Color statusColor, bool isUrdu) {
@@ -204,7 +207,7 @@ class WorkerActiveJobCard extends ConsumerWidget {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            color: statusColor.withOpacity(0.12),
+            color: statusColor.withValues(alpha: 0.12),
             borderRadius: BorderRadius.circular(20),
           ),
           child: Text(

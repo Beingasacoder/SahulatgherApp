@@ -3,10 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_bids.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/worker_profile/worker_rating.dart';
-import 'package:sahulatgher/views/worker/dashbord/worker_dashbord.dart';
 
 class WorkerRateClientScreen extends ConsumerStatefulWidget {
   const WorkerRateClientScreen({super.key});
@@ -53,9 +53,9 @@ class _WorkerRateClientScreenState
       ),
     );
 
-    Navigator.pushAndRemoveUntil(
+    Navigator.pushNamedAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => const WorkerDashboardScreen()),
+      AppRoutes.workerMainShell,
       (route) => false,
     );
   }

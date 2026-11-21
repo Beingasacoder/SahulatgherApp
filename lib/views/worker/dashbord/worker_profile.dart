@@ -203,15 +203,17 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                   const SizedBox(height: 12),
 
                   // Clickable Verification Badge
-                  InkWell(
-                    onTap: () {
-                      Navigator.pushNamed(
-                        context,
-                        AppRoutes.workerVerification,
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.pushNamed(
+                          context,
+                          AppRoutes.workerVerification,
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 8,
@@ -253,6 +255,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                ),
                 ],
               ),
             ),

@@ -218,31 +218,34 @@ class WorkerFeedbackTags extends ConsumerWidget {
             final displayLabel =
                 isUrdu ? (tagUrduMap[tag] ?? tag) : tag;
 
-            return InkWell(
-              onTap: () => onTagTap(tag),
-              borderRadius: BorderRadius.circular(20),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 9,
-                ),
-                decoration: BoxDecoration(
-                  color: isSelected ? const Color(0xFFF9FAFB) : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF9CA3AF)
-                        : const Color(0xFFE5E7EB),
+            return Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => onTagTap(tag),
+                borderRadius: BorderRadius.circular(20),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 9,
                   ),
-                ),
-                child: Text(
-                  displayLabel,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: isSelected
-                        ? AppColors.navy
-                        : const Color(0xFF6B7280),
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFFF9FAFB) : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFF9CA3AF)
+                          : const Color(0xFFE5E7EB),
+                    ),
+                  ),
+                  child: Text(
+                    displayLabel,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      color: isSelected
+                          ? AppColors.navy
+                          : const Color(0xFF6B7280),
+                    ),
                   ),
                 ),
               ),

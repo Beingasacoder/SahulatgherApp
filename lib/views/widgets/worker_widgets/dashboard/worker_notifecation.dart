@@ -92,10 +92,12 @@ class WorkerNotificationCard extends ConsumerWidget {
             ? notification.urduTime!
             : notification.time;
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: notification.isUnread ? const Color(0xFFF0FDF4) : Colors.white,
@@ -177,6 +179,7 @@ class WorkerNotificationCard extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ),
+  );
   }
 }
