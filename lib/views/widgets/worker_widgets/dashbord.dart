@@ -307,8 +307,6 @@ class WorkerDashboardJobCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final strings = ref.watch(appStringsProvider);
-
     final rawCategory = job.category.trim();
     final category = rawCategory.isNotEmpty ? rawCategory.toUpperCase() : 'ELECTRICIAN';
     final rawBudget = job.estimatedBudget.trim();
@@ -342,9 +340,10 @@ class WorkerDashboardJobCard extends ConsumerWidget {
             color: Colors.transparent,
             child: InkWell(
               onTap: onTap,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(16)),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -353,7 +352,8 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                       children: [
                         // Category Pill
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
                             color: const Color(0xFFDBEAFE),
                             borderRadius: BorderRadius.circular(6),
@@ -362,13 +362,13 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                             category,
                             style: const TextStyle(
                               color: Color(0xFF1D4ED8),
-                              fontSize: 11,
+                              fontSize: 11.5,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.5,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 10),
 
                         // Budget
                         Expanded(
@@ -377,7 +377,7 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 13,
+                              fontSize: 14,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF16A34A),
                             ),
@@ -388,14 +388,14 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                         Text(
                           postedTime,
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: 12,
                             color: Color(0xFF9CA3AF),
                           ),
                         ),
                       ],
                     ),
 
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
 
                     // Job Title
                     Text(
@@ -403,31 +403,31 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 15.5,
+                        fontSize: 16.5,
                         fontWeight: FontWeight.w700,
                         color: AppColors.navy,
-                        height: 1.25,
+                        height: 1.3,
                       ),
                     ),
 
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
 
                     // Location
                     Row(
                       children: [
                         const Icon(
                           Icons.location_on_outlined,
-                          size: 15,
+                          size: 16,
                           color: Color(0xFF6B7280),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 5),
                         Expanded(
                           child: Text(
                             location,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: 13,
                               color: Color(0xFF6B7280),
                             ),
                           ),
@@ -440,27 +440,33 @@ class WorkerDashboardJobCard extends ConsumerWidget {
             ),
           ),
 
-          // Bottom Action: [Bid Lagaein] Button matching screenshot
+          const SizedBox(height: 4),
+
+          // Bottom Action: Compact [Bid Lagaein] Button on left corner
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-            child: ElevatedButton(
-              onPressed: onBidTap ?? onTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.splashBackground,
-                foregroundColor: Colors.white,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 26, vertical: 11),
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
+            child: SizedBox(
+              height: 44,
+              child: ElevatedButton(
+                onPressed: onBidTap ?? onTap,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.splashBackground,
+                  foregroundColor: Colors.white,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
-              ),
-              child: Text(
-                strings.isUrdu ? 'بولی لگائیں' : 'Bid Lagaein',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+                child: const Text(
+                  'Bid Lagaein',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                    letterSpacing: 0.2,
+                  ),
                 ),
               ),
             ),
