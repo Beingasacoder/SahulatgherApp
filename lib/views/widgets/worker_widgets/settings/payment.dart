@@ -30,13 +30,16 @@ class WorkerEarningsProfile extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final hasPic = profilePicUrl != null && profilePicUrl!.trim().isNotEmpty;
 
-    final bool approved = isVerified || verificationStatus.toLowerCase() == 'verified';
+    final bool approved = isVerified ||
+        verificationStatus.toLowerCase() == 'verified' ||
+        verificationStatus.toLowerCase() == 'approved';
     final bool pending = !approved &&
         (verificationStatus.toLowerCase() == 'submitted' ||
             verificationStatus.toLowerCase() == 'inreview' ||
             verificationStatus.toLowerCase() == 'pending' ||
             verificationStatus.toLowerCase() == 'under_review');
-    final bool rejected = !approved && !pending && (verificationStatus.toLowerCase() == 'rejected');
+    final bool rejected =
+        !approved && !pending && (verificationStatus.toLowerCase() == 'rejected');
 
     final Color badgeColor = approved
         ? const Color(0xFF10B981)

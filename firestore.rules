@@ -56,14 +56,14 @@ service cloud.firestore {
       allow update: if isOwner(uid) &&
         (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified']) ||
-          request.resource.data.isVerified == resource.data.isVerified
+          request.resource.data.get('isVerified', false) == resource.data.get('isVerified', false)
         ) &&
         (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['badges']) ||
-          request.resource.data.badges == resource.data.badges
+          request.resource.data.get('badges', {}) == resource.data.get('badges', {})
         ) &&
         (
-          resource.data.isVerified != true ||
+          resource.data.get('isVerified', false) != true ||
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['fullName', 'categoryIds'])
         );
 
@@ -89,7 +89,7 @@ service cloud.firestore {
         allow read: if isOwner(uid) || isAdmin();
         // Worker can upload or replace documents unless already approved
         allow create, update: if isOwner(uid) &&
-          (resource == null || resource.data.status != 'approved');
+          (resource == null || resource.data.get('status', 'draft') != 'approved');
         allow delete: if false;
       }
     }

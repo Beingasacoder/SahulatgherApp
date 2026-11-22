@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
-import 'package:sahulatgher/core/services/storage_service.dart';
+import 'package:sahulatgher/core/services/verification_repository.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -29,23 +29,27 @@ class WorkerCertificatesUploadScreen extends ConsumerWidget {
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
         try {
-          final storageService = ref.read(storageServiceProvider);
-          String cloudinaryUrl;
+          final verifRepo = ref.read(verificationRepositoryProvider);
           if (index == 0) {
-            cloudinaryUrl = await storageService.uploadCnic(user.uid, File(file.path));
-            await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
-              'cnicUrl': cloudinaryUrl,
-              'updatedAt': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true));
+            await verifRepo.uploadDocument(
+              uid: user.uid,
+              docId: 'cnicFront',
+              file: File(file.path),
+              label: 'CNIC Front',
+            );
           } else {
-            cloudinaryUrl = await storageService.uploadCertificate(user.uid, File(file.path));
-            await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
-              'certificateUrl': cloudinaryUrl,
-              'updatedAt': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true));
+            final docId = index == 1
+                ? 'skill_electricianLicense'
+                : 'skill_trainingCertificate';
+            await verifRepo.uploadDocument(
+              uid: user.uid,
+              docId: docId,
+              file: File(file.path),
+              label: title,
+            );
           }
         } catch (e) {
-          debugPrint('Cloudinary certificate upload error: $e');
+          debugPrint('Verification document upload error: $e');
         }
       }
 

@@ -104,12 +104,15 @@ class _WorkerProfileEditScreenState
 
         // Instantly update both workers and users collections so all profile screens reflect it
         await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
+          'photoUrl': uploadedUrl,
           'profilePicUrl': uploadedUrl,
+          'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
 
         await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
           'photoUrl': uploadedUrl,
           'profilePicUrl': uploadedUrl,
+          'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
 
         if (!mounted) return;
