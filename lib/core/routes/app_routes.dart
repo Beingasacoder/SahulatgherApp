@@ -57,6 +57,7 @@ class AppRoutes {
   static const String workerBids = '/worker/bids';
   static const String workerSubmitBid = '/worker/submit-bid';
   static const String workerActiveJobs = '/worker/active-jobs';
+  static const String workerBookingDetail = '/worker/booking-detail';
   static const String workerAvailability = '/worker/availability';
   static const String workerNotifications = '/worker/notifications';
   static const String workerProfile = '/worker/profile';

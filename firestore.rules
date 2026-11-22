@@ -11,6 +11,22 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == uid;
     }
 
+    function isAdmin() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Platform settings (read-only for clients/workers, admin writable)
+    match /settings/platform {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Admin team roles (super_admin, admin, supervisor, dispatcher, support)
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if false; // Provisioned through backend/console
+    }
+
     // Users — read own, write own only
     match /users/{uid} {
       allow read: if isAuthenticated();
@@ -30,12 +46,13 @@ service cloud.firestore {
     match /workers/{uid} {
       allow read: if isAuthenticated();
       
-      // Create: Owner can create their profile without CNIC
+      // Create: Owner can create their profile without CNIC, phone, or payout in public doc
       allow create: if isOwner(uid) &&
-        !request.resource.data.keys().hasAny(['cnic', 'cnicNumber', 'cnicUrl']);
+        !request.resource.data.keys().hasAny(['cnic', 'cnicNumber', 'cnicUrl', 'phone', 'payout']);
 
       // Update:
-      // - Cannot modify badges or verified status directly (admin only)
+      // - Cannot modify badges or isVerified directly (admin only)
+      // - Once approved, fullName and categoryIds are locked against worker edits
       allow update: if isOwner(uid) &&
         (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified']) ||
@@ -44,26 +61,57 @@ service cloud.firestore {
         (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['badges']) ||
           request.resource.data.badges == resource.data.badges
+        ) &&
+        (
+          resource.data.isVerified != true ||
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['fullName', 'categoryIds'])
         );
 
       allow delete: if false;
 
       // Private Identity Subcollection: workers/{uid}/private/identity
       match /private/identity {
-        allow read: if isOwner(uid);
+        allow read: if isOwner(uid) || isAdmin();
         allow create, update: if isOwner(uid) &&
           request.resource.data.cnicNumber is string &&
           request.resource.data.cnicNumber.size() == 13;
         allow delete: if false;
       }
 
+      // Private Payout Subcollection: workers/{uid}/private/payout
+      match /private/payout {
+        allow read, write: if isOwner(uid) || isAdmin();
+        allow delete: if false;
+      }
+
       // Documents Subcollection: workers/{uid}/documents/{docId}
       match /documents/{docId} {
-        allow read: if isOwner(uid);
+        allow read: if isOwner(uid) || isAdmin();
         // Worker can upload or replace documents unless already approved
         allow create, update: if isOwner(uid) &&
           (resource == null || resource.data.status != 'approved');
         allow delete: if false;
+      }
+    }
+
+    // Wallets: available, pending, totalEarned, commissionDue, monthly
+    match /wallets/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      // Worker can decrease available balance together with a matching payout request
+      allow update: if isOwner(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'updatedAt']) &&
+        request.resource.data.available < resource.data.available;
+      allow create, delete: if false;
+
+      // Payouts subcollection: wallets/{uid}/payouts/{payoutId}
+      match /payouts/{payoutId} {
+        allow read: if isOwner(uid) || isAdmin();
+        // Worker can create a payout request with status 'requested' and min amount 500
+        allow create: if isOwner(uid) &&
+          request.resource.data.status == 'requested' &&
+          request.resource.data.amount is int &&
+          request.resource.data.amount >= 500;
+        allow update, delete: if isAdmin();
       }
     }
 

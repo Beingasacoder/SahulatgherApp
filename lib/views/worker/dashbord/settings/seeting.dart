@@ -73,6 +73,7 @@ class WorkerSettingsScreen extends ConsumerWidget {
 
     final settings = ref.watch(workerSettingsProvider);
     final notifier = ref.read(workerSettingsProvider.notifier);
+    final isOnline = ref.watch(workerOnlineProvider);
     final strings = ref.watch(appStringsProvider);
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -106,7 +107,7 @@ class WorkerSettingsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: 16),
                       WorkerAvailabilityTile(
-                        isAvailable: settings.isAvailable,
+                        isAvailable: isOnline,
                         onTap: () {
                           Navigator.push(
                             context,
@@ -117,10 +118,9 @@ class WorkerSettingsScreen extends ConsumerWidget {
                           );
                         },
                         onToggle: () {
-                          notifier.toggleAvailability();
                           ref
                               .read(workerOnlineProvider.notifier)
-                              .toggleOnline(!settings.isAvailable);
+                              .toggleOnline(!isOnline);
                         },
                       ),
                       const SizedBox(height: 16),

@@ -4,30 +4,40 @@ class NotificationModel {
   final String id;
   final String title;
   final String body;
-  final String type; // 'booking', 'bid', 'payment', 'review', 'chat'
-  final bool isRead;
-  final String? payload; // e.g. bookingId
+  final String type;
+  final bool read;
+  final String? refId; // bookingId, jobId, payoutId, chatId, etc.
+  final String? fromUid;
   final Timestamp? createdAt;
+
+  // Backwards-compatibility getters
+  bool get isRead => read;
+  String? get payload => refId;
 
   const NotificationModel({
     required this.id,
     required this.title,
     required this.body,
     required this.type,
-    this.isRead = false,
-    this.payload,
+    this.read = false,
+    this.refId,
+    this.fromUid,
     this.createdAt,
   });
 
   factory NotificationModel.fromFirestore(DocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+    final data = (doc.data() as Map<String, dynamic>?) ?? {};
+    final isReadBool = (data['read'] as bool?) ?? (data['isRead'] as bool?) ?? false;
+    final parsedRefId = (data['refId'] as String?) ?? (data['payload'] as String?);
+
     return NotificationModel(
       id: doc.id,
-      title: data['title'] ?? '',
-      body: data['body'] ?? '',
-      type: data['type'] ?? 'general',
-      isRead: data['isRead'] ?? false,
-      payload: data['payload'],
+      title: data['title'] as String? ?? '',
+      body: data['body'] as String? ?? '',
+      type: data['type'] as String? ?? 'general',
+      read: isReadBool,
+      refId: parsedRefId,
+      fromUid: data['fromUid'] as String?,
       createdAt: data['createdAt'] as Timestamp?,
     );
   }
@@ -36,18 +46,30 @@ class NotificationModel {
     'title': title,
     'body': body,
     'type': type,
-    'isRead': isRead,
-    if (payload != null) 'payload': payload,
-    'createdAt': FieldValue.serverTimestamp(),
+    'read': read,
+    'isRead': read, // dual write for backward compatibility
+    if (refId != null) ...{
+      'refId': refId,
+      'payload': refId,
+    },
+    if (fromUid != null) 'fromUid': fromUid,
+    'createdAt': createdAt ?? FieldValue.serverTimestamp(),
   };
 
-  NotificationModel copyWith({bool? isRead}) => NotificationModel(
+  NotificationModel copyWith({
+    bool? read,
+    bool? isRead,
+    String? refId,
+    String? payload,
+    String? fromUid,
+  }) => NotificationModel(
     id: id,
     title: title,
     body: body,
     type: type,
-    isRead: isRead ?? this.isRead,
-    payload: payload,
+    read: read ?? isRead ?? this.read,
+    refId: refId ?? payload ?? this.refId,
+    fromUid: fromUid ?? this.fromUid,
     createdAt: createdAt,
   );
 }

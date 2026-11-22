@@ -6,6 +6,7 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
+import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_dashbord.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/availability_screen.dart';
 
 class WorkerAvailabilityScheduleScreen extends ConsumerStatefulWidget {
@@ -33,6 +34,7 @@ class _WorkerAvailabilityScheduleScreenState
   Widget build(BuildContext context) {
     final availability = ref.watch(workerAvailabilityProvider);
     final notifier = ref.read(workerAvailabilityProvider.notifier);
+    final isOnline = ref.watch(workerOnlineProvider);
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -57,15 +59,17 @@ class _WorkerAvailabilityScheduleScreenState
                       vertical: 16,
                     ),
                     children: [
-                      // Online / Offline
+                      // Online / Offline — Single source of truth (workerOnlineProvider)
                       WorkerAvailabilityToggle(
                         title: 'Online / Available',
-                        subtitle: availability.isOnline
+                        subtitle: isOnline
                             ? 'You are available to receive new job alerts'
                             : 'You are currently offline',
-                        value: availability.isOnline,
+                        value: isOnline,
                         isOnline: true,
-                        onChanged: notifier.toggleOnline,
+                        onChanged: (val) {
+                          ref.read(workerOnlineProvider.notifier).toggleOnline(val);
+                        },
                       ),
 
                       const SizedBox(height: 20),

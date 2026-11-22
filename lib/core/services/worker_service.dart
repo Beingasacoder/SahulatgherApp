@@ -61,11 +61,14 @@ class WorkerService {
     required bool emergencyJobs,
   }) async {
     final availability = {
+      'online': isOnline,
       'isOnline': isOnline,
       'days': days,
       'startTime': startTime,
       'endTime': endTime,
+      'radiusKm': serviceRadiusKm,
       'serviceRadiusKm': serviceRadiusKm,
+      'emergency': emergencyJobs,
       'emergencyJobs': emergencyJobs,
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -80,6 +83,7 @@ class WorkerService {
   Future<void> toggleOnlineStatus(String uid, bool isOnline) async {
     await _col.doc(uid).set({
       'isAvailable': isOnline,
+      'availability.online': isOnline,
       'availability.isOnline': isOnline,
       'availability.updatedAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),

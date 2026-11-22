@@ -15,6 +15,7 @@ class UserModel {
   final String language; // 'ur' | 'en'
   final List<String> fcmTokens;
   final String status; // 'active' | 'blocked'
+  final Timestamp? lastSeenAt;
   final Timestamp? createdAt;
   final Timestamp? updatedAt;
 
@@ -32,6 +33,7 @@ class UserModel {
     this.language = 'en',
     this.fcmTokens = const [],
     this.status = 'active',
+    this.lastSeenAt,
     this.createdAt,
     this.updatedAt,
   });
@@ -57,6 +59,7 @@ class UserModel {
       language: data['language'] as String? ?? 'en',
       fcmTokens: parsedTokens,
       status: data['status'] as String? ?? 'active',
+      lastSeenAt: data['lastSeenAt'] as Timestamp?,
       createdAt: data['createdAt'] as Timestamp?,
       updatedAt: data['updatedAt'] as Timestamp?,
     );
@@ -74,6 +77,7 @@ class UserModel {
     'language': language,
     'fcmTokens': fcmTokens,
     'status': status,
+    if (lastSeenAt != null) 'lastSeenAt': lastSeenAt,
     if (createdAt != null) 'createdAt': createdAt,
     'updatedAt': FieldValue.serverTimestamp(),
   };
@@ -90,6 +94,7 @@ class UserModel {
     String? language,
     List<String>? fcmTokens,
     String? status,
+    Timestamp? lastSeenAt,
     Timestamp? createdAt,
     Timestamp? updatedAt,
   }) {
@@ -104,6 +109,7 @@ class UserModel {
       language: language ?? this.language,
       fcmTokens: fcmTokens ?? this.fcmTokens,
       status: status ?? this.status,
+      lastSeenAt: lastSeenAt ?? this.lastSeenAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

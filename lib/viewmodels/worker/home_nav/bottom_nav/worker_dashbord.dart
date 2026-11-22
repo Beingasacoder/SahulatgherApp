@@ -9,21 +9,32 @@ class WorkerDashboardNotifier extends Notifier<bool> {
   bool build() {
     final worker = ref.watch(currentWorkerProfileProvider).value;
     if (worker != null) {
-      if (worker.availability != null &&
-          worker.availability!['isOnline'] is bool) {
-        return worker.availability!['isOnline'] as bool;
+      if (worker.availability != null) {
+        if (worker.availability!['online'] is bool) {
+          return worker.availability!['online'] as bool;
+        }
+        if (worker.availability!['isOnline'] is bool) {
+          return worker.availability!['isOnline'] as bool;
+        }
       }
       return worker.isAvailable;
     }
     return true;
   }
 
+  /// Optimistic update with rollback on error
   Future<void> toggleOnline(bool value) async {
+    final previousState = state;
     state = value;
-    final user = ref.read(firebaseUserProvider).value ??
-        ref.read(authServiceProvider).currentUser;
-    if (user != null) {
-      await ref.read(workerServiceProvider).toggleOnlineStatus(user.uid, value);
+    try {
+      final user = ref.read(firebaseUserProvider).value ??
+          ref.read(authServiceProvider).currentUser;
+      if (user != null) {
+        await ref.read(workerServiceProvider).toggleOnlineStatus(user.uid, value);
+      }
+    } catch (e) {
+      state = previousState; // Rollback on error
+      rethrow;
     }
   }
 }

@@ -60,7 +60,8 @@ class WorkerEarningsScreen extends ConsumerWidget {
             : earnings.monthlyGrowth;
 
     final verifState = ref.watch(workerVerificationStateProvider).value;
-    final verifStatus = verifState?.status ?? worker?.verificationStatus ?? 'unverified';
+    final verifStatus =
+        verifState?.status ?? worker?.verificationStatus ?? 'unverified';
     final isWorkerVerified = verifState?.isApproved == true ||
         worker?.isVerified == true ||
         verifStatus.toLowerCase() == 'approved' ||
@@ -135,9 +136,7 @@ class WorkerEarningsScreen extends ConsumerWidget {
                         data: earnings.monthlyData,
                         growth: displayGrowth,
                       ),
-
                       const SizedBox(height: 20),
-
                       WorkerWithdrawButton(
                         onPressed: () {
                           Navigator.push(
@@ -149,9 +148,7 @@ class WorkerEarningsScreen extends ConsumerWidget {
                           );
                         },
                       ),
-
                       const SizedBox(height: 20),
-
                       WorkerRecentPaymentsHeader(
                         onSeeAll: () {
                           _showMessage(
@@ -160,9 +157,7 @@ class WorkerEarningsScreen extends ConsumerWidget {
                           );
                         },
                       ),
-
                       const SizedBox(height: 10),
-
                       ...earnings.payments.map(
                         (payment) => Padding(
                           padding: const EdgeInsets.only(bottom: 9),

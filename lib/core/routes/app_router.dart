@@ -54,6 +54,7 @@ import 'package:sahulatgher/views/worker/onboarding/step4.dart';
 import 'package:sahulatgher/views/worker/verification/worker_verification.dart';
 import 'package:sahulatgher/views/worker/mianshell_worker.dart' as worker_shell;
 import 'package:sahulatgher/views/worker/dashbord/active_jobs.dart';
+import 'package:sahulatgher/views/worker/dashbord/bids/worker_detail_widget.dart';
 import 'package:sahulatgher/views/worker/dashbord/avalibility.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_big.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_dashbord.dart';
@@ -264,6 +265,9 @@ class AppRouter {
 
       case AppRoutes.workerActiveJobs:
         return _buildRoute(const WorkerActiveJobsScreen(), settings);
+
+      case AppRoutes.workerBookingDetail:
+        return _buildRoute(const WorkerBookingDetailScreen(), settings);
 
       case AppRoutes.workerAvailability:
         return _buildRoute(const WorkerAvailabilityScheduleScreen(), settings);

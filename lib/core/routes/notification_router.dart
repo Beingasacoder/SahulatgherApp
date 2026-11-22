@@ -17,10 +17,11 @@ class NotificationRouter {
 
     switch (notification.type) {
       case 'newJobNearby':
+        // Open Job Feed inside Tab 0
         nav.openInTab(
           0,
           AppRoutes.workerJobDetails,
-          args: notification.payload,
+          args: notification.refId ?? notification.payload,
         );
         break;
 
@@ -37,17 +38,30 @@ class NotificationRouter {
         break;
 
       case 'bookingRequested':
+      case 'bookingCancelled':
         // Open Active Jobs inside Tab 0
         nav.openInTab(
           0,
           AppRoutes.workerActiveJobs,
-          args: notification.payload,
+          args: notification.refId ?? notification.payload,
+        );
+        break;
+
+      case 'bookingStatus':
+      case 'disputeUpdate':
+        // Open Booking Detail full screen
+        pushFull(
+          context,
+          AppRoutes.workerBookingDetail,
+          args: notification.refId ?? notification.payload,
         );
         break;
 
       case 'paymentReceived':
-        // Open Earnings Dashboard inside Tab 0
-        nav.openInTab(0, AppRoutes.workerEarnings);
+      case 'payoutPaid':
+      case 'payoutFailed':
+        // Open Earnings Dashboard inside Tab 3 (or Tab 0)
+        nav.select(3);
         break;
 
       case 'newMessage':
@@ -55,7 +69,7 @@ class NotificationRouter {
         pushFull(
           context,
           AppRoutes.workerChat,
-          args: notification.payload,
+          args: notification.refId ?? notification.payload,
         );
         break;
 
@@ -63,6 +77,11 @@ class NotificationRouter {
       case 'verificationRejected':
         // Open Verification Status inside Tab 3 (Profile tab)
         nav.openInTab(3, AppRoutes.workerVerification);
+        break;
+
+      case 'reviewReceived':
+        // Open Reviews and Ratings inside Tab 3
+        nav.openInTab(3, AppRoutes.workerReviews);
         break;
 
       default:
