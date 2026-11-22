@@ -20,8 +20,7 @@ class WorkerOnboardingStep4Screen extends ConsumerWidget {
     if (user != null) {
       try {
         await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
-          'verificationStatus': 'pending',
-          'isAvailable': true,
+          'onboarding': {'step': 'verification'},
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       } catch (_) {}
@@ -29,7 +28,7 @@ class WorkerOnboardingStep4Screen extends ConsumerWidget {
     if (!context.mounted) return;
     Navigator.pushNamedAndRemoveUntil(
       context,
-      AppRoutes.workerMainShell,
+      AppRoutes.workerVerification,
       (route) => false,
     );
   }
@@ -38,21 +37,49 @@ class WorkerOnboardingStep4Screen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final worker = ref.watch(currentWorkerProfileProvider).value;
     final fallbackProfile = ref.watch(workerReviewProvider);
-    final profile = (worker != null && worker.name.isNotEmpty)
+
+    List<WorkerReviewPhoto> photos = [];
+    if (worker?.portfolio.isNotEmpty == true) {
+      photos = worker!.portfolio.map((item) {
+        return WorkerReviewPhoto(
+          imageUrl: item['url'] as String?,
+          icon: Icons.work_outline,
+          backgroundColor: const Color(0xFF1E3A56),
+          iconColor: Colors.white,
+        );
+      }).toList();
+    } else {
+      photos = fallbackProfile.photos;
+    }
+
+    final ratingVal = worker?.rating ?? 0.0;
+    final ratingStr =
+        ratingVal > 0 ? ratingVal.toStringAsFixed(1) : 'Abhi Koi Rating Nahi';
+
+    final profile = (worker != null && worker.fullName.isNotEmpty)
         ? WorkerOnboardingReviewModel(
-            name: worker.name,
-            category: worker.profession.isNotEmpty
-                ? worker.profession
-                : fallbackProfile.category,
+            name: worker.fullName,
+            category: worker.primaryCategoryId.isNotEmpty
+                ? worker.primaryCategoryId
+                : (worker.profession.isNotEmpty
+                    ? worker.profession
+                    : fallbackProfile.category),
             experience:
-                '${worker.experienceYears > 0 ? worker.experienceYears : 5} Years',
-            about: (worker.bio != null && worker.bio!.isNotEmpty)
-                ? worker.bio!
-                : fallbackProfile.about,
-            workArea: worker.workArea.isNotEmpty
-                ? worker.workArea
-                : (worker.city.isNotEmpty ? worker.city : fallbackProfile.workArea),
-            photos: fallbackProfile.photos,
+                '${worker.experienceYears > 0 ? worker.experienceYears : 3} Years',
+            about: (worker.about != null && worker.about!.isNotEmpty)
+                ? worker.about!
+                : ((worker.bio != null && worker.bio!.isNotEmpty)
+                    ? worker.bio!
+                    : fallbackProfile.about),
+            workArea: worker.workAreas.isNotEmpty
+                ? worker.workAreas.first
+                : (worker.workArea.isNotEmpty
+                    ? worker.workArea
+                    : (worker.city.isNotEmpty
+                        ? worker.city
+                        : fallbackProfile.workArea)),
+            photos: photos,
+            ratingText: ratingStr,
           )
         : fallbackProfile;
 
@@ -111,7 +138,14 @@ class WorkerOnboardingStep4Screen extends ConsumerWidget {
 
                       const SizedBox(height: 16),
 
-                      const WorkerVerificationNotice(),
+                      WorkerVerificationNotice(
+                        onTap: () {
+                          Navigator.pushNamed(
+                            context,
+                            AppRoutes.workerVerification,
+                          );
+                        },
+                      ),
 
                       const SizedBox(height: 24),
                     ],

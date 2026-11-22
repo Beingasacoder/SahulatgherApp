@@ -19,12 +19,14 @@ class WorkerOnboardingStep1Screen extends ConsumerWidget {
     final maxWidth = Responsive.contentMaxWidth(context);
     final strings = ref.watch(appStringsProvider);
     final selectedCategory = ref.watch(workerCategoryProvider);
+    final categoriesAsync = ref.watch(workerCategoriesListProvider);
+    final allCategories = categoriesAsync.value ?? workerCategories;
 
-    final skilledCategories = workerCategories
+    final skilledCategories = allCategories
         .where((item) => item.isSkilled)
         .toList();
 
-    final unskilledCategories = workerCategories
+    final unskilledCategories = allCategories
         .where((item) => !item.isSkilled)
         .toList();
 
@@ -161,8 +163,11 @@ class WorkerOnboardingStep1Screen extends ConsumerWidget {
                                 .doc(user.uid)
                                 .set({
                               'uid': user.uid,
+                              'categoryIds': [category],
+                              'primaryCategoryId': category,
                               'profession': category,
                               'skills': [category],
+                              'onboarding': {'step': 'description'},
                               'updatedAt': FieldValue.serverTimestamp(),
                             }, SetOptions(merge: true));
                           } catch (_) {}

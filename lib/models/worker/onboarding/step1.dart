@@ -1,4 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class WorkerCategoryModel {
   final String label;
@@ -10,6 +12,59 @@ class WorkerCategoryModel {
     required this.icon,
     required this.isSkilled,
   });
+}
+
+List<WorkerCategoryModel>? _cachedWorkerCategories;
+
+final workerCategoriesListProvider =
+    FutureProvider<List<WorkerCategoryModel>>((ref) async {
+  if (_cachedWorkerCategories != null && _cachedWorkerCategories!.isNotEmpty) {
+    return _cachedWorkerCategories!;
+  }
+  try {
+    final snap = await FirebaseFirestore.instance
+        .collection('categories')
+        .where('active', isEqualTo: true)
+        .get();
+
+    if (snap.docs.isNotEmpty) {
+      final list = snap.docs.map((doc) {
+        final data = doc.data();
+        final name = (data['name'] as String?) ??
+            (data['englishName'] as String?) ??
+            doc.id;
+        final isSkilled = data['isSkilled'] == true;
+        return WorkerCategoryModel(
+          label: name,
+          icon: _mapCategoryIcon(name),
+          isSkilled: isSkilled,
+        );
+      }).toList();
+      _cachedWorkerCategories = list;
+      return list;
+    }
+  } catch (e) {
+    debugPrint('Error loading categories from Firestore: $e');
+  }
+
+  _cachedWorkerCategories = workerCategories;
+  return workerCategories;
+});
+
+IconData _mapCategoryIcon(String name) {
+  final l = name.toLowerCase();
+  if (l.contains('electr')) return Icons.bolt_rounded;
+  if (l.contains('plumb')) return Icons.water_drop_outlined;
+  if (l.contains('ac') || l.contains('air')) return Icons.air_rounded;
+  if (l.contains('paint')) return Icons.format_paint_outlined;
+  if (l.contains('carpent')) return Icons.hardware_rounded;
+  if (l.contains('weld')) return Icons.shield_outlined;
+  if (l.contains('maid') || l.contains('clean')) return Icons.auto_awesome_rounded;
+  if (l.contains('cook')) return Icons.soup_kitchen_outlined;
+  if (l.contains('driv')) return Icons.directions_car_outlined;
+  if (l.contains('guard') || l.contains('secur')) return Icons.security_rounded;
+  if (l.contains('garden')) return Icons.yard_outlined;
+  return Icons.handyman_outlined;
 }
 
 const List<WorkerCategoryModel> workerCategories = [

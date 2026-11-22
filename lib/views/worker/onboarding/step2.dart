@@ -9,9 +9,7 @@ import 'package:sahulatgher/core/services/verification_repository.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/geohash_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
-import 'package:sahulatgher/models/firebase/worker_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
 class CnicInputFormatter extends TextInputFormatter {
   @override
@@ -54,6 +52,8 @@ class _WorkerOnboardingStep2ScreenState
   late final TextEditingController _cnicController;
   late final TextEditingController _cityController;
   late final TextEditingController _workAreaController;
+  late final TextEditingController _experienceController;
+  late final TextEditingController _rateController;
   late final TextEditingController _bioController;
 
   bool _isLoading = false;
@@ -65,6 +65,8 @@ class _WorkerOnboardingStep2ScreenState
     _cnicController = TextEditingController();
     _cityController = TextEditingController(text: 'Lahore');
     _workAreaController = TextEditingController(text: 'Gulberg III');
+    _experienceController = TextEditingController(text: '3');
+    _rateController = TextEditingController(text: '1500');
     _bioController = TextEditingController();
 
     _loadExistingWorkerData();
@@ -81,6 +83,12 @@ class _WorkerOnboardingStep2ScreenState
           if (worker.name.isNotEmpty) _nameController.text = worker.name;
           if (worker.city.isNotEmpty) _cityController.text = worker.city;
           if (worker.workArea.isNotEmpty) _workAreaController.text = worker.workArea;
+          if (worker.experienceYears > 0) {
+            _experienceController.text = worker.experienceYears.toString();
+          }
+          if (worker.dailyRate > 0) {
+            _rateController.text = worker.dailyRate.toInt().toString();
+          }
           if (worker.bio != null && worker.bio!.isNotEmpty) {
             _bioController.text = worker.bio!;
           }
@@ -108,6 +116,8 @@ class _WorkerOnboardingStep2ScreenState
     _cnicController.dispose();
     _cityController.dispose();
     _workAreaController.dispose();
+    _experienceController.dispose();
+    _rateController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -156,22 +166,55 @@ class _WorkerOnboardingStep2ScreenState
         return;
       }
 
-      // 1. Duplicate CNIC check and private identity storage
+      final existingWorker = await ref.read(workerServiceProvider).getWorker(user.uid);
+      final coords = GeohashHelper.getCityCoordinates(city, workArea);
+      final lat = coords['lat']!;
+      final lng = coords['lng']!;
+      final geohash = GeohashHelper.encode(lat, lng, precision: 9);
+
+      final expYears = int.tryParse(_experienceController.text.trim()) ?? 3;
+      final dailyRate = double.tryParse(_rateController.text.trim()) ?? 1500.0;
+      final visitFee = (dailyRate * 0.3).roundToDouble();
+
+      final skillsList = existingWorker?.skills.isNotEmpty == true
+          ? existingWorker!.skills
+          : [existingWorker?.primaryCategoryId.isNotEmpty == true ? existingWorker!.primaryCategoryId : 'Electrician'];
+
+      // Single atomic WriteBatch:
+      // 1. workers/{uid} (profile fields, onboarding step 'portfolio', cnic deleted)
+      // 2. workers/{uid}/private/identity (cnicNumber, fullNameOnCnic)
+      // 3. cnicIndex/{sha256(digits)} (uid, createdAt)
+      // 4. users/{uid} (name, city, role: worker)
       final verifRepo = ref.read(verificationRepositoryProvider);
       try {
-        await verifRepo.saveIdentityAndRegisterCnic(
+        await verifRepo.saveStep2Registration(
           uid: user.uid,
-          cnicNumber: digits,
           fullName: name,
+          cnicNumber: digits,
+          city: city,
+          workArea: workArea,
+          experienceYears: expYears,
+          dailyRate: dailyRate,
+          visitFee: visitFee,
+          about: bio,
+          skills: skillsList,
+          phone: user.phoneNumber ?? '',
+          location: {
+            'lat': lat,
+            'lng': lng,
+            'geohash': geohash,
+          },
         );
-      } on VerificationException {
+      } on VerificationException catch (e) {
         setState(() => _isLoading = false);
         if (mounted) {
+          final isAlreadyReg = e.error == VerificationError.alreadyRegistered ||
+              (e.message != null && e.message!.contains('registered'));
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(strings.isUrdu
-                  ? 'یہ شناختی کارڈ نمبر پہلے سے کسی دوسرے اکاؤنٹ پر رجسٹرڈ ہے۔'
-                  : 'This CNIC is already registered with another account.'),
+              content: Text(isAlreadyReg
+                  ? 'ye CNIC pehle se registered hai'
+                  : (e.message ?? 'Registration Error')),
               backgroundColor: Colors.red.shade700,
               duration: const Duration(seconds: 4),
             ),
@@ -179,75 +222,6 @@ class _WorkerOnboardingStep2ScreenState
         }
         return;
       }
-
-      // Fetch existing worker document to retain previously selected profession/skills
-      final existingWorker = await ref.read(workerServiceProvider).getWorker(user.uid);
-
-      // Compute location coordinates & geohash with dart_geohash
-      final coords = GeohashHelper.getCityCoordinates(city, workArea);
-      final lat = coords['lat']!;
-      final lng = coords['lng']!;
-      final geohash = GeohashHelper.encode(lat, lng, precision: 9);
-
-      // 2. Save / Update in workers collection (CNIC is intentionally omitted for privacy)
-      final worker = WorkerModel(
-        uid: user.uid,
-        name: name,
-        phone: user.phoneNumber ?? '',
-        profession: existingWorker?.profession.isNotEmpty == true
-            ? existingWorker!.profession
-            : 'Electrician',
-        skills: existingWorker?.skills.isNotEmpty == true
-            ? existingWorker!.skills
-            : ['Electrician'],
-        city: city,
-        workArea: workArea,
-        lat: lat,
-        lng: lng,
-        geohash: geohash,
-        location: {
-          'lat': lat,
-          'lng': lng,
-          'geohash': geohash,
-        },
-        cnic: '', // Privacy: Stored in workers/{uid}/private/identity
-        experienceYears: existingWorker?.experienceYears ?? 5,
-        dailyRate: existingWorker?.dailyRate ?? 1500,
-        bio: bio.isNotEmpty ? bio : null,
-        rating: existingWorker?.rating ?? 5.0,
-        totalJobs: existingWorker?.totalJobs ?? 0,
-        isAvailable: existingWorker?.isAvailable ?? true,
-        verificationStatus: existingWorker?.verificationStatus ?? 'draft',
-        verification: existingWorker?.verification ?? {'status': 'draft'},
-        badges: existingWorker?.badges ?? {
-          'cnicVerified': false,
-          'policeVerified': false,
-          'skillVerified': false,
-        },
-        isVerified: existingWorker?.isVerified ?? false,
-        availability: existingWorker?.availability,
-        profilePicUrl: existingWorker?.profilePicUrl,
-        certificateUrl: existingWorker?.certificateUrl,
-      );
-
-      await ref.read(workerServiceProvider).saveWorkerProfile(worker);
-
-      // 2. Also ensure user document reflects worker details
-      await ref.read(firestoreServiceProvider).saveUser(
-        uid: user.uid,
-        phone: user.phoneNumber ?? '',
-        role: 'worker',
-        name: name,
-        city: city,
-      );
-
-      await ref.read(firestoreServiceProvider).updateUserProfile(
-        uid: user.uid,
-        name: name,
-        phone: user.phoneNumber ?? '',
-        city: city,
-        bio: bio,
-      );
 
       if (!mounted) return;
 
@@ -381,6 +355,11 @@ class _WorkerOnboardingStep2ScreenState
                       if (val == null || val.trim().isEmpty) {
                         return strings.pleaseFillAllFields;
                       }
+                      if (val.trim().length < 3) {
+                        return strings.isUrdu
+                            ? 'نام کم از کم 3 حروف کا ہونا چاہیے'
+                            : 'Name must be at least 3 characters';
+                      }
                       return null;
                     },
                   ),
@@ -441,7 +420,7 @@ class _WorkerOnboardingStep2ScreenState
                   ),
                   const SizedBox(height: 20),
 
-                  // 4. Work Area Field (New Field with dynamic title/placeholder)
+                  // 4. Work Area Field
                   _buildFieldLabel(strings.workAreaLabelWithSub),
                   const SizedBox(height: 8),
                   TextFormField(
@@ -464,7 +443,77 @@ class _WorkerOnboardingStep2ScreenState
                   ),
                   const SizedBox(height: 20),
 
-                  // 5. About Yourself (Bio) Field
+                  // 5. Experience & Daily Rate
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildFieldLabel(strings.isUrdu ? 'تجربہ (سال)' : 'Experience (Years)'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _experienceController,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black87,
+                              ),
+                              decoration: _inputDecoration(hint: '3'),
+                              validator: (val) {
+                                if (val == null || val.trim().isEmpty) {
+                                  return strings.pleaseFillAllFields;
+                                }
+                                final exp = int.tryParse(val.trim());
+                                if (exp == null || exp < 0) {
+                                  return strings.isUrdu ? 'درست سال درج کریں' : 'Valid years';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildFieldLabel(strings.isUrdu ? 'یومیہ ریٹ (روپے)' : 'Daily Rate (PKR)'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _rateController,
+                              keyboardType: TextInputType.number,
+                              textInputAction: TextInputAction.next,
+                              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.black87,
+                              ),
+                              decoration: _inputDecoration(hint: '1500'),
+                              validator: (val) {
+                                if (val == null || val.trim().isEmpty) {
+                                  return strings.pleaseFillAllFields;
+                                }
+                                final rate = int.tryParse(val.trim());
+                                if (rate == null || rate <= 0) {
+                                  return strings.isUrdu ? 'درست رقم درج کریں' : 'Valid rate';
+                                }
+                                return null;
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 20),
+
+                  // 6. About Yourself (Bio) Field
                   _buildFieldLabel(strings.aboutYourselfLabelWithSub),
                   const SizedBox(height: 8),
                   TextFormField(
@@ -483,6 +532,11 @@ class _WorkerOnboardingStep2ScreenState
                     validator: (val) {
                       if (val == null || val.trim().isEmpty) {
                         return strings.pleaseFillAllFields;
+                      }
+                      if (val.trim().length < 20) {
+                        return strings.isUrdu
+                            ? 'اپنے بارے میں کم از کم 20 حروف لکھیں'
+                            : 'About must be at least 20 characters';
                       }
                       return null;
                     },

@@ -4,12 +4,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/storage_service.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/models/worker/onboarding/step3.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/onboarding/step3.dart';
 
@@ -29,48 +30,154 @@ class _WorkerOnboardingStep3ScreenState
     final file = await ImagePickerHelper.pickImageWithDialog(context);
     if (file == null) return;
 
-    ref.read(workerWorkSampleProvider.notifier).addSample(file.path);
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
 
+    final worker = ref.read(currentWorkerProfileProvider).value;
+    final currentPortfolio = worker?.portfolio ?? [];
+
+    if (currentPortfolio.length >= 10) {
+      if (mounted) {
+        final strings = ref.read(appStringsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(strings.isUrdu
+                ? 'آپ زیادہ سے زیادہ 10 تصاویر شامل کر سکتے ہیں۔'
+                : 'You can upload up to 10 photos.'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+      return;
+    }
+
+    final fileObj = File(file.path);
+    final sizeInBytes = await fileObj.length();
+    if (sizeInBytes > 5 * 1024 * 1024) {
+      if (mounted) {
+        final strings = ref.read(appStringsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(strings.isUrdu
+                ? 'تصویر کا سائز 5MB سے کم ہونا چاہیے۔'
+                : 'Photo size must be less than 5 MB.'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+      return;
+    }
+
+    final ext = file.path.split('.').last.toLowerCase();
+    if (ext != 'jpg' && ext != 'jpeg' && ext != 'png' && ext != 'webp') {
+      if (mounted) {
+        final strings = ref.read(appStringsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(strings.isUrdu
+                ? 'صرف JPEG یا PNG فارمیٹ قابل قبول ہے۔'
+                : 'Only JPEG or PNG format is supported.'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+      return;
+    }
+
+    setState(() => _isUploading = true);
+    try {
+      final cloudinary = ref.read(cloudinaryServiceProvider);
+      final res = await cloudinary.uploadImage(fileObj, folder: 'workers/portfolio');
+
+      final portfolioItem = {
+        'url': res.url,
+        'publicId': res.publicId,
+      };
+
+      await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
+        'portfolio': FieldValue.arrayUnion([portfolioItem]),
+        'portfolioPhotos': FieldValue.arrayUnion([res.url]),
+        'workSamples': FieldValue.arrayUnion([res.url]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      if (mounted) {
+        final strings = ref.read(appStringsProvider);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              strings.isUrdu
+                  ? 'تصویر کامیابی سے محفوظ ہو گئی!'
+                  : 'Work photo uploaded successfully!',
+            ),
+            backgroundColor: AppColors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Cloudinary portfolio upload error: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Upload failed: $e'),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isUploading = false);
+    }
+  }
+
+  Future<void> _deletePhoto(String id, List<Map<String, dynamic>> portfolio) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final item = portfolio.firstWhere(
+      (e) => (e['publicId'] == id || e['url'] == id),
+      orElse: () => <String, dynamic>{},
+    );
+    if (item.isNotEmpty) {
+      await FirebaseFirestore.instance.collection('workers').doc(user.uid).update({
+        'portfolio': FieldValue.arrayRemove([item]),
+        if (item['url'] != null) 'portfolioPhotos': FieldValue.arrayRemove([item['url']]),
+        if (item['url'] != null) 'workSamples': FieldValue.arrayRemove([item['url']]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+  }
+
+  Future<void> _handleNext() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      setState(() => _isUploading = true);
       try {
-        final storageService = ref.read(storageServiceProvider);
-        final cloudinaryUrl = await storageService.uploadPortfolioImage(
-          workerId: user.uid,
-          file: File(file.path),
-        );
-
         await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
-          'portfolioPhotos': FieldValue.arrayUnion([cloudinaryUrl]),
-          'workSamples': FieldValue.arrayUnion([cloudinaryUrl]),
+          'onboarding': {'step': 'preview'},
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
-
-        if (mounted) {
-          final strings = ref.read(appStringsProvider);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                strings.isUrdu
-                    ? 'تصویر کلاؤڈ نری پر کامیابی سے محفوظ ہو گئی!'
-                    : 'Work photo saved to Cloudinary successfully!',
-              ),
-              backgroundColor: AppColors.green,
-            ),
-          );
-        }
-      } catch (e) {
-        debugPrint('Cloudinary portfolio upload error: $e');
-      } finally {
-        if (mounted) setState(() => _isUploading = false);
-      }
+      } catch (_) {}
     }
+    if (!mounted) return;
+    Navigator.pushNamed(context, AppRoutes.workerStep4);
   }
 
   @override
   Widget build(BuildContext context) {
-    final samples = ref.watch(workerWorkSampleProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    final rawPortfolio = worker?.portfolio ?? [];
+
+    final samples = rawPortfolio.map((item) {
+      final id = (item['publicId'] as String?) ?? (item['url'] as String?) ?? '';
+      final url = item['url'] as String?;
+      return WorkerWorkSampleModel(
+        id: id,
+        imageUrl: url,
+        publicId: item['publicId'] as String?,
+        icon: Icons.work_outline,
+        backgroundColor: const Color(0xFF1E3A56),
+        iconColor: Colors.white,
+      );
+    }).toList();
+
     final strings = ref.watch(appStringsProvider);
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -172,11 +279,7 @@ class _WorkerOnboardingStep3ScreenState
 
                       WorkerWorkSampleGrid(
                         samples: samples,
-                        onDelete: (id) {
-                          ref
-                              .read(workerWorkSampleProvider.notifier)
-                              .removeSample(id);
-                        },
+                        onDelete: (id) => _deletePhoto(id, rawPortfolio),
                       ),
 
                       const SizedBox(height: 14),
@@ -216,12 +319,7 @@ class _WorkerOnboardingStep3ScreenState
                   constraints: BoxConstraints(maxWidth: maxWidth),
                   child: WorkerStep3BottomButtons(
                     onBack: () => Navigator.maybePop(context),
-                    onNext: () {
-                      Navigator.pushNamed(
-                        context,
-                        AppRoutes.workerStep4,
-                      );
-                    },
+                    onNext: _handleNext,
                   ),
                 ),
               ),

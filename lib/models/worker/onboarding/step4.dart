@@ -7,6 +7,7 @@ class WorkerOnboardingReviewModel {
   final String workArea;
   final String about;
   final List<WorkerReviewPhoto> photos;
+  final String? ratingText;
 
   const WorkerOnboardingReviewModel({
     required this.name,
@@ -15,6 +16,7 @@ class WorkerOnboardingReviewModel {
     required this.workArea,
     required this.about,
     required this.photos,
+    this.ratingText,
   });
 }
 
@@ -22,10 +24,12 @@ class WorkerReviewPhoto {
   final IconData icon;
   final Color backgroundColor;
   final Color iconColor;
+  final String? imageUrl;
 
   const WorkerReviewPhoto({
     required this.icon,
     required this.backgroundColor,
     required this.iconColor,
+    this.imageUrl,
   });
 }

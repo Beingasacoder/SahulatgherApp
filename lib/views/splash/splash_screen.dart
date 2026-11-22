@@ -99,20 +99,12 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             }
           } else if (role == 'worker') {
             final workerDoc = await WorkerService().getWorker(user.uid);
-            final hasProfile =
-                workerDoc != null && workerDoc.name.trim().isNotEmpty;
             if (!context.mounted) return;
-            if (hasProfile) {
-              Navigator.pushReplacementNamed(
-                context,
-                AppRoutes.workerMainShell,
-              );
-            } else {
-              Navigator.pushReplacementNamed(
-                context,
-                AppRoutes.workerStep1,
-              );
-            }
+            final targetRoute = WorkerService.resolveOnboardingRoute(workerDoc);
+            Navigator.pushReplacementNamed(
+              context,
+              targetRoute,
+            );
           } else if (role == 'business') {
             final businessDoc = await BusinessService().getBusiness(user.uid);
             final hasBusiness = businessDoc != null &&

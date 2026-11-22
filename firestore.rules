@@ -228,6 +228,24 @@ service cloud.firestore {
       }
     }
     
+    // Categories — readable by everyone, writable only by admins
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // cnicIndex: duplicate prevention mapping sha256(13_digits) -> { uid, createdAt }
+    match /cnicIndex/{cnicHash} {
+      allow read: if isAuthenticated();
+      // Allow create only if doc does not exist yet and authenticated user sets their own uid
+      allow create: if isAuthenticated() &&
+        !exists(/databases/$(database)/documents/cnicIndex/$(cnicHash)) &&
+        request.resource.data.uid == request.auth.uid;
+      // Allow update only if user already owns it (idempotent re-save)
+      allow update: if isAuthenticated() && resource.data.uid == request.auth.uid;
+      allow delete: if false;
+    }
+
     // Notifications — own only
     match /notifications/{uid}/items/{notifId} {
       allow read, write: if isOwner(uid);

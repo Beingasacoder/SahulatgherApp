@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:dart_geohash/dart_geohash.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/models/firebase/worker_model.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
@@ -141,6 +142,43 @@ class WorkerService {
     final doc = await _col.doc(uid).get();
     if (!doc.exists) return null;
     return WorkerModel.fromFirestore(doc);
+  }
+
+  /// Resolves the exact unfinished onboarding route for a worker
+  static String resolveOnboardingRoute(WorkerModel? worker) {
+    if (worker == null) {
+      return AppRoutes.workerStep1;
+    }
+    final step = (worker.onboarding?['step'] as String?)?.toLowerCase();
+    if (step == 'done' ||
+        worker.isVerified ||
+        (worker.verification != null &&
+            worker.verification!['status'] != 'draft')) {
+      return AppRoutes.workerMainShell;
+    }
+    switch (step) {
+      case 'category':
+        return AppRoutes.workerStep1;
+      case 'description':
+        return AppRoutes.workerStep2;
+      case 'portfolio':
+        return AppRoutes.workerStep3;
+      case 'preview':
+        return AppRoutes.workerStep4;
+      case 'verification':
+        return AppRoutes.workerVerification;
+      default:
+        if (worker.categoryIds.isNotEmpty || worker.primaryCategoryId.isNotEmpty) {
+          if (worker.fullName.isNotEmpty) {
+            if (worker.portfolio.isNotEmpty) {
+              return AppRoutes.workerStep4;
+            }
+            return AppRoutes.workerStep3;
+          }
+          return AppRoutes.workerStep2;
+        }
+        return AppRoutes.workerStep1;
+    }
   }
 
   Future<void> updateAvailability(String uid, bool isAvailable) async {

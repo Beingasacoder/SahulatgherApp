@@ -204,6 +204,117 @@ class VerificationRepository {
     }
   }
 
+  /// Atomic single WriteBatch for Onboarding Step 2:
+  /// 1. workers/{uid} (profile fields, onboarding step 'portfolio', removes cnic)
+  /// 2. workers/{uid}/private/identity (cnicNumber, fullNameOnCnic)
+  /// 3. cnicIndex/{sha256(digits)} (uid, createdAt)
+  /// 4. users/{uid} (name, city, role: worker)
+  Future<void> saveStep2Registration({
+    required String uid,
+    required String fullName,
+    required String cnicNumber,
+    required String city,
+    required String workArea,
+    required int experienceYears,
+    required double dailyRate,
+    required double visitFee,
+    required String about,
+    required List<String> skills,
+    required String phone,
+    Map<String, dynamic>? location,
+  }) async {
+    final digits = cnicNumber.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.length != 13) {
+      throw const VerificationException(
+        VerificationError.cnicInvalid,
+        'CNIC must be exactly 13 digits.',
+      );
+    }
+
+    final hash = hashCnic(digits);
+    final cnicIndexRef = _db.doc('cnicIndex/$hash');
+    final identityRef = _db.doc('workers/$uid/private/identity');
+    final workerRef = _db.doc('workers/$uid');
+    final userRef = _db.doc('users/$uid');
+
+    // Pre-check if already claimed by someone else
+    try {
+      final existingIndex = await cnicIndexRef.get();
+      if (existingIndex.exists && existingIndex.data()?['uid'] != uid) {
+        throw const VerificationException(
+          VerificationError.alreadyRegistered,
+          'ye CNIC pehle se registered hai',
+        );
+      }
+    } catch (e) {
+      if (e is VerificationException) rethrow;
+    }
+
+    final batch = _db.batch();
+
+    // 1. Write cnicIndex entry
+    batch.set(cnicIndexRef, {
+      'uid': uid,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+
+    // 2. Write private identity doc
+    batch.set(identityRef, {
+      'cnicNumber': digits,
+      'fullNameOnCnic': fullName,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    // 3. Write workers/{uid} doc
+    final workerData = <String, dynamic>{
+      'fullName': fullName,
+      'nameLower': fullName.toLowerCase(),
+      'name': fullName, // backward compat
+      'city': city,
+      'skills': skills,
+      'experienceYears': experienceYears,
+      'dailyRate': dailyRate,
+      'visitFee': visitFee,
+      'about': about,
+      'bio': about, // backward compat
+      'workAreas': [workArea],
+      'workArea': workArea, // backward compat
+      'verification': {'status': 'draft', 'attempt': 0},
+      'verificationStatus': 'draft', // backward compat
+      'onboarding': {'step': 'portfolio'},
+      'updatedAt': FieldValue.serverTimestamp(),
+      'cnic': FieldValue.delete(),
+      'cnicUrl': FieldValue.delete(),
+    };
+    if (location != null) {
+      workerData['location'] = location;
+      if (location['lat'] != null) workerData['lat'] = location['lat'];
+      if (location['lng'] != null) workerData['lng'] = location['lng'];
+      if (location['geohash'] != null) workerData['geohash'] = location['geohash'];
+    }
+    batch.set(workerRef, workerData, SetOptions(merge: true));
+
+    // 4. Update user doc
+    batch.set(userRef, {
+      'name': fullName,
+      'city': city,
+      'role': 'worker',
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+
+    try {
+      await batch.commit();
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        throw const VerificationException(
+          VerificationError.alreadyRegistered,
+          'ye CNIC pehle se registered hai',
+        );
+      }
+      rethrow;
+    }
+  }
+
   /// Migrates legacy workers/{uid}.cnic to workers/{uid}/private/identity
   Future<void> migrateWorkerCnicIfPresent(String uid) async {
     try {

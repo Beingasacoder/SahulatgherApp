@@ -252,9 +252,9 @@ final WorkerOnboardingReviewModel profile;
 
           const SizedBox(height: 10),
 
-          const Row(
+          Row(
             children: [
-              Row(
+              const Row(
                 children: [
                   Icon(
                     Icons.star_outline_rounded,
@@ -283,10 +283,12 @@ final WorkerOnboardingReviewModel profile;
                   ),
                 ],
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
-                'No ratings yet',
-                style: TextStyle(
+                profile.ratingText?.isNotEmpty == true
+                    ? profile.ratingText!
+                    : 'Abhi Koi Rating Nahi',
+                style: const TextStyle(
                   fontSize: 12.5,
                   color: Color(0xFF6B7280),
                 ),
@@ -318,6 +320,31 @@ final WorkerOnboardingReviewModel profile;
                     const SizedBox(width: 8),
                 itemBuilder: (context, index) {
                   final photo = profile.photos[index];
+
+                  if (photo.imageUrl != null && photo.imageUrl!.isNotEmpty) {
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: Image.network(
+                        photo.imageUrl!,
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: photo.backgroundColor,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Icon(
+                            photo.icon,
+                            size: 24,
+                            color: photo.iconColor,
+                          ),
+                        ),
+                      ),
+                    );
+                  }
 
                   return Container(
                     width: 52,
@@ -377,13 +404,18 @@ class _ProfileDetail extends StatelessWidget {
 }
 
 class WorkerVerificationNotice extends ConsumerWidget {
-  const WorkerVerificationNotice({super.key});
+  final VoidCallback? onTap;
+
+  const WorkerVerificationNotice({super.key, this.onTap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
 
-    return Container(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: const Color(0xFFFFFBEB),
@@ -435,8 +467,9 @@ class WorkerVerificationNotice extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 class WorkerCompleteProfileButton extends ConsumerWidget {

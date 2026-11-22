@@ -218,17 +218,15 @@ class RoleSelectionScreen extends ConsumerWidget {
                                   final worker = await ref
                                       .read(workerServiceProvider)
                                       .getWorker(user.uid);
-                                  final hasProfile = worker != null &&
-                                      worker.name.trim().isNotEmpty;
                                   if (!context.mounted) return;
-                                  if (hasProfile) {
-                                    Navigator.pushNamedAndRemoveUntil(
-                                      context,
-                                      AppRoutes.workerMainShell,
-                                      (route) => false,
-                                    );
-                                    break;
-                                  }
+                                  final targetRoute =
+                                      WorkerService.resolveOnboardingRoute(worker);
+                                  Navigator.pushNamedAndRemoveUntil(
+                                    context,
+                                    targetRoute,
+                                    (route) => false,
+                                  );
+                                  break;
                                 }
                                 Navigator.pushNamedAndRemoveUntil(
                                   context,

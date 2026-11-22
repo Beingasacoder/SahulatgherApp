@@ -6,6 +6,8 @@ class WorkerWorkSampleModel {
   final Color backgroundColor;
   final Color iconColor;
   final String? imagePath;
+  final String? imageUrl;
+  final String? publicId;
 
   const WorkerWorkSampleModel({
     required this.id,
@@ -13,6 +15,8 @@ class WorkerWorkSampleModel {
     required this.backgroundColor,
     required this.iconColor,
     this.imagePath,
+    this.imageUrl,
+    this.publicId,
   });
 }
 

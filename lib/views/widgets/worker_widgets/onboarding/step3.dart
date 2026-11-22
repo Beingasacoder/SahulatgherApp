@@ -218,19 +218,32 @@ class WorkerWorkSampleGrid extends StatelessWidget {
                 color: sample.backgroundColor,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: sample.imagePath != null
+              child: sample.imageUrl != null && sample.imageUrl!.isNotEmpty
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.file(
-                        File(sample.imagePath!),
+                      child: Image.network(
+                        sample.imageUrl!,
                         width: double.infinity,
                         height: double.infinity,
                         fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Center(
+                          child: Icon(sample.icon, size: 36, color: sample.iconColor),
+                        ),
                       ),
                     )
-                  : Center(
-                      child: Icon(sample.icon, size: 36, color: sample.iconColor),
-                    ),
+                  : (sample.imagePath != null
+                      ? ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.file(
+                            File(sample.imagePath!),
+                            width: double.infinity,
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : Center(
+                          child: Icon(sample.icon, size: 36, color: sample.iconColor),
+                        )),
             ),
             Positioned(
               top: 6,
