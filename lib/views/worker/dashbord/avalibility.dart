@@ -67,8 +67,8 @@ class _WorkerAvailabilityScheduleScreenState
                             : 'You are currently offline',
                         value: isOnline,
                         isOnline: true,
-                        onChanged: (val) {
-                          ref.read(workerOnlineProvider.notifier).toggleOnline(val);
+                        onChanged: () {
+                          ref.read(workerOnlineProvider.notifier).toggleOnline(!isOnline);
                         },
                       ),
 
