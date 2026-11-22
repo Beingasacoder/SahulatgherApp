@@ -19,11 +19,14 @@ class NotificationModel {
     required this.title,
     required this.body,
     required this.type,
-    this.read = false,
-    this.refId,
+    bool read = false,
+    bool? isRead,
+    String? refId,
+    String? payload,
     this.fromUid,
     this.createdAt,
-  });
+  }) : read = isRead ?? read,
+       refId = refId ?? payload;
 
   factory NotificationModel.fromFirestore(DocumentSnapshot doc) {
     final data = (doc.data() as Map<String, dynamic>?) ?? {};

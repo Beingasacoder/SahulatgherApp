@@ -13,13 +13,17 @@ class NotificationService {
     required String body,
     required String type,
     String? payload,
+    String? refId,
+    String? fromUid,
   }) async {
+    final targetRefId = refId ?? payload;
     await _notifCol(uid).add(NotificationModel(
       id: '',
       title: title,
       body: body,
       type: type,
-      payload: payload,
+      refId: targetRefId,
+      fromUid: fromUid,
     ).toFirestore());
   }
 
@@ -31,15 +35,18 @@ class NotificationService {
   }
 
   Future<void> markRead(String uid, String notifId) async {
-    await _notifCol(uid).doc(notifId).update({'isRead': true});
+    await _notifCol(uid).doc(notifId).update({
+      'read': true,
+      'isRead': true,
+    });
   }
 
   Future<void> markAllRead(String uid) async {
     final batch = _db.batch();
     final snap =
-        await _notifCol(uid).where('isRead', isEqualTo: false).get();
+        await _notifCol(uid).where('read', isEqualTo: false).get();
     for (final doc in snap.docs) {
-      batch.update(doc.reference, {'isRead': true});
+      batch.update(doc.reference, {'read': true, 'isRead': true});
     }
     await batch.commit();
   }
