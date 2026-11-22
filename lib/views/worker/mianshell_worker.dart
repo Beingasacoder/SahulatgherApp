@@ -90,10 +90,10 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
               tabIndex: 2,
             ),
 
-            // Tab 3: Profile (Root: Worker Profile)
+            // Tab 3: Profile (Root: Worker Earnings & Profile Screen)
             WorkerTabNavigator(
               navKey: nav.keys[3],
-              root: const WorkerMeraProfileScreen(),
+              root: const WorkerEarningsScreen(),
               tabIndex: 3,
             ),
           ],
@@ -170,6 +170,9 @@ class WorkerTabNavigator extends StatelessWidget {
             break;
 
           // Tab 3 (Profile Tab nested screens):
+          case AppRoutes.workerProfile:
+            page = const WorkerMeraProfileScreen();
+            break;
           case AppRoutes.workerSettings:
             page = const WorkerSettingsScreen();
             break;

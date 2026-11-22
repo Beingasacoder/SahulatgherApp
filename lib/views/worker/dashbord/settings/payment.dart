@@ -11,6 +11,7 @@ import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker_profile/setting_provide.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/settings/payment.dart';
 import 'package:sahulatgher/views/worker/dashbord/settings/payout.dart';
+import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 
 class WorkerEarningsScreen extends ConsumerWidget {
   const WorkerEarningsScreen({super.key});
@@ -58,6 +59,13 @@ class WorkerEarningsScreen extends ConsumerWidget {
             ? urduGrowth
             : earnings.monthlyGrowth;
 
+    final verifState = ref.watch(workerVerificationStateProvider).value;
+    final verifStatus = verifState?.status ?? worker?.verificationStatus ?? 'unverified';
+    final isWorkerVerified = verifState?.isApproved == true ||
+        worker?.isVerified == true ||
+        verifStatus.toLowerCase() == 'approved' ||
+        verifStatus.toLowerCase() == 'verified';
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -86,6 +94,8 @@ class WorkerEarningsScreen extends ConsumerWidget {
                             profession: displayProfession,
                             profilePicUrl:
                                 worker?.profilePicUrl ?? userProfile?.photoUrl,
+                            verificationStatus: verifStatus,
+                            isVerified: isWorkerVerified,
                             onAvatarTap: () {
                               Navigator.pushNamed(
                                 context,

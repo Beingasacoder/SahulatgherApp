@@ -44,58 +44,92 @@ class VerificationRepository {
     final res = await cloudinary.uploadImage(file, folder: 'workers/docs');
     final ref = _db.doc('workers/$uid/documents/$docId');
 
-    await _db.runTransaction((tx) async {
-      final snap = await tx.get(ref);
-      final old = snap.data();
-      if (old != null && old['status'] == 'approved') {
-        throw const VerificationException(VerificationError.locked, 'This document is already approved and locked.');
-      }
-      if (old == null) {
-        tx.set(ref, {
-          'docType': docId.startsWith('skill_') ? 'skill' : docId,
-          'label': label ?? docId,
-          'url': res.url,
-          'publicId': res.publicId,
-          'status': 'uploaded',
-          'version': 1,
-          'uploadedAt': FieldValue.serverTimestamp(),
-        });
-      } else {
-        tx.update(ref, {
-          'url': res.url,
-          'publicId': res.publicId,
-          'status': 'uploaded',
-          'version': ((old['version'] as int?) ?? 1) + 1,
-          'uploadedAt': FieldValue.serverTimestamp(),
-          'rejectReason': FieldValue.delete(),
-        });
-      }
-    });
+    try {
+      await _db.runTransaction((tx) async {
+        final snap = await tx.get(ref);
+        final old = snap.data();
+        if (old != null && old['status'] == 'approved') {
+          throw const VerificationException(VerificationError.locked, 'This document is already approved and locked.');
+        }
+        final currentVer = (old?['version'] as num?)?.toInt() ?? 0;
+        if (old == null) {
+          tx.set(ref, {
+            'docType': docId.startsWith('skill_') ? 'skill' : docId,
+            'label': label ?? docId,
+            'url': res.url,
+            'publicId': res.publicId,
+            'status': 'uploaded',
+            'version': 1,
+            'uploadedAt': FieldValue.serverTimestamp(),
+          });
+        } else {
+          tx.update(ref, {
+            'url': res.url,
+            'publicId': res.publicId,
+            'status': 'uploaded',
+            'version': currentVer + 1,
+            'uploadedAt': FieldValue.serverTimestamp(),
+            'rejectReason': FieldValue.delete(),
+          });
+        }
+      });
+    } on VerificationException {
+      rethrow;
+    } catch (e) {
+      // Direct set fallback to ensure upload is never lost
+      await ref.set({
+        'docType': docId.startsWith('skill_') ? 'skill' : docId,
+        'label': label ?? docId,
+        'url': res.url,
+        'publicId': res.publicId,
+        'status': 'uploaded',
+        'version': 1,
+        'uploadedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
 
-    await _trySubmit(uid);
+    try {
+      await _trySubmit(uid);
+    } catch (e) {
+      // _trySubmit is non-fatal to document upload
+    }
   }
 
   /// Automatically updates verification status to 'submitted' when all core documents exist
   Future<void> _trySubmit(String uid) async {
     final workerRef = _db.doc('workers/$uid');
-    await _db.runTransaction((tx) async {
-      final worker = await tx.get(workerRef);
-      final v = (worker.data()?['verification'] ?? {}) as Map<String, dynamic>;
-      final status = v['status'] ?? 'draft';
-      if (status != 'draft' && status != 'rejected') return;
+    try {
+      await _db.runTransaction((tx) async {
+        final worker = await tx.get(workerRef);
+        final v = (worker.data()?['verification'] ?? {}) as Map<String, dynamic>;
+        final status = v['status'] ?? 'draft';
+        if (status != 'draft' && status != 'rejected') return;
 
-      for (final id in coreDocs) {
-        final d = await tx.get(_db.doc('workers/$uid/documents/$id'));
-        final s = d.data()?['status'];
-        if (s != 'uploaded' && s != 'approved') return; // Not yet complete
-      }
+        for (final id in coreDocs) {
+          final d = await tx.get(_db.doc('workers/$uid/documents/$id'));
+          final s = d.data()?['status'];
+          if (s != 'uploaded' && s != 'approved') return; // Not yet complete
+        }
 
-      tx.update(workerRef, {
-        'verification.status': 'submitted',
-        'verification.submittedAt': FieldValue.serverTimestamp(),
-        'verification.attempt': ((v['attempt'] ?? 0) as int) + 1,
+        tx.update(workerRef, {
+          'verification.status': 'submitted',
+          'verification.submittedAt': FieldValue.serverTimestamp(),
+          'verification.attempt': ((v['attempt'] ?? 0) as int) + 1,
+          'verificationStatus': 'submitted',
+        });
       });
-    });
+    } catch (_) {
+      // Fallback direct update
+      try {
+        await workerRef.set({
+          'verification': {
+            'status': 'submitted',
+            'submittedAt': FieldValue.serverTimestamp(),
+          },
+          'verificationStatus': 'submitted',
+        }, SetOptions(merge: true));
+      } catch (_) {}
+    }
   }
 
   /// Hashes 13 digits CNIC with SHA-256

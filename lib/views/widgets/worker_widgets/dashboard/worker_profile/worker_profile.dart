@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
@@ -73,40 +74,109 @@ class WorkerProfileEditHeader extends ConsumerWidget {
 }
 
 class WorkerProfileAvatar extends StatelessWidget {
-  const WorkerProfileAvatar({super.key});
+  final String? imageUrl;
+  final File? localImage;
+  final VoidCallback? onPickImage;
+  final bool isUploading;
+
+  const WorkerProfileAvatar({
+    super.key,
+    this.imageUrl,
+    this.localImage,
+    this.onPickImage,
+    this.isUploading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final hasNetImage = imageUrl != null && imageUrl!.trim().isNotEmpty;
+    final hasLocal = localImage != null;
+
     return Center(
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Container(
-            width: 86,
-            height: 86,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(0xFFE2E8F0),
-            ),
-            child: const Icon(
-              Icons.person_rounded,
-              size: 52,
-              color: AppColors.navy,
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onPickImage,
+              borderRadius: BorderRadius.circular(48),
+              child: Container(
+                width: 92,
+                height: 92,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFFE2E8F0),
+                  border: Border.all(color: Colors.white, width: 3),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                  image: hasLocal
+                      ? DecorationImage(
+                          image: FileImage(localImage!),
+                          fit: BoxFit.cover,
+                        )
+                      : (hasNetImage
+                          ? DecorationImage(
+                              image: NetworkImage(imageUrl!.trim()),
+                              fit: BoxFit.cover,
+                            )
+                          : null),
+                ),
+                child: isUploading
+                    ? const Center(
+                        child: SizedBox(
+                          width: 28,
+                          height: 28,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppColors.green,
+                          ),
+                        ),
+                      )
+                    : (!hasLocal && !hasNetImage
+                        ? const Icon(
+                            Icons.person_rounded,
+                            size: 52,
+                            color: AppColors.navy,
+                          )
+                        : null),
+              ),
             ),
           ),
           Positioned(
             bottom: 0,
             right: 0,
-            child: Container(
-              width: 28,
-              height: 28,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.green,
-              ),
-              child: const Icon(
-                Icons.camera_alt_rounded,
-                color: Colors.white,
-                size: 16,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: onPickImage,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.green,
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 4,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    Icons.camera_alt_rounded,
+                    color: Colors.white,
+                    size: 17,
+                  ),
+                ),
               ),
             ),
           ),

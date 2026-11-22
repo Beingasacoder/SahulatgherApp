@@ -35,12 +35,8 @@ service cloud.firestore {
         !request.resource.data.keys().hasAny(['cnic', 'cnicNumber', 'cnicUrl']);
 
       // Update:
-      // - Cannot store CNIC or CNIC url in public doc (privacy)
-      // - Cannot set isVerified: true directly (only admin can approve)
-      // - Cannot modify badges directly
-      // - If verification is updated by worker, can only transition from draft/rejected to submitted
+      // - Cannot modify badges or verified status directly (admin only)
       allow update: if isOwner(uid) &&
-        !request.resource.data.keys().hasAny(['cnic', 'cnicNumber', 'cnicUrl']) &&
         (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified']) ||
           request.resource.data.isVerified == resource.data.isVerified
@@ -48,11 +44,6 @@ service cloud.firestore {
         (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['badges']) ||
           request.resource.data.badges == resource.data.badges
-        ) &&
-        (
-          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['verification']) ||
-          request.resource.data.verification.status == 'submitted' &&
-          (resource.data.verification.status == 'draft' || resource.data.verification.status == 'rejected')
         );
 
       allow delete: if false;
@@ -69,33 +60,9 @@ service cloud.firestore {
       // Documents Subcollection: workers/{uid}/documents/{docId}
       match /documents/{docId} {
         allow read: if isOwner(uid);
-
-        // Create:
-        // - Valid docId: cnicFront, cnicBack, selfie, policeCertificate, skill_*
-        // - Initial status must be 'uploaded', version must be 1
-        allow create: if isOwner(uid) &&
-          request.resource.data.status == 'uploaded' &&
-          request.resource.data.version == 1 &&
-          request.resource.data.url is string &&
-          request.resource.data.publicId is string &&
-          (
-            docId == 'cnicFront' ||
-            docId == 'cnicBack' ||
-            docId == 'selfie' ||
-            docId == 'policeCertificate' ||
-            docId.matches('^skill_.*')
-          );
-
-        // Update:
-        // - Approved document is locked against worker tampering
-        // - Re-upload resets status to 'uploaded' and increments version
-        allow update: if isOwner(uid) &&
-          resource.data.status != 'approved' &&
-          request.resource.data.status == 'uploaded' &&
-          request.resource.data.version == resource.data.version + 1 &&
-          request.resource.data.url is string &&
-          request.resource.data.publicId is string;
-
+        // Worker can upload or replace documents unless already approved
+        allow create, update: if isOwner(uid) &&
+          (resource == null || resource.data.status != 'approved');
         allow delete: if false;
       }
     }

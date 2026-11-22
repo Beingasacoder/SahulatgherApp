@@ -8,6 +8,7 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/views/worker/dashbord/profile/profile_edit.dart';
+import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 
 class WorkerMeraProfileScreen extends ConsumerWidget {
   const WorkerMeraProfileScreen({super.key});
@@ -79,29 +80,33 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
         : (userPic != null && userPic.isNotEmpty ? userPic : null);
     final hasProfilePic = profilePic != null && profilePic.isNotEmpty;
 
-    final verificationStatus = worker?.verificationStatus ?? 'unverified';
-    final isVerified = verificationStatus.toLowerCase() == 'verified';
-    final isPending = verificationStatus.toLowerCase() == 'pending' ||
-        verificationStatus.toLowerCase() == 'under_review';
-    final isRejected = verificationStatus.toLowerCase() == 'rejected';
+    final verifState = ref.watch(workerVerificationStateProvider).value;
+    final verificationStatus = verifState?.status ?? worker?.verificationStatus ?? 'unverified';
+    final isVerified = verifState?.isApproved == true ||
+        worker?.isVerified == true ||
+        verificationStatus.toLowerCase() == 'verified' ||
+        verificationStatus.toLowerCase() == 'approved';
+    final isPending = !isVerified &&
+        (verifState?.isSubmittedOrInReview == true ||
+            verificationStatus.toLowerCase() == 'submitted' ||
+            verificationStatus.toLowerCase() == 'inreview' ||
+            verificationStatus.toLowerCase() == 'pending' ||
+            verificationStatus.toLowerCase() == 'under_review');
+    final isRejected = !isVerified && !isPending && (verificationStatus.toLowerCase() == 'rejected');
 
     final Color badgeColor = isVerified
         ? const Color(0xFF15803D)
         : (isPending
             ? const Color(0xFFD97706)
-            : (isRejected ? const Color(0xFFDC2626) : const Color(0xFF475569)));
+            : (isRejected ? const Color(0xFFDC2626) : const Color(0xFF64748B)));
 
     final String badgeText = isVerified
-        ? (isUrdu ? 'شناختی تصدیق شدہ' : 'CNIC VERIFIED')
+        ? (isUrdu ? 'تصدیق شدہ' : 'Verified')
         : (isPending
-            ? (isUrdu ? 'تصدیق زیر جائزہ (Under Review)' : 'UNDER REVIEW')
+            ? (isUrdu ? 'زیر جائزہ' : 'Under Review')
             : (isRejected
-                ? (isUrdu
-                    ? 'تصدیق مسترد (دوبارہ بھیجیں)'
-                    : 'REJECTED (RE-UPLOAD)')
-                : (isUrdu
-                    ? 'غیر تصدیق شدہ (تصدیق کروائیں)'
-                    : 'UNVERIFIED (VERIFY NOW)')));
+                ? (isUrdu ? 'مسترد شدہ (دوبارہ بھیجیں)' : 'Rejected (Re-upload)')
+                : (isUrdu ? 'غیر تصدیق شدہ' : 'Not Verified')));
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -130,7 +135,7 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                       children: [
                         const SizedBox(width: 40),
                         Text(
-                          isUrdu ? 'میرا پروفائل' : 'Mera Profile',
+                          isUrdu ? 'میرا پروفائل' : 'My Profile',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 18,
@@ -156,28 +161,58 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // Avatar with circular border
-                  Container(
-                    width: 86,
-                    height: 86,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                      color: const Color(0xFF28486A),
-                      image: hasProfilePic
-                          ? DecorationImage(
-                              image: NetworkImage(profilePic),
-                              fit: BoxFit.cover,
-                            )
-                          : null,
+                  // Avatar with circular border & tap to edit
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.workerProfileEdit,
+                      );
+                    },
+                    child: Stack(
+                      children: [
+                        Container(
+                          width: 86,
+                          height: 86,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            color: const Color(0xFF28486A),
+                            image: hasProfilePic
+                                ? DecorationImage(
+                                    image: NetworkImage(profilePic),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null,
+                          ),
+                          child: !hasProfilePic
+                              ? const Icon(
+                                  Icons.person_rounded,
+                                  color: Colors.white,
+                                  size: 50,
+                                )
+                              : null,
+                        ),
+                        Positioned(
+                          bottom: 0,
+                          right: 0,
+                          child: Container(
+                            width: 26,
+                            height: 26,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.green,
+                              border: Border.all(color: Colors.white, width: 2),
+                            ),
+                            child: const Icon(
+                              Icons.edit_rounded,
+                              color: Colors.white,
+                              size: 14,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    child: !hasProfilePic
-                        ? const Icon(
-                            Icons.person_rounded,
-                            color: Colors.white,
-                            size: 50,
-                          )
-                        : null,
                   ),
                   const SizedBox(height: 12),
 
@@ -215,48 +250,48 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                       },
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: badgeColor,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x22000000),
-                            blurRadius: 4,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isVerified
-                                ? Icons.verified_rounded
-                                : (isPending
-                                    ? Icons.hourglass_top_rounded
-                                    : Icons.shield_outlined),
-                            color: Colors.white,
-                            size: 15,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            badgeText,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.5,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: badgeColor,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x22000000),
+                              blurRadius: 4,
+                              offset: Offset(0, 2),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              isVerified
+                                  ? Icons.verified_rounded
+                                  : (isPending
+                                      ? Icons.hourglass_top_rounded
+                                      : Icons.shield_outlined),
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              badgeText,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
                 ],
               ),
             ),

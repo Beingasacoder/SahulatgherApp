@@ -5,11 +5,14 @@ import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/models/worker/worker_profile/worker_payment.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
-class WorkerEarningsProfile extends StatelessWidget {
+class WorkerEarningsProfile extends ConsumerWidget {
   final String name;
   final String profession;
   final String? profilePicUrl;
   final VoidCallback? onAvatarTap;
+  final String verificationStatus;
+  final bool isVerified;
+  final VoidCallback? onVerificationTap;
 
   const WorkerEarningsProfile({
     super.key,
@@ -17,11 +20,37 @@ class WorkerEarningsProfile extends StatelessWidget {
     required this.profession,
     this.profilePicUrl,
     this.onAvatarTap,
+    this.verificationStatus = 'unverified',
+    this.isVerified = false,
+    this.onVerificationTap,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strings = ref.watch(appStringsProvider);
     final hasPic = profilePicUrl != null && profilePicUrl!.trim().isNotEmpty;
+
+    final bool approved = isVerified || verificationStatus.toLowerCase() == 'verified';
+    final bool pending = !approved &&
+        (verificationStatus.toLowerCase() == 'submitted' ||
+            verificationStatus.toLowerCase() == 'inreview' ||
+            verificationStatus.toLowerCase() == 'pending' ||
+            verificationStatus.toLowerCase() == 'under_review');
+    final bool rejected = !approved && !pending && (verificationStatus.toLowerCase() == 'rejected');
+
+    final Color badgeColor = approved
+        ? const Color(0xFF10B981)
+        : (pending
+            ? const Color(0xFFF59E0B)
+            : (rejected ? const Color(0xFFEF4444) : const Color(0xFF94A3B8)));
+
+    final String badgeText = approved
+        ? (strings.isUrdu ? 'تصدیق شدہ' : 'Verified')
+        : (pending
+            ? (strings.isUrdu ? 'زیر جائزہ' : 'Under Review')
+            : (rejected
+                ? (strings.isUrdu ? 'مسترد شدہ' : 'Rejected')
+                : (strings.isUrdu ? 'غیر تصدیق شدہ' : 'Not Verified')));
 
     void handleTap() {
       if (onAvatarTap != null) {
@@ -39,8 +68,8 @@ class WorkerEarningsProfile extends StatelessWidget {
             onTap: handleTap,
             borderRadius: BorderRadius.circular(24),
             child: Container(
-              width: 44,
-              height: 44,
+              width: 48,
+              height: 48,
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
@@ -86,15 +115,15 @@ class WorkerEarningsProfile extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        width: 8,
-                        height: 8,
+                        width: 7,
+                        height: 7,
                         decoration: const BoxDecoration(
                           color: AppColors.green,
                           shape: BoxShape.circle,
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      Expanded(
+                      const SizedBox(width: 5),
+                      Flexible(
                         child: Text(
                           profession,
                           maxLines: 1,
@@ -103,6 +132,51 @@ class WorkerEarningsProfile extends StatelessWidget {
                             color: AppColors.green,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      // Verification Status Pill Badge
+                      GestureDetector(
+                        onTap: () {
+                          if (onVerificationTap != null) {
+                            onVerificationTap?.call();
+                          } else {
+                            Navigator.pushNamed(context, AppRoutes.workerVerification);
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: badgeColor.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(6),
+                            border: Border.all(
+                              color: badgeColor.withValues(alpha: 0.6),
+                              width: 0.8,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                approved
+                                    ? Icons.check_circle_rounded
+                                    : (pending
+                                        ? Icons.access_time_rounded
+                                        : (rejected ? Icons.cancel_rounded : Icons.info_outline_rounded)),
+                                size: 10,
+                                color: badgeColor,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                badgeText,
+                                style: TextStyle(
+                                  color: badgeColor,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
