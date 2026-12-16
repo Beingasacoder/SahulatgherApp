@@ -31,6 +31,14 @@ class NotificationViewModel extends Notifier<void> {
     if (user == null) return;
     await ref.read(notificationServiceProvider).markAllRead(user.uid);
   }
+
+  Future<void> deleteNotification(String notifId) async {
+    final user = ref.read(firebaseUserProvider).value;
+    if (user == null) return;
+    await ref
+        .read(notificationServiceProvider)
+        .deleteNotification(user.uid, notifId);
+  }
 }
 
 final notificationViewModelProvider =

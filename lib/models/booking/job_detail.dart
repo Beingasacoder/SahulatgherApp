@@ -6,6 +6,7 @@ class JobDetailsModel {
   final String budget;
   final String location;
   final List<JobBidModel> bids;
+  final List<String> photos;
 
   const JobDetailsModel({
     required this.status,
@@ -15,6 +16,7 @@ class JobDetailsModel {
     required this.budget,
     required this.location,
     required this.bids,
+    this.photos = const [],
   });
 }
 
@@ -24,6 +26,7 @@ class JobBidModel {
   final String jobs;
   final String price;
   final String time;
+  final String? photoUrl;
 
   const JobBidModel({
     required this.name,
@@ -31,33 +34,6 @@ class JobBidModel {
     required this.jobs,
     required this.price,
     required this.time,
+    this.photoUrl,
   });
 }
-
-const jobDetailsData = JobDetailsModel(
-  status: 'Pending',
-  postedTime: 'Posted: 2 hours ago',
-  title: 'Ghar ki complete wiring',
-  description:
-      'Complete wiring is required for 3 rooms and the kitchen. '
-      'New boards need to be installed and the short-circuit issue '
-      'needs to be fixed. Work should start as soon as possible.',
-  budget: 'Rs 3,000 – 4,000',
-  location: 'DHA Phase 5, Lahore',
-  bids: [
-    JobBidModel(
-      name: 'Sajid Mahmood',
-      rating: '4.8',
-      jobs: '124',
-      price: '3,200',
-      time: 'Today Evening',
-    ),
-    JobBidModel(
-      name: 'Irfan Ali',
-      rating: '4.6',
-      jobs: '89',
-      price: '3,000',
-      time: 'Tomorrow Morning',
-    ),
-  ],
-);

@@ -1,7 +1,14 @@
-
 class ConfirmBookingModel {
+  final String? bookingId;
+  final String? bookingNumber;
+  final String? bookingStatus;
+  final String source; // direct | job
+  final String? jobId;
+  final String? bidId;
+  final String? workerId;
   final String workerName;
   final String workerInitials;
+  final String? workerPhotoUrl;
   final String service;
   final String dateTime;
   final String address;
@@ -10,8 +17,16 @@ class ConfirmBookingModel {
   final int platformFee;
 
   const ConfirmBookingModel({
+    this.bookingId,
+    this.bookingNumber,
+    this.bookingStatus,
+    this.source = 'direct',
+    this.jobId,
+    this.bidId,
+    this.workerId,
     required this.workerName,
     required this.workerInitials,
+    this.workerPhotoUrl,
     required this.service,
     required this.dateTime,
     required this.address,
@@ -21,15 +36,42 @@ class ConfirmBookingModel {
   });
 
   int get total => serviceCharge + platformFee;
-}
 
-const confirmBookingData = ConfirmBookingModel(
-  workerName: 'Muhammad Asif',
-  workerInitials: 'MA',
-  service: 'Electrician',
-  dateTime: '5 Sep · 10:00 AM',
-  address: 'House 12, DHA Phase 5, Lahore',
-  paymentMethod: 'Cash on completion',
-  serviceCharge: 800,
-  platformFee: 50,
-);
+  ConfirmBookingModel copyWith({
+    String? bookingId,
+    String? bookingNumber,
+    String? bookingStatus,
+    String? source,
+    String? jobId,
+    String? bidId,
+    String? workerId,
+    String? workerName,
+    String? workerInitials,
+    String? workerPhotoUrl,
+    String? service,
+    String? dateTime,
+    String? address,
+    String? paymentMethod,
+    int? serviceCharge,
+    int? platformFee,
+  }) {
+    return ConfirmBookingModel(
+      bookingId: bookingId ?? this.bookingId,
+      bookingNumber: bookingNumber ?? this.bookingNumber,
+      bookingStatus: bookingStatus ?? this.bookingStatus,
+      source: source ?? this.source,
+      jobId: jobId ?? this.jobId,
+      bidId: bidId ?? this.bidId,
+      workerId: workerId ?? this.workerId,
+      workerName: workerName ?? this.workerName,
+      workerInitials: workerInitials ?? this.workerInitials,
+      workerPhotoUrl: workerPhotoUrl ?? this.workerPhotoUrl,
+      service: service ?? this.service,
+      dateTime: dateTime ?? this.dateTime,
+      address: address ?? this.address,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      serviceCharge: serviceCharge ?? this.serviceCharge,
+      platformFee: platformFee ?? this.platformFee,
+    );
+  }
+}

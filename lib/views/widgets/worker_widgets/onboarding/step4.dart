@@ -287,7 +287,7 @@ final WorkerOnboardingReviewModel profile;
               Text(
                 profile.ratingText?.isNotEmpty == true
                     ? profile.ratingText!
-                    : 'Abhi Koi Rating Nahi',
+                    : 'No Rating Yet',
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: Color(0xFF6B7280),

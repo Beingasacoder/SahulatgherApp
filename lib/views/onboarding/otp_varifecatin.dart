@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,24 @@ import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/core/utils/role_navigation_helper.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+
+class _OtpSecondsNotifier extends AutoDisposeNotifier<int> {
+  static const int initialSeconds = 10 * 60;
+
+  @override
+  int build() => initialSeconds;
+
+  void reset() => state = initialSeconds;
+  void setZero() => state = 0;
+  void decrement() => state = state > 0 ? state - 1 : 0;
+}
+
+final _otpSecondsProvider =
+    NotifierProvider.autoDispose<_OtpSecondsNotifier, int>(
+  _OtpSecondsNotifier.new,
+);
 
 class OtpVerificationScreen extends ConsumerStatefulWidget {
   final String phone;
@@ -20,9 +38,54 @@ class OtpVerificationScreen extends ConsumerStatefulWidget {
 
 class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
   final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
+  Timer? _countdownTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _startTimer();
+    });
+  }
+
+  void _startTimer() {
+    _countdownTimer?.cancel();
+    ref.read(_otpSecondsProvider.notifier).reset();
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      final current = ref.read(_otpSecondsProvider);
+      if (current <= 1) {
+        timer.cancel();
+        ref.read(_otpSecondsProvider.notifier).setZero();
+        final isUrdu = ref.read(appStringsProvider).isUrdu;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              isUrdu
+                  ? 'OTP کی مدت ختم ہو گئی ہے! برائے مہربانی دوبارہ کوشش کریں۔'
+                  : 'OTP expired after 10 minutes. Please resend OTP or restart.',
+            ),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      } else {
+        ref.read(_otpSecondsProvider.notifier).decrement();
+      }
+    });
+  }
+
+  String _formatTime(int secondsRemaining) {
+    final m = (secondsRemaining ~/ 60).toString().padLeft(2, '0');
+    final s = (secondsRemaining % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
 
   @override
   void dispose() {
+    _countdownTimer?.cancel();
     for (final focusNode in _focusNodes) {
       focusNode.dispose();
     }
@@ -35,6 +98,9 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
     final strings = ref.watch(appStringsProvider);
     final authState = ref.watch(authViewModelProvider);
     final isLoading = authState.status == AuthStatus.loading;
+    final secondsRemaining = ref.watch(_otpSecondsProvider);
+    final isExpired = secondsRemaining <= 0;
+    final formattedTime = _formatTime(secondsRemaining);
 
     final boxSize = Responsive.wp(context, 12).clamp(42.0, 56.0).toDouble();
 
@@ -57,10 +123,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
         foregroundColor: AppColors.navy,
         elevation: 0,
         scrolledUnderElevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.maybePop(context),
-        ),
+        automaticallyImplyLeading: false,
       ),
       body: SafeArea(
         child: Center(
@@ -134,7 +197,7 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                                         .read(otpProvider.notifier)
                                         .updateDigit(index, value);
 
-                                    if (value.isNotEmpty && index < 3) {
+                                    if (value.isNotEmpty && index < 5) {
                                       _focusNodes[index + 1].requestFocus();
                                     } else if (value.isEmpty && index > 0) {
                                       _focusNodes[index - 1].requestFocus();
@@ -172,19 +235,26 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Row(
+                              Row(
                                 children: [
                                   Icon(
                                     Icons.access_time,
                                     size: 18,
-                                    color: AppColors.textGrey,
+                                    color: isExpired
+                                        ? Colors.red.shade700
+                                        : AppColors.textGrey,
                                   ),
-                                  SizedBox(width: 6),
+                                  const SizedBox(width: 6),
                                   Text(
-                                    '10:00',
+                                    formattedTime,
                                     style: TextStyle(
                                       fontSize: 14,
-                                      color: AppColors.textGrey,
+                                      fontWeight: isExpired
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      color: isExpired
+                                          ? Colors.red.shade700
+                                          : AppColors.textGrey,
                                     ),
                                   ),
                                 ],
@@ -196,9 +266,12 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                                         ref
                                             .read(authViewModelProvider.notifier)
                                             .sendOtp(widget.phone);
+                                        _startTimer();
                                       },
                                 child: Text(
-                                  strings.isUrdu ? 'OTP دوبارہ بھیجیں' : 'Resend OTP',
+                                  strings.isUrdu
+                                      ? 'OTP دوبارہ بھیجیں'
+                                      : 'Resend OTP',
                                   style: TextStyle(
                                     fontSize: Responsive.fontSize(context, 14),
                                     fontWeight: FontWeight.w700,
@@ -210,6 +283,57 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                               ),
                             ],
                           ),
+                          if (isExpired) ...[
+                            const SizedBox(height: 16),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.red.shade200),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    strings.isUrdu
+                                        ? 'OTP موصول نہیں ہوا (10 منٹ مکمل)۔ برائے مہربانی دوبارہ بھیجیں یا لاگ ان دوبارہ شروع کریں۔'
+                                        : 'OTP not received within 10 minutes. Please resend OTP or restart.',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.red.shade800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  TextButton.icon(
+                                    onPressed: () {
+                                      Navigator.pushNamedAndRemoveUntil(
+                                        context,
+                                        AppRoutes.phoneLogin,
+                                        (route) => false,
+                                      );
+                                    },
+                                    icon: const Icon(Icons.refresh_rounded,
+                                        size: 18),
+                                    label: Text(
+                                      strings.isUrdu
+                                          ? 'دوبارہ شروع کریں'
+                                          : 'Restart Phone Login',
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: AppColors.navy,
+                                      padding: EdgeInsets.zero,
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -221,7 +345,8 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                       height: Responsive.buttonHeight(context),
                       child: ElevatedButton(
                         onPressed: (otp.every((digit) => digit.isNotEmpty) &&
-                                !isLoading)
+                                !isLoading &&
+                                !isExpired)
                             ? () async {
                                 final smsCode = otp.join();
                                 final notifier =
@@ -229,9 +354,10 @@ class _OtpVerificationScreenState extends ConsumerState<OtpVerificationScreen> {
                                 final credential =
                                     await notifier.verifyOtp(smsCode);
                                 if (credential != null && context.mounted) {
-                                  Navigator.pushReplacementNamed(
+                                  await RoleNavigationHelper
+                                      .navigateToExistingRoleOrSelection(
                                     context,
-                                    AppRoutes.locationPermission,
+                                    ref,
                                   );
                                 }
                               }

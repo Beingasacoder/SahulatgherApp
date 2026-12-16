@@ -5,17 +5,22 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/worker_detail.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/theme/theme.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
 class WorkerProfileHeader extends StatelessWidget {
   final WorkerDetailModel worker;
   final VoidCallback onBack;
   final VoidCallback onShare;
+  final bool isSaved;
+  final VoidCallback? onToggleSave;
 
   const WorkerProfileHeader({
     super.key,
     required this.worker,
     required this.onBack,
     required this.onShare,
+    this.isSaved = false,
+    this.onToggleSave,
   });
 
   @override
@@ -35,7 +40,21 @@ class WorkerProfileHeader extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   _HeaderButton(icon: Icons.arrow_back, onTap: onBack),
-                  _HeaderButton(icon: Icons.share_outlined, onTap: onShare),
+                  Row(
+                    children: [
+                      const _LanguageTogglePill(),
+                      const SizedBox(width: 8),
+                      if (onToggleSave != null) ...[
+                        _HeaderButton(
+                          icon: isSaved ? Icons.favorite : Icons.favorite_border,
+                          iconColor: isSaved ? Colors.redAccent : Colors.white,
+                          onTap: onToggleSave!,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      _HeaderButton(icon: Icons.share_outlined, onTap: onShare),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -45,14 +64,20 @@ class WorkerProfileHeader extends StatelessWidget {
             CircleAvatar(
               radius: avatarRadius,
               backgroundColor: Colors.white,
-              child: Text(
-                worker.initials,
-                style: TextStyle(
-                  color: AppColors.green,
-                  fontSize: Responsive.fontSize(context, 26),
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              backgroundImage:
+                  (worker.photoUrl != null && worker.photoUrl!.isNotEmpty)
+                      ? NetworkImage(worker.photoUrl!)
+                      : null,
+              child: (worker.photoUrl == null || worker.photoUrl!.isEmpty)
+                  ? Text(
+                      worker.initials,
+                      style: TextStyle(
+                        color: AppColors.green,
+                        fontSize: Responsive.fontSize(context, 26),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    )
+                  : null,
             ),
 
             const SizedBox(height: 14),
@@ -93,11 +118,64 @@ class WorkerProfileHeader extends StatelessWidget {
   }
 }
 
+class _LanguageTogglePill extends ConsumerWidget {
+  const _LanguageTogglePill();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final currentLang = ref.watch(languageProvider);
+    final isUrdu = currentLang == AppLanguage.urdu;
+
+    return InkWell(
+      onTap: () async {
+        final newLang = isUrdu ? AppLanguage.english : AppLanguage.urdu;
+        ref.read(languageProvider.notifier).selectLanguage(newLang);
+        final user = ref.read(firebaseUserProvider).value;
+        if (user != null) {
+          final code = newLang == AppLanguage.urdu ? 'ur' : 'en';
+          await ref
+              .read(firestoreServiceProvider)
+              .updateUserFields(user.uid, {'language': code});
+        }
+      },
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: const Color(0xFF355672),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.language, color: Colors.white, size: 14),
+            const SizedBox(width: 4),
+            Text(
+              isUrdu ? 'اردو' : 'EN',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _HeaderButton extends StatelessWidget {
   final IconData icon;
   final VoidCallback onTap;
+  final Color iconColor;
 
-  const _HeaderButton({required this.icon, required this.onTap});
+  const _HeaderButton({
+    required this.icon,
+    required this.onTap,
+    this.iconColor = Colors.white,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +185,7 @@ class _HeaderButton extends StatelessWidget {
       child: CircleAvatar(
         radius: 19,
         backgroundColor: const Color(0xFF355672),
-        child: Icon(icon, color: Colors.white, size: 19),
+        child: Icon(icon, color: iconColor, size: 19),
       ),
     );
   }
@@ -153,6 +231,11 @@ class WorkerStats extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+    final exp = isUrdu
+        ? worker.experience.replaceAll('yrs', 'سال').replaceAll('yr', 'سال')
+        : worker.experience;
+
     return Row(
       children: [
         Expanded(
@@ -162,7 +245,7 @@ class WorkerStats extends ConsumerWidget {
           ),
         ),
         Expanded(
-          child: _StatItem(title: worker.experience, subtitle: strings.experience),
+          child: _StatItem(title: exp, subtitle: strings.experience),
         ),
         Expanded(
           child: _StatItem(
@@ -213,6 +296,9 @@ class WorkerPriceCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final rawNumber = price.replaceAll(RegExp(r'[^0-9]'), '');
+    final displayPrice = rawNumber.isNotEmpty ? rawNumber : '800';
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -228,7 +314,7 @@ class WorkerPriceCard extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  strings.isUrdu ? 'روپے $price' : 'Rs $price',
+                  strings.isUrdu ? 'روپے $displayPrice' : 'Rs $displayPrice',
                   style: const TextStyle(
                     color: AppColors.green,
                     fontSize: 18,
@@ -284,13 +370,37 @@ class WorkerReviewCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  review.customerName,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.navy,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      review.customerName,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.verified_user_rounded,
+                          size: 13,
+                          color: AppColors.green,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          review.isUrdu ? 'تصدیق شدہ کلائنٹ' : 'Verified Client',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.green,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ],

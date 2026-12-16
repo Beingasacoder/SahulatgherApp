@@ -20,6 +20,28 @@ class ServiceCategoryItem {
     required this.iconBgColor,
     required this.iconColor,
   });
+
+  ServiceCategoryItem copyWith({
+    String? id,
+    String? englishName,
+    String? urduName,
+    int? workerCount,
+    int? startingPrice,
+    IconData? icon,
+    Color? iconBgColor,
+    Color? iconColor,
+  }) {
+    return ServiceCategoryItem(
+      id: id ?? this.id,
+      englishName: englishName ?? this.englishName,
+      urduName: urduName ?? this.urduName,
+      workerCount: workerCount ?? this.workerCount,
+      startingPrice: startingPrice ?? this.startingPrice,
+      icon: icon ?? this.icon,
+      iconBgColor: iconBgColor ?? this.iconBgColor,
+      iconColor: iconColor ?? this.iconColor,
+    );
+  }
 }
 
 class ServiceCategorySection {

@@ -3,7 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 class WorkerNavProvider extends ChangeNotifier {
   int index = 0;
-  final keys = List.generate(4, (_) => GlobalKey<NavigatorState>());
+  List<GlobalKey<NavigatorState>> keys =
+      List.generate(4, (_) => GlobalKey<NavigatorState>());
+
+  void attachKeys(List<GlobalKey<NavigatorState>> newKeys) {
+    keys = newKeys;
+  }
 
   void select(int i) {
     if (i == index) {

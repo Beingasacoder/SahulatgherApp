@@ -63,7 +63,8 @@ class BookingCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
-    final isPending = booking.status == 'Pending';
+    final isPending = booking.status == 'Pending' || booking.rawStatus == 'pending' || booking.rawStatus == 'requested';
+    final isCancelled = booking.rawStatus == 'cancelled' || booking.rawStatus == 'rejected';
 
     final title = isUrdu ? booking.urduTitle : booking.title;
     final status = isUrdu ? booking.urduStatus : booking.status;
@@ -112,17 +113,21 @@ class BookingCard extends ConsumerWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: isPending
-                        ? const Color(0xFFFFF3DE)
-                        : const Color(0xFFE4F5EB),
+                    color: isCancelled
+                        ? const Color(0xFFFEE2E2)
+                        : isPending
+                            ? const Color(0xFFFFF3DE)
+                            : const Color(0xFFE4F5EB),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
                     status,
                     style: TextStyle(
-                      color: isPending
-                          ? const Color(0xFFEF9200)
-                          : AppColors.green,
+                      color: isCancelled
+                          ? const Color(0xFFDC2626)
+                          : isPending
+                              ? const Color(0xFFEF9200)
+                              : AppColors.green,
                       fontSize: 11,
                     ),
                   ),
@@ -132,11 +137,11 @@ class BookingCard extends ConsumerWidget {
             const SizedBox(height: 10),
             Row(
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 12,
-                  backgroundColor: Color(0xFFDCE1E8),
+                  backgroundColor: const Color(0xFFDCE1E8),
                   child: Icon(
-                    Icons.person,
+                    booking.isJob ? Icons.assignment_outlined : Icons.person,
                     size: 15,
                     color: AppColors.textGrey,
                   ),
@@ -164,6 +169,82 @@ class BookingCard extends ConsumerWidget {
               icon: Icons.location_on_outlined,
               text: locationText,
             ),
+            if (!booking.isJob && !isCancelled && booking.rawStatus != 'paid') ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: AppColors.green.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.near_me, size: 15, color: AppColors.green),
+                    const SizedBox(width: 6),
+                    Text(
+                      isUrdu ? 'لائیو ٹریک کریں' : 'Track Booking',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.green,
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.green),
+                  ],
+                ),
+              ),
+            ] else if (booking.isJob) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: AppColors.navy.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.assignment, size: 15, color: AppColors.navy),
+                    const SizedBox(width: 6),
+                    Text(
+                      isUrdu ? 'جاب کی تفصیلات اور بڈز دیکھیں' : 'View Job & Bids',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.navy),
+                  ],
+                ),
+              ),
+            ] else if (booking.rawStatus == 'paid') ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: AppColors.navy.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.receipt_long, size: 15, color: AppColors.navy),
+                    const SizedBox(width: 6),
+                    Text(
+                      strings.viewReceipt,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(Icons.arrow_forward_ios, size: 12, color: AppColors.navy),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),

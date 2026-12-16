@@ -20,20 +20,32 @@ class BookingSuccessScreen extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
 
     final routeArgs = ModalRoute.of(context)?.settings.arguments;
-    final effectiveBooking = booking ??
-        (routeArgs is ConfirmBookingModel ? routeArgs : null);
+    final effectiveBooking =
+        booking ?? (routeArgs is ConfirmBookingModel ? routeArgs : null);
 
-    final workerName =
-        effectiveBooking?.workerName ?? bookingSuccessData.workerName;
-    final bookingId = bookingSuccessData.bookingId;
+    final workerName = effectiveBooking?.workerName ??
+        (strings.isUrdu ? 'کاریگر' : 'Worker');
+    final bookingId = (effectiveBooking?.bookingId != null &&
+            effectiveBooking!.bookingId!.isNotEmpty)
+        ? effectiveBooking.bookingId!
+        : '';
+    final displayNumber = (effectiveBooking?.bookingNumber != null &&
+            effectiveBooking!.bookingNumber!.isNotEmpty)
+        ? effectiveBooking.bookingNumber!
+        : bookingId;
+    final isRequested = effectiveBooking?.bookingStatus == 'requested';
 
     final displayBooking = BookingSuccessModel(
       workerName: workerName,
-      dateTime: effectiveBooking?.dateTime ?? bookingSuccessData.dateTime,
-      bookingId: bookingId,
-      message: strings.isUrdu
-          ? '$workerName کی بکنگ کنفرم ہو چکی ہے۔ کاریگر جلد آپ کے پتے پر پہنچ جائے گا۔'
-          : 'Your booking is confirmed. $workerName is scheduled to arrive shortly.',
+      dateTime: effectiveBooking?.dateTime ?? '',
+      bookingId: displayNumber,
+      message: isRequested
+          ? (strings.isUrdu
+              ? 'درخواست بھیج دی گئی ہے، کاریگر کے قبول کرنے پر آپ کو اطلاع مل جائے گی۔'
+              : 'Request sent. You will be notified once the worker accepts.')
+          : (strings.isUrdu
+              ? '$workerName کی بکنگ کنفرم ہو چکی ہے۔ کاریگر جلد آپ کے پتے پر پہنچ جائے گا۔'
+              : 'Your booking is confirmed. $workerName is scheduled to arrive shortly.'),
     );
 
     return Scaffold(

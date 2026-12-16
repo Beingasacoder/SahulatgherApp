@@ -27,11 +27,17 @@ class NotificationService {
     ).toFirestore());
   }
 
-  Stream<List<NotificationModel>> notifications(String uid) {
-    return _notifCol(uid)
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((snap) => snap.docs.map(NotificationModel.fromFirestore).toList());
+  Stream<List<NotificationModel>> notifications(String uid, {int limit = 20}) {
+    final fetchLimit = limit > 50 ? limit : 50;
+    return _notifCol(uid).limit(fetchLimit).snapshots().map((snap) {
+      final list = snap.docs.map(NotificationModel.fromFirestore).toList();
+      list.sort((a, b) {
+        final aMs = a.createdAt?.millisecondsSinceEpoch ?? 0;
+        final bMs = b.createdAt?.millisecondsSinceEpoch ?? 0;
+        return bMs.compareTo(aMs);
+      });
+      return list.length > limit ? list.sublist(0, limit) : list;
+    });
   }
 
   Future<void> markRead(String uid, String notifId) async {
@@ -43,11 +49,22 @@ class NotificationService {
 
   Future<void> markAllRead(String uid) async {
     final batch = _db.batch();
-    final snap =
-        await _notifCol(uid).where('read', isEqualTo: false).get();
+    final snap = await _notifCol(uid).get();
+    var hasUpdates = false;
     for (final doc in snap.docs) {
-      batch.update(doc.reference, {'read': true, 'isRead': true});
+      final model = NotificationModel.fromFirestore(doc);
+      if (!model.isRead) {
+        batch.update(doc.reference, {'read': true, 'isRead': true});
+        hasUpdates = true;
+      }
     }
-    await batch.commit();
+    if (hasUpdates) {
+      await batch.commit();
+    }
+  }
+
+  Future<void> deleteNotification(String uid, String notifId) async {
+    if (uid.isEmpty || notifId.isEmpty) return;
+    await _notifCol(uid).doc(notifId).delete();
   }
 }

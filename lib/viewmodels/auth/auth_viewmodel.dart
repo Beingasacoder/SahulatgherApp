@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/services/auth_service.dart';
 import 'package:sahulatgher/core/services/firestore_service.dart';
 import 'package:sahulatgher/models/firebase/user_model.dart';
@@ -50,11 +51,12 @@ class AuthState {
     String? verificationId,
     String? errorMessage,
     String? phoneNumber,
+    bool clearError = false,
   }) {
     return AuthState(
       status: status ?? this.status,
       verificationId: verificationId ?? this.verificationId,
-      errorMessage: errorMessage ?? this.errorMessage,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       phoneNumber: phoneNumber ?? this.phoneNumber,
     );
   }
@@ -71,13 +73,33 @@ class AuthViewModel extends Notifier<AuthState> {
   AuthService get _authService => ref.read(authServiceProvider);
   FirestoreService get _firestoreService => ref.read(firestoreServiceProvider);
 
+  String _bannedPhoneErrorMessage() {
+    final isUrdu = ref.read(appStringsProvider).isUrdu;
+    return isUrdu
+        ? 'یہ فون نمبر ایڈمن کی طرف سے مستقل طور پر بین ہے۔'
+        : 'This phone number is permanently banned by Admin.';
+  }
+
   /// Send an OTP to [phoneNumber] (must include country code, e.g. '+923001234567').
   Future<void> sendOtp(String phoneNumber) async {
     state = state.copyWith(
       status: AuthStatus.loading,
       phoneNumber: phoneNumber,
-      errorMessage: null,
+      clearError: true,
     );
+
+    try {
+      final banned = await _authService.isPhoneBanned(phoneNumber);
+      if (banned) {
+        state = state.copyWith(
+          status: AuthStatus.error,
+          errorMessage: _bannedPhoneErrorMessage(),
+        );
+        return;
+      }
+    } catch (_) {
+      // Proceed only if check failed transiently; Firestore rules allow public read.
+    }
 
     await _authService.verifyPhoneNumber(
       phoneNumber: phoneNumber,
@@ -122,9 +144,18 @@ class AuthViewModel extends Notifier<AuthState> {
       return null;
     }
 
-    state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
+    state = state.copyWith(status: AuthStatus.loading, clearError: true);
 
     try {
+      final phone = state.phoneNumber;
+      if (phone != null && await _authService.isPhoneBanned(phone)) {
+        state = state.copyWith(
+          status: AuthStatus.error,
+          errorMessage: _bannedPhoneErrorMessage(),
+        );
+        return null;
+      }
+
       final credential = PhoneAuthProvider.credential(
         verificationId: vId,
         smsCode: smsCode,

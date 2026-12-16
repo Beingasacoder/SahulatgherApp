@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/utils/household_category_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/worker/onboarding/step1.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -20,7 +21,8 @@ class WorkerOnboardingStep1Screen extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final selectedCategory = ref.watch(workerCategoryProvider);
     final categoriesAsync = ref.watch(workerCategoriesListProvider);
-    final allCategories = categoriesAsync.value ?? workerCategories;
+    final allCategories =
+        categoriesAsync.value ?? const <WorkerCategoryModel>[];
 
     final skilledCategories = allCategories
         .where((item) => item.isSkilled)
@@ -158,11 +160,27 @@ class WorkerOnboardingStep1Screen extends ConsumerWidget {
                         final category = ref.read(workerCategoryProvider);
                         if (user != null) {
                           try {
-                            await FirebaseFirestore.instance
+                            final workerRef = FirebaseFirestore.instance
                                 .collection('workers')
-                                .doc(user.uid)
-                                .set({
+                                .doc(user.uid);
+                            final existing = await workerRef.get();
+                            final selectedModel = allCategories
+                                .cast<WorkerCategoryModel?>()
+                                .firstWhere(
+                                  (c) => c?.label == category,
+                                  orElse: () => null,
+                                );
+                            final workerType = selectedModel != null
+                                ? (selectedModel.isSkilled
+                                    ? 'skilled'
+                                    : 'unskilled')
+                                : (isHouseholdCategory(category)
+                                    ? 'unskilled'
+                                    : 'skilled');
+                            await workerRef.set({
                               'uid': user.uid,
+                              if (!existing.exists) 'employedBy': null,
+                              'type': workerType,
                               'categoryIds': [category],
                               'primaryCategoryId': category,
                               'profession': category,

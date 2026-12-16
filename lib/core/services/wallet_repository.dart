@@ -28,7 +28,9 @@ class WalletRepository {
   /// Stream single worker's wallet
   Stream<WalletModel?> watchWallet(String uid) {
     return _db.collection('wallets').doc(uid).snapshots().map((doc) {
-      if (!doc.exists) return null;
+      if (!doc.exists) {
+        return WalletModel(uid: uid);
+      }
       return WalletModel.fromFirestore(doc);
     });
   }
@@ -45,8 +47,20 @@ class WalletRepository {
         .map((snap) => snap.docs.map(PayoutItemModel.fromFirestore).toList());
   }
 
+  /// Read platform minWithdraw setting (defaults to 500)
+  Future<int> getMinWithdraw() async {
+    try {
+      final doc = await _db.collection('settings').doc('platform').get();
+      if (doc.exists) {
+        final data = doc.data() ?? {};
+        return (data['minWithdraw'] as num?)?.toInt() ?? 500;
+      }
+    } catch (_) {}
+    return 500;
+  }
+
   /// Request withdrawal in a single Firestore Transaction:
-  /// Decreases wallets/{uid}.available by amount
+  /// Decreases wallets/{uid}.available by amount and increases pending
   /// Creates wallets/{uid}/payouts/{id} with status 'requested'
   Future<void> requestWithdrawal({
     required String uid,
@@ -58,38 +72,45 @@ class WalletRepository {
     final walletRef = _db.collection('wallets').doc(uid);
     final payoutRef = walletRef.collection('payouts').doc();
 
+    // Check if there is already a pending requested payout before starting transaction
+    final pendingSnap = await walletRef
+        .collection('payouts')
+        .where('status', isEqualTo: 'requested')
+        .limit(1)
+        .get();
+
+    if (pendingSnap.docs.isNotEmpty) {
+      throw Exception('پہلے سے رقم نکلوانے کی ایک درخواست زیرِ جائزہ ہے۔');
+    }
+
     await _db.runTransaction((tx) async {
       final snap = await tx.get(walletRef);
-      if (!snap.exists) {
-        throw Exception('Wallet not found');
-      }
+      int available = 0;
+      int pending = 0;
 
-      final data = snap.data() ?? {};
-      final available = (data['available'] as num?)?.toInt() ?? 0;
+      if (snap.exists) {
+        final data = snap.data() ?? {};
+        available = (data['available'] as num?)?.toInt() ?? 0;
+        pending = (data['pending'] as num?)?.toInt() ?? 0;
+      }
 
       if (amount < minWithdraw) {
-        throw Exception('Kam az kam Rs $minWithdraw nikali ja sakti hai.');
+        throw Exception('کم از کم رقم نکالنے کی حد Rs $minWithdraw ہے۔');
       }
       if (amount > available) {
-        throw Exception('Mojooda balance kam hai.');
+        throw Exception('دستیاب بیلنس ناکافی ہے۔');
       }
 
-      // Check if there is already a pending requested payout
-      final pendingSnap = await walletRef
-          .collection('payouts')
-          .where('status', isEqualTo: 'requested')
-          .limit(1)
-          .get();
-
-      if (pendingSnap.docs.isNotEmpty) {
-        throw Exception('Pehle se aik withdrawal darkhwast zer-e-ghor hai.');
-      }
-
-      // Decrease available balance atomically
-      tx.update(walletRef, {
-        'available': available - amount,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      // Decrease available balance atomically and lock in pending
+      tx.set(
+        walletRef,
+        {
+          'available': available - amount,
+          'pending': pending + amount,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
 
       // Create payout record
       tx.set(payoutRef, {

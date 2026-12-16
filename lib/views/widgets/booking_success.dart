@@ -6,7 +6,7 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/booking_success.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
-class BookingSuccessHeader extends ConsumerWidget {
+class BookingSuccessHeader extends ConsumerStatefulWidget {
   final BookingSuccessModel booking;
 
   const BookingSuccessHeader({
@@ -15,7 +15,47 @@ class BookingSuccessHeader extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BookingSuccessHeader> createState() =>
+      _BookingSuccessHeaderState();
+}
+
+class _BookingSuccessHeaderState extends ConsumerState<BookingSuccessHeader>
+    with TickerProviderStateMixin {
+  late final AnimationController _scaleCtrl;
+  late final Animation<double> _scaleAnim;
+  late final AnimationController _pulseCtrl;
+  late final Animation<double> _pulseAnim;
+
+  @override
+  void initState() {
+    super.initState();
+    _scaleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 750),
+    );
+    _scaleAnim = CurvedAnimation(
+      parent: _scaleCtrl,
+      curve: Curves.elasticOut,
+    );
+    _pulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+    _pulseAnim = Tween<double>(begin: 1.0, end: 1.12).animate(
+      CurvedAnimation(parent: _pulseCtrl, curve: Curves.easeInOut),
+    );
+    _scaleCtrl.forward();
+  }
+
+  @override
+  void dispose() {
+    _scaleCtrl.dispose();
+    _pulseCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
 
@@ -30,23 +70,40 @@ class BookingSuccessHeader extends ConsumerWidget {
       color: AppColors.navy,
       child: Column(
         children: [
-          Container(
-            width: Responsive.wp(context, 22),
-            height: Responsive.wp(context, 22),
-            constraints: const BoxConstraints(
-              maxWidth: 90,
-              maxHeight: 90,
-              minWidth: 70,
-              minHeight: 70,
-            ),
-            decoration: const BoxDecoration(
-              color: AppColors.green,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: Colors.white,
-              size: 44,
+          ScaleTransition(
+            scale: _scaleAnim,
+            child: AnimatedBuilder(
+              animation: _pulseAnim,
+              builder: (context, child) => Transform.scale(
+                scale: _pulseAnim.value,
+                child: child,
+              ),
+              child: Container(
+                width: Responsive.wp(context, 22),
+                height: Responsive.wp(context, 22),
+                constraints: const BoxConstraints(
+                  maxWidth: 90,
+                  maxHeight: 90,
+                  minWidth: 70,
+                  minHeight: 70,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.green,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.green.withValues(alpha: 0.4),
+                      blurRadius: 18,
+                      spreadRadius: 3,
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.check_rounded,
+                  color: Colors.white,
+                  size: 44,
+                ),
+              ),
             ),
           ),
           const SizedBox(height: 18),
@@ -61,9 +118,7 @@ class BookingSuccessHeader extends ConsumerWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            isUrdu
-                ? 'آپ کا آرڈر موصول ہو گیا ہے اور کاریگر جلد آپ سے رابطہ کرے گا۔'
-                : booking.message,
+            widget.booking.message,
             textAlign: TextAlign.center,
             style: TextStyle(
               color: const Color(0xFF9FC4E4),

@@ -4,6 +4,7 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/booking/bids_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/views/widgets/common/network_photo_gallery.dart';
 
 class AllBidCard extends ConsumerWidget {
   final AllBidModel bid;
@@ -85,10 +86,17 @@ class AllBidCard extends ConsumerWidget {
                 CircleAvatar(
                   radius: 17,
                   backgroundColor: AppColors.navy,
-                  child: Text(
-                    bid.initial,
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
-                  ),
+                  backgroundImage:
+                      (bid.photoUrl != null && bid.photoUrl!.isNotEmpty)
+                          ? NetworkImage(bid.photoUrl!)
+                          : null,
+                  child: (bid.photoUrl == null || bid.photoUrl!.isEmpty)
+                      ? Text(
+                          bid.initial,
+                          style:
+                              const TextStyle(color: Colors.white, fontSize: 12),
+                        )
+                      : null,
                 ),
                 const SizedBox(width: 9),
                 Expanded(
@@ -175,6 +183,20 @@ class AllBidCard extends ConsumerWidget {
                 height: 1.5,
               ),
             ),
+
+            if (bid.portfolio.isNotEmpty) ...[
+              const SizedBox(height: 10),
+              Text(
+                isUrdu ? 'کام کے نمونے' : 'Portfolio Samples',
+                style: const TextStyle(
+                  color: AppColors.navy,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 6),
+              NetworkPhotoGallery(urls: bid.portfolio, itemSize: 66),
+            ],
 
             const SizedBox(height: 12),
 

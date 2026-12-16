@@ -1,4 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_job_compleat.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/bids/submit_bid.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/bids/worker_booking_detail.dart';
@@ -9,41 +12,7 @@ import 'package:sahulatgher/models/worker/onboarding/dashboard/profile/worker_ra
 class WorkerBidsNotifier extends Notifier<List<WorkerBidModel>> {
   @override
   List<WorkerBidModel> build() {
-    return const [
-      WorkerBidModel(
-        id: '1',
-        clientInitials: 'AK',
-        clientName: 'Ahmed Khan',
-        rating: 4.8,
-        isVerified: true,
-        status: WorkerBidStatus.newBid,
-        amount: 'Rs 3,200',
-        submittedTime: 'Submitted 2 hours ago',
-        note: 'DHA Phase 5 — available for immediate start',
-      ),
-      WorkerBidModel(
-        id: '2',
-        clientInitials: 'AK',
-        clientName: 'Ahmed Khan',
-        rating: 4.8,
-        isVerified: true,
-        status: WorkerBidStatus.newBid,
-        amount: 'Rs 1,100',
-        submittedTime: 'Submitted yesterday morning',
-        note: 'Gulshan area — can visit tomorrow for inspection',
-      ),
-      WorkerBidModel(
-        id: '3',
-        clientInitials: 'AK',
-        clientName: 'Ahmed Khan',
-        rating: 4.8,
-        isVerified: true,
-        status: WorkerBidStatus.accepted,
-        amount: 'Rs 8,500',
-        submittedTime: 'Submitted 12 Oct',
-        note: 'Gulberg III — 5 years commercial AC experience',
-      ),
-    ];
+    return const [];
   }
 
   void updateBidStatus(String id, WorkerBidStatus status) {
@@ -90,13 +59,12 @@ class WorkerProfileEditNotifier extends Notifier<WorkerProfileEditModel> {
   @override
   WorkerProfileEditModel build() {
     return const WorkerProfileEditModel(
-      name: 'Muhammad Asif',
-      phone: '+92 300 1234567',
-      experience: '5 Years',
-      city: 'Lahore',
-      serviceAreas: 'DHA Phase 5, Gulberg, Model Town',
-      bio: 'I have 5 years of experience in domestic and commercial '
-          'wiring, DB fitting, and short circuit repair.',
+      name: '',
+      phone: '',
+      experience: '',
+      city: '',
+      serviceAreas: '',
+      bio: '',
     );
   }
 
@@ -112,41 +80,163 @@ final workerProfileEditProvider =
 
 // rating provider
 
+final workerReviewsStreamProvider =
+    StreamProvider.autoDispose<List<WorkerReviewModel>>((ref) {
+  final user = ref.watch(firebaseUserProvider).value;
+  if (user == null) return Stream.value(const []);
+
+  return FirebaseFirestore.instance
+      .collection('reviews')
+      .where('toUid', isEqualTo: user.uid)
+      .snapshots()
+      .asyncMap((snap) async {
+    final list = snap.docs.map((d) {
+      final data = d.data();
+      return {'id': d.id, ...data};
+    }).where((r) =>
+        (r['direction'] ?? 'client_to_worker') == 'client_to_worker'
+    ).toList();
+
+    list.sort((a, b) {
+      final aTs = a['createdAt'] as Timestamp?;
+      final bTs = b['createdAt'] as Timestamp?;
+      if (aTs == null && bTs == null) return 0;
+      if (aTs == null) return 1;
+      if (bTs == null) return -1;
+      return bTs.compareTo(aTs);
+    });
+
+    await ref.read(workerServiceProvider).enrichReviewClientNames(list);
+
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+    ];
+
+    return list.map((r) {
+      final id = (r['id'] as String?) ?? '';
+      final name = (r['clientName'] ?? r['customerName'] ?? 'Client').toString().trim();
+      final ratingNum = (r['rating'] as num?)?.round() ?? 5;
+      final comment = (r['text'] ?? '').toString().trim();
+      final tags = (r['tags'] as List?)?.map((t) => t.toString()).toList() ?? [];
+      final tag = tags.isNotEmpty ? tags.first : 'Verified Client';
+
+      final ts = r['createdAt'] as Timestamp?;
+      String dateStr = 'Recent';
+      if (ts != null) {
+        final dt = ts.toDate();
+        dateStr = '${dt.day} ${months[dt.month - 1]} ${dt.year}';
+      }
+
+      final parts = name.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+      final initials = parts.isEmpty
+          ? 'C'
+          : (parts.length >= 2
+              ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+              : parts[0].substring(0, 1).toUpperCase());
+
+      return WorkerReviewModel(
+        id: id,
+        name: name.isNotEmpty ? name : 'Client',
+        date: dateStr,
+        tag: tag,
+        rating: ratingNum,
+        comment: comment,
+        initials: initials,
+      );
+    }).toList();
+  });
+});
+
 final workerReviewsProvider = Provider<List<WorkerReviewModel>>((ref) {
-  return const [
-    WorkerReviewModel(
-      id: '1',
-      name: 'Ahmed Khan',
-      date: '15 Aug 2024',
-      tag: 'Electrician',
-      rating: 4,
-      comment:
-          'He did a great job and fixed the wiring issue. He arrived on time and worked neatly.',
-      initials: 'AK',
+  final allReviews = ref.watch(workerReviewsStreamProvider).value ?? const [];
+  final filterIndex = ref.watch(workerReviewsFilterProvider);
+
+  final list = List<WorkerReviewModel>.from(allReviews);
+  if (filterIndex == 1) {
+    // Recent (already sorted by createdAt descending)
+    return list;
+  } else if (filterIndex == 2) {
+    // Best Rated: highest rating first
+    list.sort((a, b) => b.rating.compareTo(a.rating));
+    return list;
+  } else if (filterIndex == 3) {
+    // Lowest Rated: lowest rating first
+    list.sort((a, b) => a.rating.compareTo(b.rating));
+    return list;
+  }
+
+  // 0: All
+  return list;
+});
+
+final workerReviewsFilterProvider = StateProvider<int>((ref) => 0);
+
+final workerRatingBreakdownProvider = Provider<List<RatingBreakdown>>((ref) {
+  final allReviews = ref.watch(workerReviewsStreamProvider).value ?? const [];
+  final total = allReviews.length;
+
+  int count5 = 0;
+  int count4 = 0;
+  int count3 = 0;
+  int count2 = 0;
+  int count1 = 0;
+
+  for (final r in allReviews) {
+    if (r.rating >= 5) {
+      count5++;
+    } else if (r.rating == 4) {
+      count4++;
+    } else if (r.rating == 3) {
+      count3++;
+    } else if (r.rating == 2) {
+      count2++;
+    } else {
+      count1++;
+    }
+  }
+
+  return [
+    RatingBreakdown(
+      stars: 5,
+      progress: total > 0 ? (count5 / total) : 0.0,
+      count: '$count5',
     ),
-    WorkerReviewModel(
-      id: '2',
-      name: 'Saima Malik',
-      date: '12 Aug 2024',
-      tag: 'Electrician',
-      rating: 4,
-      comment:
-          'The work was good, but he arrived a little late. Overall, I am satisfied.',
-      initials: 'SM',
+    RatingBreakdown(
+      stars: 4,
+      progress: total > 0 ? (count4 / total) : 0.0,
+      count: '$count4',
+    ),
+    RatingBreakdown(
+      stars: 3,
+      progress: total > 0 ? (count3 / total) : 0.0,
+      count: '$count3',
+    ),
+    RatingBreakdown(
+      stars: 2,
+      progress: total > 0 ? (count2 / total) : 0.0,
+      count: '$count2',
+    ),
+    RatingBreakdown(
+      stars: 1,
+      progress: total > 0 ? (count1 / total) : 0.0,
+      count: '$count1',
     ),
   ];
 });
 
-final workerReviewsFilterProvider = StateProvider<int>((ref) => 2);
-
-final workerRatingBreakdownProvider = Provider<List<RatingBreakdown>>((ref) {
-  return const [
-    RatingBreakdown(stars: 5, progress: 0.85, count: '108'),
-    RatingBreakdown(stars: 4, progress: 0.15, count: '13'),
-    RatingBreakdown(stars: 3, progress: 0.05, count: '4'),
-    RatingBreakdown(stars: 2, progress: 0.02, count: '1'),
-    RatingBreakdown(stars: 1, progress: 0.02, count: '1'),
-  ];
+final workerOverallRatingProvider =
+    Provider<({double rating, int totalCount})>((ref) {
+  final allReviews = ref.watch(workerReviewsStreamProvider).value ?? const [];
+  final worker = ref.watch(currentWorkerProfileProvider).value;
+  if (allReviews.isEmpty) {
+    final r = worker?.rating ?? 0.0;
+    final c = (worker?.ratingData?['count'] as num?)?.toInt() ?? 0;
+    return (rating: r, totalCount: c);
+  }
+  final sum = allReviews.fold<double>(0.0, (acc, r) => acc + r.rating);
+  final avg = double.parse((sum / allReviews.length).toStringAsFixed(1));
+  return (rating: avg, totalCount: allReviews.length);
 });
 
 class RatingBreakdown {

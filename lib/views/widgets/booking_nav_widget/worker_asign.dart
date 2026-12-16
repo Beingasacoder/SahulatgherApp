@@ -1,18 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/models/booking/assigning_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
-
-class WorkerProfileCard extends StatelessWidget {
+class WorkerProfileCard extends ConsumerWidget {
   final WorkerAssignedModel worker;
 
-  const WorkerProfileCard({
-    super.key,
-    required this.worker,
-  });
+  const WorkerProfileCard({super.key, required this.worker});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isUrdu = ref.watch(appStringsProvider).isUrdu;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration(),
@@ -22,28 +21,17 @@ class WorkerProfileCard extends StatelessWidget {
           Row(
             children: [
               ClipOval(
-                child: Image.network(
-                  worker.image,
-                  width: 60,
-                  height: 60,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Image.asset(
-                    'assets/images/Profile/profile.png',
-                    width: 60,
-                    height: 60,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 60,
-                      height: 60,
-                      color: const Color(0xFFF1F8F4),
-                      child: const Icon(
-                        Icons.person,
-                        size: 34,
-                        color: AppColors.green,
-                      ),
-                    ),
-                  ),
-                ),
+                child: (worker.image.startsWith('http://') ||
+                        worker.image.startsWith('https://'))
+                    ? Image.network(
+                        worker.image,
+                        width: 60,
+                        height: 60,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) =>
+                            _buildAvatarFallback(worker.name),
+                      )
+                    : _buildAvatarFallback(worker.name),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -72,9 +60,9 @@ class WorkerProfileCard extends StatelessWidget {
                             color: AppColors.green,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Text(
-                            'VERIFIED',
-                            style: TextStyle(
+                          child: Text(
+                            isUrdu ? 'تصدیق شدہ' : 'VERIFIED',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
@@ -128,40 +116,72 @@ class WorkerProfileCard extends StatelessWidget {
             child: Divider(color: AppColors.border, height: 1),
           ),
           _InfoRow(
-            label: 'Start Date',
+            label: isUrdu ? 'شروع ہونے کی تاریخ' : 'Start Date',
             value: worker.startDate,
           ),
           const SizedBox(height: 12),
           _InfoRow(
-            label: 'Monthly Salary',
+            label: isUrdu ? 'ماہانہ تنخواہ' : 'Monthly Salary',
             value: worker.salary,
             valueColor: AppColors.green,
           ),
           const SizedBox(height: 12),
           _InfoRow(
-            label: 'Working Hours',
+            label: isUrdu ? 'کام کے اوقات' : 'Working Hours',
             value: worker.workingHours,
           ),
+          if (worker.workDays.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _InfoRow(
+              label: isUrdu ? 'کام کے دن' : 'Work Days',
+              value: worker.workDays,
+            ),
+          ],
+          if (worker.trialEndDate.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            _InfoRow(
+              label: isUrdu ? 'ٹرائل ختم ہونے کی تاریخ' : 'Trial End Date',
+              value: worker.trialEndDate,
+            ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildAvatarFallback(String name) {
+    final clean = name.trim();
+    final initial = clean.isNotEmpty ? clean[0].toUpperCase() : 'W';
+    return Container(
+      width: 60,
+      height: 60,
+      color: const Color(0xFFF1F8F4),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.bold,
+          color: AppColors.green,
+        ),
       ),
     );
   }
 }
 
-class CoordinatorCard extends StatelessWidget {
+class CoordinatorCard extends ConsumerWidget {
   final WorkerAssignedModel worker;
   final VoidCallback onChat;
-  final VoidCallback onCall;
 
   const CoordinatorCard({
     super.key,
     required this.worker,
     required this.onChat,
-    required this.onCall,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isUrdu = ref.watch(appStringsProvider).isUrdu;
     return Container(
       padding: const EdgeInsets.symmetric(
         horizontal: 14,
@@ -186,9 +206,11 @@ class CoordinatorCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Assigned by Coordinator',
-                  style: TextStyle(
+                Text(
+                  isUrdu
+                      ? 'کوآرڈینیٹر کی طرف سے تفویض کردہ'
+                      : 'Assigned by Coordinator',
+                  style: const TextStyle(
                     color: AppColors.textGrey,
                     fontSize: 11,
                   ),
@@ -209,12 +231,6 @@ class CoordinatorCard extends StatelessWidget {
             icon: Icons.chat_bubble_outline_rounded,
             color: AppColors.navy,
             onTap: onChat,
-          ),
-          const SizedBox(width: 8),
-          _ActionButton(
-            icon: Icons.phone_outlined,
-            color: AppColors.green,
-            onTap: onCall,
           ),
         ],
       ),

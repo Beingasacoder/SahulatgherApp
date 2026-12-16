@@ -108,6 +108,10 @@ class JobPostNotifier extends Notifier<JobPostModel> {
     state = state.copyWith(description: description);
   }
 
+  void updateBudget(String budget) {
+    state = state.copyWith(budget: budget);
+  }
+
   void resetForm() {
     state = const JobPostModel();
   }

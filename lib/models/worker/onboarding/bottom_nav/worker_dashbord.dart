@@ -25,6 +25,12 @@ class WorkerDashboardJob {
   final bool isUrgent;
   final String category;
   final String status;
+  final String source; // client | business
+  final String? businessName;
+  final bool businessVerified;
+  final int workersNeeded;
+  final int filledCount;
+  final double? distanceKm;
 
   const WorkerDashboardJob({
     required this.id,
@@ -37,5 +43,11 @@ class WorkerDashboardJob {
     this.isUrgent = false,
     this.category = 'ELECTRICIAN',
     this.status = 'Open',
+    this.source = 'client',
+    this.businessName,
+    this.businessVerified = false,
+    this.workersNeeded = 1,
+    this.filledCount = 0,
+    this.distanceKm,
   });
 }

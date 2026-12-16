@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/services/bid_repository.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/views/widgets/common/network_photo_gallery.dart';
 
 class WorkerBidsHeader extends ConsumerWidget {
   final bool showBackButton;
@@ -79,6 +80,7 @@ class WorkerBidFilterTabs extends ConsumerWidget {
   final ValueChanged<int> onFilterChanged;
   final int pendingCount;
   final int acceptedCount;
+  final int completedCount;
   final int rejectedCount;
 
   const WorkerBidFilterTabs({
@@ -87,6 +89,7 @@ class WorkerBidFilterTabs extends ConsumerWidget {
     required this.onFilterChanged,
     this.pendingCount = 0,
     this.acceptedCount = 0,
+    this.completedCount = 0,
     this.rejectedCount = 0,
   });
 
@@ -97,13 +100,20 @@ class WorkerBidFilterTabs extends ConsumerWidget {
 
     final filterItems = [
       {
-        'label': isUrdu ? 'زیر التواء ($pendingCount)' : 'Pending ($pendingCount)',
+        'label':
+            isUrdu ? 'زیر التواء ($pendingCount)' : 'Pending ($pendingCount)',
       },
       {
-        'label': isUrdu ? 'منظور شدہ ($acceptedCount)' : 'Accepted ($acceptedCount)',
+        'label':
+            isUrdu ? 'منظور شدہ ($acceptedCount)' : 'Accepted ($acceptedCount)',
       },
       {
-        'label': isUrdu ? 'مسترد شدہ ($rejectedCount)' : 'Rejected ($rejectedCount)',
+        'label':
+            isUrdu ? 'مکمل شدہ ($completedCount)' : 'Completed ($completedCount)',
+      },
+      {
+        'label':
+            isUrdu ? 'مسترد شدہ ($rejectedCount)' : 'Rejected ($rejectedCount)',
       },
     ];
 
@@ -176,16 +186,22 @@ class WorkerBidCard extends ConsumerWidget {
   final Bid bid;
   final VoidCallback onTap;
   final VoidCallback onChat;
-  final VoidCallback onAccept;
-  final VoidCallback onReject;
+  final VoidCallback? onAccept;
+  final VoidCallback? onReject;
+  final VoidCallback? onEdit;
+  final VoidCallback? onWithdraw;
+  final VoidCallback? onViewBooking;
 
   const WorkerBidCard({
     super.key,
     required this.bid,
     required this.onTap,
     required this.onChat,
-    required this.onAccept,
-    required this.onReject,
+    this.onAccept,
+    this.onReject,
+    this.onEdit,
+    this.onWithdraw,
+    this.onViewBooking,
   });
 
   @override
@@ -201,9 +217,25 @@ class WorkerBidCard extends ConsumerWidget {
         badgeColor = const Color(0xFFF59E0B);
         badgeText = isUrdu ? 'نئی بڈ' : 'New Bid';
         break;
+      case BidStatus.shortlisted:
+        badgeColor = const Color(0xFF2563EB);
+        badgeText = isUrdu ? 'شارٹ لسٹ' : 'Shortlisted';
+        break;
+      case BidStatus.interview:
+        badgeColor = const Color(0xFF7C3AED);
+        badgeText = isUrdu ? 'انٹرویو' : 'Interview';
+        break;
+      case BidStatus.hired:
+        badgeColor = const Color(0xFF15803D);
+        badgeText = isUrdu ? 'تعینات' : 'Hired';
+        break;
       case BidStatus.accepted:
         badgeColor = const Color(0xFF15803D);
         badgeText = isUrdu ? 'منظور شدہ' : 'Accepted';
+        break;
+      case BidStatus.completed:
+        badgeColor = const Color(0xFF0284C7);
+        badgeText = isUrdu ? 'مکمل شدہ' : 'Completed';
         break;
       case BidStatus.rejected:
         badgeColor = const Color(0xFFDC2626);
@@ -230,13 +262,15 @@ class WorkerBidCard extends ConsumerWidget {
     final diff = now.difference(bid.createdAt);
     final String timeStr;
     if (diff.inMinutes < 60) {
-      timeStr = isUrdu ? '${diff.inMinutes} منٹ پہلے' : '${diff.inMinutes}m ago';
+      timeStr =
+          isUrdu ? '${diff.inMinutes} منٹ پہلے' : '${diff.inMinutes}m ago';
     } else if (diff.inHours < 24) {
       timeStr = isUrdu ? '${diff.inHours} گھنٹے پہلے' : '${diff.inHours}h ago';
     } else if (diff.inDays < 7) {
       timeStr = isUrdu ? '${diff.inDays} دن پہلے' : '${diff.inDays}d ago';
     } else {
-      timeStr = '${bid.createdAt.day}/${bid.createdAt.month}/${bid.createdAt.year}';
+      timeStr =
+          '${bid.createdAt.day}/${bid.createdAt.month}/${bid.createdAt.year}';
     }
 
     return Container(
@@ -416,6 +450,10 @@ class WorkerBidCard extends ConsumerWidget {
                     height: 1.35,
                   ),
                 ),
+                if (bid.portfolio.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  NetworkPhotoGallery(urls: bid.portfolio, itemSize: 64),
+                ],
 
                 // Action Buttons for Pending Bids
                 if (bid.status == BidStatus.pending) ...[
@@ -423,32 +461,112 @@ class WorkerBidCard extends ConsumerWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Material(
-                        color: Colors.transparent,
-                        child: InkWell(
-                          onTap: onAccept,
-                          borderRadius: BorderRadius.circular(6),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 4,
-                            ),
-                            child: Text(
-                              isUrdu ? 'قبول کریں' : 'Accept',
-                              style: const TextStyle(
-                                color: Color(0xFF15803D),
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w700,
+                      if (onEdit != null) ...[
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onEdit,
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              child: Text(
+                                isUrdu ? 'ترمیم کریں' : 'Edit',
+                                style: const TextStyle(
+                                  color: Color(0xFF1E3A5F),
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 14),
+                        const SizedBox(width: 14),
+                      ] else if (onAccept != null) ...[
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onAccept,
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              child: Text(
+                                isUrdu ? 'قبول کریں' : 'Accept',
+                                style: const TextStyle(
+                                  color: Color(0xFF15803D),
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                      ],
+                      if (onWithdraw != null) ...[
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onWithdraw,
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              child: Text(
+                                isUrdu ? 'واپس لیں' : 'Withdraw',
+                                style: const TextStyle(
+                                  color: Color(0xFFDC2626),
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                      ] else if (onReject != null) ...[
+                        Material(
+                          color: Colors.transparent,
+                          child: InkWell(
+                            onTap: onReject,
+                            borderRadius: BorderRadius.circular(6),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 4,
+                              ),
+                              child: Text(
+                                isUrdu ? 'مسترد کریں' : 'Reject',
+                                style: const TextStyle(
+                                  color: Color(0xFFDC2626),
+                                  fontSize: 13.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                      ],
+                    ],
+                  ),
+                ] else if (bid.status == BidStatus.accepted &&
+                    onViewBooking != null) ...[
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
                       Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          onTap: onReject,
+                          onTap: onViewBooking,
                           borderRadius: BorderRadius.circular(6),
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -456,9 +574,9 @@ class WorkerBidCard extends ConsumerWidget {
                               vertical: 4,
                             ),
                             child: Text(
-                              isUrdu ? 'مسترد کریں' : 'Reject',
+                              isUrdu ? 'بکنگ دیکھیں' : 'View Booking',
                               style: const TextStyle(
-                                color: Color(0xFFDC2626),
+                                color: Color(0xFF15803D),
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                               ),

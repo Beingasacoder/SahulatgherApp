@@ -7,11 +7,36 @@ import 'package:sahulatgher/theme/app_color.dart';
 class ChatAvatar extends StatelessWidget {
   final String initials;
   final double size;
+  final String? imageUrl;
 
-  const ChatAvatar({super.key, required this.initials, required this.size});
+  const ChatAvatar({
+    super.key,
+    required this.initials,
+    required this.size,
+    this.imageUrl,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final hasImg = imageUrl != null &&
+        (imageUrl!.startsWith('http://') || imageUrl!.startsWith('https://'));
+
+    if (hasImg) {
+      return ClipOval(
+        child: Image.network(
+          imageUrl!,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => _buildFallback(),
+        ),
+      );
+    }
+
+    return _buildFallback();
+  }
+
+  Widget _buildFallback() {
     return Container(
       width: size,
       height: size,

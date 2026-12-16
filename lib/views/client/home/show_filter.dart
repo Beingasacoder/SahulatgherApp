@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
 class SearchFilters {
@@ -32,42 +33,45 @@ Future<SearchFilters?> showFilterSheet(
   );
 }
 
-class _FilterSheetContent extends StatefulWidget {
+class _FilterSheetNotifier
+    extends AutoDisposeFamilyNotifier<SearchFilters, SearchFilters> {
+  @override
+  SearchFilters build(SearchFilters arg) => arg;
+
+  void setServiceType(String? value) => state = SearchFilters(
+        serviceType: value,
+        priceRange: state.priceRange,
+        urgentOnly: state.urgentOnly,
+      );
+
+  void setPriceRange(String? value) => state = SearchFilters(
+        serviceType: state.serviceType,
+        priceRange: value,
+        urgentOnly: state.urgentOnly,
+      );
+
+  void setUrgentOnly(bool value) => state = SearchFilters(
+        serviceType: state.serviceType,
+        priceRange: state.priceRange,
+        urgentOnly: value,
+      );
+}
+
+final _filterSheetProvider = NotifierProvider.autoDispose
+    .family<_FilterSheetNotifier, SearchFilters, SearchFilters>(
+  _FilterSheetNotifier.new,
+);
+
+class _FilterSheetContent extends ConsumerWidget {
   final SearchFilters currentFilters;
 
   const _FilterSheetContent({required this.currentFilters});
 
   @override
-  State<_FilterSheetContent> createState() => _FilterSheetContentState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final filterState = ref.watch(_filterSheetProvider(currentFilters));
+    final notifier = ref.read(_filterSheetProvider(currentFilters).notifier);
 
-class _FilterSheetContentState extends State<_FilterSheetContent> {
-  String? _serviceType;
-  String? _priceRange;
-  bool _urgentOnly = false;
-
-  @override
-  void initState() {
-    super.initState();
-
-    _serviceType = widget.currentFilters.serviceType;
-    _priceRange = widget.currentFilters.priceRange;
-    _urgentOnly = widget.currentFilters.urgentOnly;
-  }
-
-  void _applyFilters() {
-    Navigator.pop(
-      context,
-      SearchFilters(
-        serviceType: _serviceType,
-        priceRange: _priceRange,
-        urgentOnly: _urgentOnly,
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.all(20),
@@ -104,11 +108,9 @@ class _FilterSheetContentState extends State<_FilterSheetContent> {
               children: ['Skilled', 'Unskilled'].map((item) {
                 return ChoiceChip(
                   label: Text(item),
-                  selected: _serviceType == item,
+                  selected: filterState.serviceType == item,
                   onSelected: (selected) {
-                    setState(() {
-                      _serviceType = selected ? item : null;
-                    });
+                    notifier.setServiceType(selected ? item : null);
                   },
                 );
               }).toList(),
@@ -129,11 +131,9 @@ class _FilterSheetContentState extends State<_FilterSheetContent> {
                   .map((item) {
                     return ChoiceChip(
                       label: Text(item),
-                      selected: _priceRange == item,
+                      selected: filterState.priceRange == item,
                       onSelected: (selected) {
-                        setState(() {
-                          _priceRange = selected ? item : null;
-                        });
+                        notifier.setPriceRange(selected ? item : null);
                       },
                     );
                   })
@@ -145,12 +145,10 @@ class _FilterSheetContentState extends State<_FilterSheetContent> {
             CheckboxListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Urgent Services Only'),
-              value: _urgentOnly,
+              value: filterState.urgentOnly,
               activeColor: AppColors.green,
               onChanged: (value) {
-                setState(() {
-                  _urgentOnly = value ?? false;
-                });
+                notifier.setUrgentOnly(value ?? false);
               },
             ),
 
@@ -160,7 +158,7 @@ class _FilterSheetContentState extends State<_FilterSheetContent> {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: _applyFilters,
+                onPressed: () => Navigator.pop(context, filterState),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.navy,
                   foregroundColor: Colors.white,

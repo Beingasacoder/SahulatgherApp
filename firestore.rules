@@ -15,6 +15,66 @@ service cloud.firestore {
       return isAuthenticated() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    function isNotBlocked() {
+      return isAuthenticated() && (
+        !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status', 'active') != 'blocked'
+      );
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidInvoice(data) {
+      return hasRequiredFields(['bookingId', 'clientId', 'workerId', 'total', 'issuedAt']) &&
+        hasOnlyAllowedFields([
+          'number', 'bookingId', 'bookingNumber', 'clientId', 'workerId',
+          'clientName', 'workerName', 'items', 'total', 'paymentMethod', 'issuedAt'
+        ]) &&
+        data.bookingId is string && data.bookingId.size() > 0 && data.bookingId.size() <= 128 &&
+        data.clientId is string && data.clientId.size() > 0 && data.clientId.size() <= 128 &&
+        data.workerId is string && data.workerId.size() <= 128 &&
+        data.total is number && data.total >= 0 &&
+        data.issuedAt is timestamp &&
+        (!('number' in data) || (data.number is string && data.number.size() <= 64)) &&
+        (!('bookingNumber' in data) || (data.bookingNumber is string && data.bookingNumber.size() <= 64)) &&
+        (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 128)) &&
+        (!('workerName' in data) || (data.workerName is string && data.workerName.size() <= 128)) &&
+        (!('paymentMethod' in data) || (data.paymentMethod is string && data.paymentMethod.size() <= 64)) &&
+        (!('items' in data) || (data.items is list && data.items.size() <= 100));
+    }
+
+    function isValidWalletCreate(data) {
+      return hasRequiredFields(['available', 'pending', 'totalEarned', 'commissionDue', 'updatedAt']) &&
+        hasOnlyAllowedFields(['available', 'pending', 'totalEarned', 'commissionDue', 'monthly', 'updatedAt']) &&
+        data.available is number && data.available >= 0 &&
+        data.pending is number && data.pending == 0 &&
+        data.totalEarned is number && data.totalEarned >= 0 &&
+        data.commissionDue is number && data.commissionDue >= 0 &&
+        (!('monthly' in data) || (data.monthly is map && data.monthly.size() <= 120)) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return hasRequiredFields(['fromUid', 'toUid', 'rating', 'createdAt']) &&
+        ('bookingId' in data || 'contractId' in data) &&
+        hasOnlyAllowedFields(['bookingId', 'contractId', 'fromUid', 'toUid', 'direction', 'rating', 'tags', 'text', 'createdAt']) &&
+        (!('bookingId' in data) || (data.bookingId is string && data.bookingId.size() > 0 && data.bookingId.size() <= 128)) &&
+        (!('contractId' in data) || (data.contractId is string && data.contractId.size() > 0 && data.contractId.size() <= 128)) &&
+        data.fromUid is string && data.fromUid == request.auth.uid &&
+        data.toUid is string && data.toUid.size() > 0 && data.toUid.size() <= 128 &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        (!('direction' in data) || (data.direction is string && data.direction in ['client_to_worker', 'worker_to_client'])) &&
+        (!('text' in data) || (data.text is string && data.text.size() <= 2000)) &&
+        (!('tags' in data) || (data.tags is list && data.tags.size() <= 20)) &&
+        data.createdAt is timestamp;
+    }
+
     // Platform settings (read-only for clients/workers, admin writable)
     match /settings/platform {
       allow read: if isAuthenticated();
@@ -24,13 +84,109 @@ service cloud.firestore {
     // Admin team roles (super_admin, admin, supervisor, dispatcher, support)
     match /admins/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      allow write: if false; // Provisioned through backend/console
+      allow update: if (
+        isOwner(uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt']) &&
+        request.resource.data.lastLoginAt == request.time
+      ) || isAdmin();
+      allow create, delete: if isAdmin();
     }
 
-    // Users — read own, write own only
+    // Role-based permissions matrix
+    match /rolePermissions/{role} {
+      allow read: if isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Audit logs (immutable trail of admin actions)
+    match /auditLogs/{id} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.actorId == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    // Users — readable by authenticated users, writable by owner (with privilege/block guards) or admin
     match /users/{uid} {
       allow read: if isAuthenticated();
-      allow write: if isOwner(uid);
+      allow create: if isOwner(uid) && (request.resource.data.get('role', 'client') != 'admin' || isAdmin());
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
+        resource.data.get('status', 'active') != 'blocked' &&
+        request.resource.data.get('status', 'active') == resource.data.get('status', 'active') &&
+        request.resource.data.get('role', 'client') != 'admin' &&
+        (
+          !(resource.data.get('role', '') in ['client', 'worker', 'business']) ||
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role'])
+        ) &&
+        (
+          request.resource.data.get('dueAmount', 0) == resource.data.get('dueAmount', 0) ||
+          (
+            request.resource.data.get('dueAmount', 0) is number &&
+            request.resource.data.dueAmount > resource.data.get('dueAmount', 0)
+          )
+        )
+      ) || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating']) &&
+        request.resource.data.rating is map &&
+        request.resource.data.rating.keys().hasOnly(['sum', 'count', 'avg']) &&
+        request.resource.data.rating.sum is number &&
+        request.resource.data.rating.count is int &&
+        request.resource.data.rating.avg is number &&
+        request.resource.data.rating.avg >= 1 &&
+        request.resource.data.rating.avg <= 5 &&
+        request.resource.data.rating.count == (resource.data.get('rating', {}) is map ? resource.data.get('rating', {}).get('count', 0) : 0) + 1 &&
+        request.resource.data.rating.sum >= (resource.data.get('rating', {}) is map ? resource.data.get('rating', {}).get('sum', 0) : 0) + 1 &&
+        request.resource.data.rating.sum <= (resource.data.get('rating', {}) is map ? resource.data.get('rating', {}).get('sum', 0) : 0) + 5
+      );
+      allow delete: if isOwner(uid) || isAdmin();
+
+      // Saved addresses subcollection: users/{uid}/addresses/{addressId}
+      match /addresses/{addressId} {
+        allow read: if isAdmin() || (isOwner(uid) && isNotBlocked());
+        allow write: if isOwner(uid) && isNotBlocked();
+      }
+
+      // Saved/favorite workers subcollection: users/{uid}/savedWorkers/{workerId}
+      match /savedWorkers/{workerId} {
+        allow read, write: if isOwner(uid) && isNotBlocked();
+      }
+
+      // Client monthly contract invoices subcollection: users/{uid}/contractInvoices/{invoiceId}
+      match /contractInvoices/{invoiceId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isAdmin() || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          request.resource.data.contractId is string &&
+          request.resource.data.contractId.size() > 0 &&
+          request.resource.data.contractId.size() <= 128 &&
+          invoiceId.size() > request.resource.data.contractId.size() + 1 &&
+          invoiceId[0:request.resource.data.contractId.size() + 1] == request.resource.data.contractId + '_' &&
+          request.resource.data.status == 'due' &&
+          request.resource.data.amount is int &&
+          request.resource.data.amount > 0 &&
+          request.resource.data.amount == get(/databases/$(database)/documents/contracts/$(request.resource.data.contractId)).data.monthlyAmount &&
+          get(/databases/$(database)/documents/contracts/$(request.resource.data.contractId)).data.partyId == uid &&
+          request.resource.data.issuedAt is timestamp
+        );
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentId', 'updatedAt']) &&
+          resource.data.status in ['due', 'failed'] &&
+          request.resource.data.status == 'verifying' &&
+          request.resource.data.paymentId is string &&
+          request.resource.data.paymentId.size() > 0 &&
+          request.resource.data.paymentId.size() <= 128 &&
+          (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt']) || request.resource.data.updatedAt is timestamp) &&
+          getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.payerId == uid &&
+          getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.status == 'pendingVerification' &&
+          getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.invoiceRef.invoiceId == invoiceId
+        );
+        allow delete: if isAdmin();
+      }
     }
     
     // Duplicate CNIC Check Index: cnicIndex/{sha256 of 13 digits}
@@ -46,14 +202,20 @@ service cloud.firestore {
     match /workers/{uid} {
       allow read: if isAuthenticated();
       
-      // Create: Owner can create their profile without CNIC, phone, or payout in public doc
+      // Create: Owner can create their profile without CNIC, phone, or payout in public doc,
+      // and with employedBy/contractId unset or null
       allow create: if isOwner(uid) &&
-        !request.resource.data.keys().hasAny(['cnic', 'cnicNumber', 'cnicUrl', 'phone', 'payout']);
+        (!exists(/databases/$(database)/documents/users/$(uid)) ||
+         !(get(/databases/$(database)/documents/users/$(uid)).data.get('role', '') in ['client', 'business'])) &&
+        !request.resource.data.keys().hasAny(['cnic', 'cnicNumber', 'cnicUrl', 'phone', 'payout']) &&
+        request.resource.data.get('employedBy', null) == null &&
+        request.resource.data.get('contractId', null) == null;
 
-      // Update:
-      // - Cannot modify badges or isVerified directly (admin only)
-      // - Once approved, fullName and categoryIds are locked against worker edits
-      allow update: if isOwner(uid) &&
+      // Update: Admin can update directly, owner can edit with verification, badge & employment immutability rules,
+      // or authenticated non-blocked client can atomically increment jobsCompleted (+1) or rating (count +1)
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny(['employedBy', 'contractId']) &&
         (
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isVerified']) ||
           request.resource.data.get('isVerified', false) == resource.data.get('isVerified', false)
@@ -65,9 +227,49 @@ service cloud.firestore {
         (
           resource.data.get('isVerified', false) != true ||
           !request.resource.data.diff(resource.data).affectedKeys().hasAny(['fullName', 'categoryIds'])
-        );
+        )
+      ) || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['jobsCompleted']) &&
+            request.resource.data.jobsCompleted is int &&
+            request.resource.data.jobsCompleted == resource.data.get('jobsCompleted', 0) + 1
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['rating']) &&
+            request.resource.data.rating is map &&
+            request.resource.data.rating.keys().hasOnly(['sum', 'count', 'avg']) &&
+            request.resource.data.rating.sum is number &&
+            request.resource.data.rating.count is int &&
+            request.resource.data.rating.avg is number &&
+            request.resource.data.rating.avg >= 1 &&
+            request.resource.data.rating.avg <= 5 &&
+            request.resource.data.rating.count == (resource.data.get('rating', {}) is map ? resource.data.get('rating', {}).get('count', 0) : 0) + 1 &&
+            request.resource.data.rating.sum >= (resource.data.get('rating', {}) is map ? resource.data.get('rating', {}).get('sum', 0) : 0) + 1 &&
+            request.resource.data.rating.sum <= (resource.data.get('rating', {}) is map ? resource.data.get('rating', {}).get('sum', 0) : 0) + 5
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['employedBy', 'contractId']) &&
+            resource.data.get('employedBy', null) == null &&
+            request.resource.data.employedBy == request.auth.uid &&
+            request.resource.data.contractId is string &&
+            request.resource.data.contractId.size() > 0 &&
+            request.resource.data.contractId.size() <= 128 &&
+            getAfter(/databases/$(database)/documents/businesses/$(request.auth.uid)/staff/$(uid)).data.status == 'active'
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['employedBy', 'contractId']) &&
+            resource.data.get('employedBy', '') == request.auth.uid &&
+            request.resource.data.employedBy == null &&
+            request.resource.data.contractId == null &&
+            getAfter(/databases/$(database)/documents/businesses/$(request.auth.uid)/staff/$(uid)).data.status == 'terminated'
+          )
+        )
+      );
 
-      allow delete: if false;
+      allow delete: if isOwner(uid) || isAdmin();
 
       // Private Identity Subcollection: workers/{uid}/private/identity
       match /private/identity {
@@ -75,33 +277,86 @@ service cloud.firestore {
         allow create, update: if isOwner(uid) &&
           request.resource.data.cnicNumber is string &&
           request.resource.data.cnicNumber.size() == 13;
-        allow delete: if false;
+        allow delete: if isOwner(uid) || isAdmin();
       }
 
       // Private Payout Subcollection: workers/{uid}/private/payout
       match /private/payout {
         allow read, write: if isOwner(uid) || isAdmin();
-        allow delete: if false;
+        allow delete: if isOwner(uid) || isAdmin();
       }
 
       // Documents Subcollection: workers/{uid}/documents/{docId}
       match /documents/{docId} {
         allow read: if isOwner(uid) || isAdmin();
-        // Worker can upload or replace documents unless already approved
-        allow create, update: if isOwner(uid) &&
-          (resource == null || resource.data.get('status', 'draft') != 'approved');
-        allow delete: if false;
+        allow create: if isOwner(uid);
+        allow update: if isAdmin() || (isOwner(uid) && (resource == null || resource.data.get('status', 'draft') != 'approved'));
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      // Worker's Own Bids Subcollection: workers/{uid}/bids/{jobId}
+      match /bids/{jobId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) || isAdmin() || (
+          isAuthenticated() &&
+          isNotBlocked() &&
+          exists(/databases/$(database)/documents/jobs/$(jobId)) &&
+          request.auth.uid == get(/databases/$(database)/documents/jobs/$(jobId)).data.clientId &&
+          request.resource.data.keys().hasOnly(['status', 'bookingId', 'contractId', 'updatedAt']) &&
+          request.resource.data.status in ['shortlisted', 'interview', 'hired', 'accepted', 'rejected']
+        );
+        allow update: if isOwner(uid) || isAdmin() || (
+          isAuthenticated() &&
+          isNotBlocked() &&
+          exists(/databases/$(database)/documents/jobs/$(jobId)) &&
+          request.auth.uid == get(/databases/$(database)/documents/jobs/$(jobId)).data.clientId &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'bookingId', 'contractId', 'updatedAt']) &&
+          request.resource.data.status in ['shortlisted', 'interview', 'hired', 'accepted', 'rejected']
+        );
+        allow delete: if isOwner(uid) || isAdmin();
+      }
+
+      // Private Admin Review Subcollection: workers/{uid}/private/adminReview
+      match /private/adminReview {
+        allow read, write: if isAdmin();
       }
     }
 
     // Wallets: available, pending, totalEarned, commissionDue, monthly
     match /wallets/{uid} {
       allow read: if isOwner(uid) || isAdmin();
-      // Worker can decrease available balance together with a matching payout request
-      allow update: if isOwner(uid) &&
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        isValidWalletCreate(request.resource.data)
+      );
+      // Admin update, worker decreasing available balance together with a matching payout request,
+      // or non-blocked client Approve & Release increasing worker earnings / commissionDue
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['available', 'updatedAt']) &&
-        request.resource.data.available < resource.data.available;
-      allow create, delete: if false;
+        request.resource.data.available is number &&
+        request.resource.data.available >= 0 &&
+        request.resource.data.available < resource.data.available
+      ) || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'available', 'totalEarned', 'monthly', 'commissionDue', 'updatedAt'
+        ]) &&
+        request.resource.data.get('available', 0) is number &&
+        request.resource.data.get('totalEarned', 0) is number &&
+        request.resource.data.get('commissionDue', 0) is number &&
+        request.resource.data.get('available', 0) >= resource.data.get('available', 0) &&
+        request.resource.data.get('totalEarned', 0) >= resource.data.get('totalEarned', 0) &&
+        request.resource.data.get('commissionDue', 0) >= resource.data.get('commissionDue', 0) &&
+        (!('monthly' in request.resource.data) || (
+          request.resource.data.monthly is map &&
+          request.resource.data.monthly.size() <= 120
+        )) &&
+        request.resource.data.updatedAt is timestamp
+      );
+      allow delete: if isOwner(uid) || isAdmin();
 
       // Payouts subcollection: wallets/{uid}/payouts/{payoutId}
       match /payouts/{payoutId} {
@@ -115,29 +370,273 @@ service cloud.firestore {
       }
     }
 
-    // Businesses — readable by authenticated users, writable by owner
+    function isValidBusinessCountersUpdate() {
+      let prev = resource.data.get('counters', {});
+      let next = request.resource.data.counters;
+      let prevActive = prev.get('active', 0);
+      let prevLeave = prev.get('leave', 0);
+      let prevTerm = prev.get('terminated', 0);
+      let nextActive = next.get('active', 0);
+      let nextLeave = next.get('leave', 0);
+      let nextTerm = next.get('terminated', 0);
+
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['counters']) &&
+        next is map &&
+        next.diff(prev).affectedKeys().hasOnly(['active', 'leave', 'terminated']) &&
+        nextActive is int && nextActive >= 0 &&
+        nextLeave is int && nextLeave >= 0 &&
+        nextTerm is int && nextTerm >= 0 &&
+        (
+          (nextActive == prevActive + 1 && nextLeave == prevLeave && nextTerm == prevTerm) ||
+          (nextActive + nextLeave == prevActive + prevLeave && nextTerm == prevTerm) ||
+          (nextTerm == prevTerm + 1 && nextActive + nextLeave == prevActive + prevLeave - 1)
+        );
+    }
+
+    // Businesses — Phase 1 & Phase 2 rules
     match /businesses/{uid} {
       allow read: if isAuthenticated();
-      allow write: if isOwner(uid);
-      
-      match /{document=**} {
-        allow read: if isAuthenticated();
-        allow write: if isOwner(uid);
+      allow create: if isOwner(uid) &&
+        isNotBlocked() &&
+        (!exists(/databases/$(database)/documents/users/$(uid)) ||
+         !(get(/databases/$(database)/documents/users/$(uid)).data.get('role', '') in ['client', 'worker'])) &&
+        request.resource.data.get('isVerified', false) == false &&
+        request.resource.data.get('openPosts', 0) == 0 &&
+        (!('badges' in request.resource.data) || request.resource.data.badges.get('ntnVerified', false) == false) &&
+        (!('verification' in request.resource.data) || (
+          request.resource.data.verification is map &&
+          request.resource.data.verification.status == 'draft'
+        ));
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
+        isNotBlocked() &&
+        !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+          'badges', 'isVerified', 'counters', 'openPosts', 'verification'
+        ])
+      ) || (
+        isOwner(uid) &&
+        isNotBlocked() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verification']) &&
+        resource.data.get('verification', {}).get('status', 'draft') in ['draft', 'rejected'] &&
+        request.resource.data.verification is map &&
+        request.resource.data.verification.size() <= 10 &&
+        request.resource.data.verification.status == 'submitted' &&
+        request.resource.data.verification.submittedAt == request.time &&
+        request.resource.data.verification.attempt == resource.data.get('verification', {}).get('attempt', 0) + 1 &&
+        getAfter(/databases/$(database)/documents/businesses/$(uid)/documents/secp).data.status in ['uploaded', 'approved'] &&
+        getAfter(/databases/$(database)/documents/businesses/$(uid)/documents/addressProof).data.status in ['uploaded', 'approved'] &&
+        getAfter(/databases/$(database)/documents/businesses/$(uid)/documents/contactCnic).data.status in ['uploaded', 'approved']
+      ) || (
+        isOwner(uid) &&
+        isNotBlocked() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['openPosts']) &&
+        request.resource.data.openPosts is int &&
+        request.resource.data.openPosts >= 0 &&
+        (
+          request.resource.data.openPosts == resource.data.get('openPosts', 0) + 1 ||
+          request.resource.data.openPosts == resource.data.get('openPosts', 0) - 1
+        )
+      ) || (
+        isOwner(uid) &&
+        isNotBlocked() &&
+        isValidBusinessCountersUpdate()
+      );
+      allow delete: if isAdmin();
+
+      // Private business subcollection (e.g. businesses/{uid}/private/tax)
+      match /private/{docId} {
+        allow read, delete: if isOwner(uid) || isAdmin();
+        allow create, update: if (isOwner(uid) || isAdmin()) && (
+          docId != 'tax' ||
+          !('ntnNumber' in request.resource.data) ||
+          (request.resource.data.ntnNumber is string && request.resource.data.ntnNumber.matches('^[0-9]{9}$'))
+        );
+      }
+
+      // Business verification documents (businesses/{uid}/documents/{docId})
+      match /documents/{docId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) &&
+          isNotBlocked() &&
+          docId in ['secp', 'addressProof', 'contactCnic', 'ntnCertificate'] &&
+          request.resource.data.status == 'uploaded' &&
+          request.resource.data.version == 1 &&
+          request.resource.data.url is string &&
+          request.resource.data.url.size() <= 2048 &&
+          request.resource.data.url.matches('^https://res\\.cloudinary\\.com/.*') &&
+          request.resource.data.uploadedAt == request.time;
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          docId in ['secp', 'addressProof', 'contactCnic', 'ntnCertificate'] &&
+          resource.data.status != 'approved' &&
+          request.resource.data.status == 'uploaded' &&
+          request.resource.data.version == resource.data.version + 1 &&
+          !('rejectReason' in request.resource.data) &&
+          request.resource.data.url is string &&
+          request.resource.data.url.size() <= 2048 &&
+          request.resource.data.url.matches('^https://res\\.cloudinary\\.com/.*') &&
+          request.resource.data.uploadedAt == request.time
+        );
+        allow delete: if isAdmin();
+      }
+
+      // Business bulk job posts (businesses/{uid}/jobPosts/{postId})
+      match /jobPosts/{postId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) &&
+          isNotBlocked() &&
+          get(/databases/$(database)/documents/businesses/$(uid)).data.get('verification', {}).get('status', '') == 'approved' &&
+          request.resource.data.status == 'open' &&
+          request.resource.data.positions is list &&
+          request.resource.data.positions.size() >= 1 &&
+          request.resource.data.positions.size() <= 10;
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          resource.data.status == 'open' &&
+          request.resource.data.status == 'closed'
+        );
+        allow delete: if isAdmin();
+      }
+
+      // Business hired staff subcollection (businesses/{uid}/staff/{workerId})
+      match /staff/{workerId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) &&
+          isNotBlocked() &&
+          request.resource.data.status == 'active' &&
+          getAfter(/databases/$(database)/documents/workers/$(workerId)).data.employedBy == uid;
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          (
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+              resource.data.status in ['active', 'leave'] &&
+              request.resource.data.status in ['active', 'leave']
+            ) ||
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'endedAt', 'endReason']) &&
+              resource.data.status in ['active', 'leave'] &&
+              request.resource.data.status == 'terminated' &&
+              request.resource.data.endedAt == request.time &&
+              request.resource.data.endReason is string &&
+              request.resource.data.endReason.size() > 0 &&
+              request.resource.data.endReason.size() <= 500
+            )
+          )
+        );
+        allow delete: if isAdmin();
+      }
+
+      // Business attendance records subcollection (businesses/{uid}/attendance/{dateStr}/records/{staffId})
+      match /attendance/{dateStr}/records/{staffId} {
+        allow read: if isOwner(uid) || isOwner(staffId) || isAdmin();
+        allow create, update: if isAdmin() || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+          get(/databases/$(database)/documents/businesses/$(uid)/staff/$(staffId)).data.status == 'active' &&
+          request.resource.data.status in ['present', 'late', 'absent', 'leave'] &&
+          request.resource.data.updatedAt == request.time
+        ) || (
+          isOwner(staffId) &&
+          isNotBlocked() &&
+          dateStr.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+          get(/databases/$(database)/documents/workers/$(staffId)).data.get('employedBy', '') == uid &&
+          request.resource.data.markedBy == 'self' &&
+          request.resource.data.status in ['present', 'late'] &&
+          request.resource.data.updatedAt == request.time
+        );
+        allow delete: if isAdmin();
+      }
+
+      // Business monthly stats subcollection (businesses/{uid}/stats/{monthId})
+      match /stats/{monthId} {
+        allow read, write: if isOwner(uid) || isAdmin();
+      }
+
+      // Business monthly invoices subcollection (businesses/{uid}/invoices/{invoiceId})
+      match /invoices/{invoiceId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create: if isOwner(uid) &&
+          isNotBlocked() &&
+          request.resource.data.contractId is string &&
+          request.resource.data.contractId.size() > 0 &&
+          request.resource.data.contractId.size() <= 128 &&
+          request.resource.data.month is string &&
+          request.resource.data.month.size() > 0 &&
+          request.resource.data.month.size() <= 32 &&
+          invoiceId == request.resource.data.contractId + '_' + request.resource.data.month &&
+          request.resource.data.status == 'due' &&
+          request.resource.data.amount is int &&
+          request.resource.data.amount > 0 &&
+          request.resource.data.amount == get(/databases/$(database)/documents/contracts/$(request.resource.data.contractId)).data.monthlyAmount &&
+          get(/databases/$(database)/documents/contracts/$(request.resource.data.contractId)).data.partyId == uid &&
+          request.resource.data.issuedAt == request.time;
+        allow update: if isAdmin() || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paymentId']) &&
+          resource.data.status in ['due', 'failed'] &&
+          request.resource.data.status == 'verifying' &&
+          request.resource.data.paymentId is string &&
+          request.resource.data.paymentId.size() > 0 &&
+          request.resource.data.paymentId.size() <= 128 &&
+          getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.payerId == uid &&
+          getAfter(/databases/$(database)/documents/payments/$(request.resource.data.paymentId)).data.status == 'pendingVerification'
+        ) || (
+          isOwner(uid) &&
+          isNotBlocked() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+          resource.data.status == 'failed' &&
+          request.resource.data.status == 'due'
+        );
+        allow delete: if isAdmin();
       }
     }
 
     // Jobs posted by clients
     match /jobs/{jobId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated() && request.resource.data.clientId == request.auth.uid;
+      allow create: if isAuthenticated() && (
+        (
+          request.resource.data.clientId == request.auth.uid &&
+          request.resource.data.get('source', 'client') != 'business'
+        ) || (
+          request.resource.data.get('source', 'client') == 'business' &&
+          request.resource.data.clientId == request.auth.uid &&
+          request.resource.data.businessId == request.auth.uid &&
+          get(/databases/$(database)/documents/businesses/$(request.auth.uid)).data.get('verification', {}).get('status', '') == 'approved' &&
+          request.resource.data.salaryMonthly is int &&
+          request.resource.data.salaryMonthly > 0 &&
+          request.resource.data.workersNeeded is int &&
+          request.resource.data.workersNeeded >= 1 &&
+          request.resource.data.workersNeeded <= 50 &&
+          request.resource.data.filledCount == 0 &&
+          request.resource.data.status == 'open'
+        )
+      );
       
-      // Update: client can edit their job; workers can only increment/decrement bidsCount atomically
+      // Update: client or admin can edit job; workers can only increment/decrement bidsCount atomically
       allow update: if isAuthenticated() && (
-        request.auth.uid == resource.data.clientId ||
+        isAdmin() ||
+        (
+          request.auth.uid == resource.data.clientId &&
+          (
+            request.resource.data.get('source', resource.data.get('source', 'client')) != 'business' ||
+            (
+              resource.data.get('source', 'client') == 'business' ||
+              get(/databases/$(database)/documents/businesses/$(request.auth.uid)).data.verification.status == 'approved'
+            )
+          )
+        ) ||
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bidsCount'])
       );
       
-      allow delete: if isAuthenticated() && request.auth.uid == resource.data.clientId;
+      allow delete: if isAuthenticated() && (request.auth.uid == resource.data.clientId || isAdmin());
 
       // Nested Bids path: /jobs/{jobId}/bids/{workerId}
       match /bids/{workerId} {
@@ -159,13 +658,12 @@ service cloud.firestore {
           request.resource.data.status == 'pending' &&
           request.resource.data.price is int &&
           request.resource.data.price > 0 &&
-          get(/databases/$(database)/documents/jobs/$(jobId)).data.status == 'open' &&
+          get(/databases/$(database)/documents/jobs/$(jobId)).data.get('status', 'open') in ['open', 'Open', 'Pending'] &&
           (
-            (
-              get(/databases/$(database)/documents/workers/$(workerId)).data.verification.status == 'approved' ||
-              get(/databases/$(database)/documents/workers/$(workerId)).data.verificationStatus == 'approved'
-            ) &&
-            get(/databases/$(database)/documents/workers/$(workerId)).data.isVerified == true
+            get(/databases/$(database)/documents/workers/$(workerId)).data.get('isVerified', false) == true ||
+            get(/databases/$(database)/documents/workers/$(workerId)).data.get('verificationStatus', '') in ['approved', 'verified', 'Approved', 'Verified'] ||
+            get(/databases/$(database)/documents/workers/$(workerId)).data.get('verification', {}).get('status', '') in ['approved', 'verified', 'Approved', 'Verified'] ||
+            get(/databases/$(database)/documents/workers/$(workerId)).data.get('status', '') in ['approved', 'verified', 'Approved', 'Verified']
           );
 
         // Update:
@@ -179,10 +677,23 @@ service cloud.firestore {
             request.resource.data.workerId == workerId &&
             (request.resource.data.status == 'pending' || request.resource.data.status == 'withdrawn')
           ) ||
-          // Client accept or reject
+          // Job owner (Client or Business) status transitions
           (
             request.auth.uid == get(/databases/$(database)/documents/jobs/$(jobId)).data.clientId &&
-            (request.resource.data.status == 'accepted' || request.resource.data.status == 'rejected')
+            (
+              (resource.data.status == 'pending' && request.resource.data.status in ['shortlisted', 'interview', 'rejected', 'accepted']) ||
+              (resource.data.status == 'shortlisted' && request.resource.data.status in ['interview', 'hired', 'rejected']) ||
+              (resource.data.status == 'interview' && request.resource.data.status in ['hired', 'rejected'])
+            ) &&
+            (
+              request.resource.data.status != 'hired' ||
+              (
+                request.resource.data.contractId is string &&
+                request.resource.data.contractId.size() > 0 &&
+                request.resource.data.contractId.size() <= 128 &&
+                getAfter(/databases/$(database)/documents/workers/$(workerId)).data.employedBy == request.auth.uid
+              )
+            )
           )
         );
 
@@ -190,41 +701,224 @@ service cloud.firestore {
       }
     }
 
+    // Top-level bids collection support
+    match /bids/{bidId} {
+      allow read: if isAuthenticated() && (
+        resource == null ||
+        request.auth.uid == resource.data.workerId ||
+        request.auth.uid == resource.data.clientId ||
+        isAdmin()
+      );
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.workerId ||
+        request.auth.uid == resource.data.clientId ||
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
     // Collection Group Query Rule for Bids:
     // Enables workers to query watchMyBids: collectionGroup('bids').where('workerId', isEqualTo: uid)...
     match /{path=**}/bids/{workerId} {
       allow read: if isAuthenticated() && (
         request.auth.uid == workerId ||
-        request.auth.uid == resource.data.workerId
+        resource == null ||
+        request.auth.uid == resource.data.workerId ||
+        request.auth.uid == resource.data.clientId ||
+        isAdmin()
       );
     }
     
-    // Bookings — client can create, both client+worker can read/update
+    // Promo Codes — readable by authenticated users, managed by admin, atomic usedCount +1 by non-blocked users
+    match /promoCodes/{code} {
+      allow read: if isAuthenticated();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount']) &&
+        request.resource.data.usedCount is int &&
+        request.resource.data.usedCount == resource.data.get('usedCount', 0) + 1
+      );
+    }
+
+    // Bookings — client, worker, and admin operations
+    function isValidClientBookingUpdate() {
+      let affected = request.resource.data.diff(resource.data).affectedKeys();
+      let prevStatus = resource.data.status;
+      let nextStatus = request.resource.data.status;
+      let prevPay = resource.data.get('paymentStatus', 'unpaid');
+      let nextPay = request.resource.data.get('paymentStatus', 'unpaid');
+
+      return isAuthenticated() &&
+        request.auth.uid == resource.data.clientId &&
+        isNotBlocked() &&
+        request.resource.data.clientId == resource.data.clientId &&
+        (!('workerId' in resource.data) || request.resource.data.workerId == resource.data.workerId) &&
+        (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt) &&
+        affected.hasOnly([
+          'status',
+          'updatedAt',
+          'rescheduleRequest',
+          'cancelledBy',
+          'cancelReason',
+          'cancelFee',
+          'cancelledAt',
+          'paymentStatus',
+          'paymentMethod',
+          'paymentProofUrl',
+          'promoCode',
+          'price',
+          'amount',
+          'clientReviewed',
+          'disputeId'
+        ]) &&
+        (
+          nextStatus == prevStatus ||
+          (prevStatus in ['requested', 'pending'] && nextStatus == 'cancelled' && request.resource.data.get('cancelFee', 0) == 0) ||
+          (prevStatus in ['accepted', 'confirmed', 'onTheWay'] && nextStatus == 'cancelled' && request.resource.data.get('cancelFee', 0) is number && request.resource.data.get('cancelFee', 0) >= 0) ||
+          (prevStatus == 'completedByWorker' && nextStatus in ['approved', 'paid', 'disputed'])
+        ) &&
+        (!affected.hasAny(['rescheduleRequest']) || (
+          prevStatus in ['requested', 'accepted'] &&
+          nextStatus == prevStatus &&
+          request.resource.data.rescheduleRequest is map
+        )) &&
+        (!affected.hasAny(['cancelReason']) || (
+          request.resource.data.cancelReason is string &&
+          request.resource.data.cancelReason.size() <= 1000
+        )) &&
+        (!affected.hasAny(['paymentStatus']) || (
+          (prevPay == 'unpaid' && nextPay == 'verifying') ||
+          (prevPay == 'held' && nextPay == 'refunding' && nextStatus == 'cancelled') ||
+          (prevStatus == 'completedByWorker' && nextStatus == 'paid')
+        )) &&
+        (!affected.hasAny(['price', 'amount', 'promoCode']) || prevPay == 'unpaid') &&
+        (!affected.hasAny(['promoCode']) || (
+          request.resource.data.promoCode is string &&
+          request.resource.data.promoCode.size() <= 64
+        )) &&
+        (!affected.hasAny(['clientReviewed']) || (
+          prevStatus == 'paid' &&
+          resource.data.get('clientReviewed', false) == false &&
+          request.resource.data.clientReviewed == true
+        )) &&
+        (!affected.hasAny(['disputeId']) || (
+          (nextStatus == 'disputed' || prevStatus == 'disputed') &&
+          request.resource.data.disputeId is string &&
+          request.resource.data.disputeId.size() > 0 &&
+          request.resource.data.disputeId.size() <= 128
+        ));
+    }
+
     match /bookings/{bookingId} {
-      allow create: if isAuthenticated();
-      allow read: if isAuthenticated() && (
-        request.auth.uid == resource.data.clientId ||
-        request.auth.uid == resource.data.workerId
+      allow read: if isAdmin() || (
+        isAuthenticated() &&
+        (request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.workerId)
       );
-      allow update: if isAuthenticated() && (
-        request.auth.uid == resource.data.clientId ||
-        request.auth.uid == resource.data.workerId
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.clientId == request.auth.uid &&
+        request.resource.data.status in ['requested', 'accepted', 'pending']
       );
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        request.auth.uid == resource.data.workerId
+      ) || isValidClientBookingUpdate();
+      allow delete: if isAdmin();
+
+      // Booking timeline events subcollection
+      match /events/{eventId} {
+        allow read: if isAuthenticated() && (
+          isAdmin() ||
+          request.auth.uid == get(/databases/$(database)/documents/bookings/$(bookingId)).data.clientId ||
+          request.auth.uid == get(/databases/$(database)/documents/bookings/$(bookingId)).data.workerId
+        );
+        allow create: if isAuthenticated();
+        allow update, delete: if false;
+      }
     }
     
-    // Reviews — authenticated users create, everyone reads
+    // Invoices — client, worker, and admin read; client create with paid booking verification; admin manage
+    match /invoices/{invoiceId} {
+      allow read: if isAdmin() || (
+        isAuthenticated() &&
+        (request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.workerId)
+      );
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        isValidInvoice(request.resource.data) &&
+        request.resource.data.clientId == request.auth.uid &&
+        getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status == 'paid'
+      );
+      allow update, delete: if isAdmin();
+    }
+
+    // Reviews — authenticated users read; non-blocked user creates for eligible booking or contract; immutable
     match /reviews/{reviewId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        isNotBlocked() &&
+        isValidReview(request.resource.data) &&
+        (
+          (
+            'bookingId' in request.resource.data &&
+            request.resource.data.get('direction', 'client_to_worker') == 'worker_to_client' &&
+            getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status in ['completedByWorker', 'approved', 'paid']
+          ) ||
+          (
+            'bookingId' in request.resource.data &&
+            request.resource.data.get('direction', 'client_to_worker') == 'client_to_worker' &&
+            getAfter(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.status == 'paid'
+          ) ||
+          (
+            'contractId' in request.resource.data &&
+            reviewId == request.resource.data.contractId + '_client_to_worker' &&
+            request.resource.data.fromUid == request.auth.uid &&
+            request.resource.data.get('direction', '') == 'client_to_worker'
+          )
+        );
+      allow update, delete: if false;
     }
     
     // Chats — participants only
     match /chats/{chatId} {
-      allow read, write: if isAuthenticated() && request.auth.uid in resource.data.participants;
-      allow create: if isAuthenticated();
+      allow get: if isAuthenticated() && (resource == null || request.auth.uid in resource.data.participants);
+      allow list: if isAuthenticated() && request.auth.uid in resource.data.participants;
+      allow create: if isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.participants is list &&
+        request.auth.uid in request.resource.data.participants &&
+        request.resource.data.participants.size() == 2;
+      allow update, delete: if isAuthenticated() && request.auth.uid in resource.data.participants;
       
       match /messages/{msgId} {
-        allow read, write: if isAuthenticated();
+        allow read: if isAuthenticated() &&
+          exists(/databases/$(database)/documents/chats/$(chatId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow create: if isAuthenticated() &&
+          isNotBlocked() &&
+          exists(/databases/$(database)/documents/chats/$(chatId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants &&
+          request.resource.data.senderId == request.auth.uid &&
+          (
+            !('imageUrl' in request.resource.data) ||
+            request.resource.data.imageUrl == null ||
+            (
+              request.resource.data.imageUrl is string &&
+              request.resource.data.imageUrl.size() <= 2048 &&
+              request.resource.data.imageUrl.matches('^https://res\\.cloudinary\\.com/.*')
+            )
+          );
+        allow update: if isAuthenticated() &&
+          exists(/databases/$(database)/documents/chats/$(chatId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+        allow delete: if isAuthenticated() &&
+          exists(/databases/$(database)/documents/chats/$(chatId)) &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
       }
     }
     
@@ -246,22 +940,274 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Notifications — own only
+    // Notifications — owner read/update/delete, authenticated cross-party create, admin read/delete
     match /notifications/{uid}/items/{notifId} {
-      allow read, write: if isOwner(uid);
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAuthenticated() && isNotBlocked();
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
+        isNotBlocked() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read', 'isRead'])
+      );
+      allow delete: if isOwner(uid) || isAdmin();
     }
     
-    // Payments — client or worker of that payment
+    // Payments — client, worker, payer, payee, or admin
     match /payments/{paymentId} {
       allow read: if isAuthenticated() && (
-        request.auth.uid == resource.data.clientId ||
-        request.auth.uid == resource.data.workerId
+        isAdmin() ||
+        request.auth.uid == resource.data.get('clientId', '') ||
+        request.auth.uid == resource.data.get('workerId', '') ||
+        request.auth.uid == resource.data.get('payerId', '') ||
+        request.auth.uid == resource.data.get('payeeId', '')
       );
-      allow create: if isAuthenticated();
+      allow create: if isAdmin() || (
+        isAuthenticated() && (
+          (
+            request.resource.data.get('type', '') == 'payment' &&
+            'invoiceRef' in request.resource.data
+          )
+            ? (
+              isNotBlocked() &&
+              !('clientId' in request.resource.data) &&
+              !('workerId' in request.resource.data) &&
+              request.resource.data.payerId == request.auth.uid &&
+              request.resource.data.status == 'pendingVerification' &&
+              request.resource.data.amount is int &&
+              request.resource.data.amount > 0 &&
+              request.resource.data.proofUrl is string &&
+              request.resource.data.proofUrl.size() <= 2048 &&
+              request.resource.data.proofUrl.matches('^https://res\\.cloudinary\\.com/.*') &&
+              request.resource.data.invoiceRef is map &&
+              (
+                request.resource.data.invoiceRef.get('businessId', '') == request.auth.uid ||
+                (
+                  request.resource.data.invoiceRef.get('ownerCollection', '') == 'users' &&
+                  request.resource.data.invoiceRef.get('ownerId', '') == request.auth.uid &&
+                  request.resource.data.invoiceRef.invoiceId is string &&
+                  request.resource.data.invoiceRef.invoiceId.size() > 0 &&
+                  request.resource.data.invoiceRef.invoiceId.size() <= 160 &&
+                  getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/contractInvoices/$(request.resource.data.invoiceRef.invoiceId)).data.status == 'verifying'
+                )
+              )
+            )
+            : true
+        )
+      );
       allow update: if isAuthenticated() && (
-        request.auth.uid == resource.data.clientId ||
-        request.auth.uid == resource.data.workerId
+        isAdmin() ||
+        (
+          resource.data.get('type', '') != 'payment' &&
+          !('invoiceRef' in resource.data) &&
+          (
+            request.auth.uid == resource.data.clientId ||
+            request.auth.uid == resource.data.workerId
+          )
+        )
       );
+      allow delete: if isAdmin();
+    }
+
+    // Disputes & Resolutions
+    match /disputes/{disputeId} {
+      allow read: if isAuthenticated() && (isAdmin() || request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.workerId);
+      allow create: if isAuthenticated() &&
+        isNotBlocked() &&
+        hasRequiredFields(['clientId', 'workerId', 'reason', 'description', 'status', 'createdAt']) &&
+        ('bookingId' in request.resource.data || 'contractId' in request.resource.data) &&
+        (!('bookingId' in request.resource.data) || (request.resource.data.bookingId is string && request.resource.data.bookingId.size() > 0 && request.resource.data.bookingId.size() <= 128)) &&
+        (!('contractId' in request.resource.data) || (request.resource.data.contractId is string && request.resource.data.contractId.size() > 0 && request.resource.data.contractId.size() <= 128)) &&
+        request.resource.data.status == 'open' &&
+        (request.resource.data.clientId == request.auth.uid || request.resource.data.workerId == request.auth.uid) &&
+        request.resource.data.get('raisedBy', request.auth.uid) == request.auth.uid &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() > 0 &&
+        request.resource.data.description.size() <= 3000 &&
+        (!('evidenceUrls' in request.resource.data) || (request.resource.data.evidenceUrls is list && request.resource.data.evidenceUrls.size() <= 10));
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        (request.auth.uid == resource.data.clientId || request.auth.uid == resource.data.workerId)
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Phase 3: Dispatcher Queue & Dashboard Operations
+    // Hiring Requests — client create/update, admin manage
+    match /hiringRequests/{requestId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.clientId == request.auth.uid);
+      allow create: if isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.clientId == request.auth.uid &&
+        hasRequiredFields(['clientId', 'durationType', 'location', 'monthlyBudget', 'status', 'createdAt']) &&
+        request.resource.data.durationType in ['full_time', 'part_time'] &&
+        request.resource.data.location is string &&
+        request.resource.data.location.size() > 0 &&
+        request.resource.data.location.size() <= 300 &&
+        request.resource.data.monthlyBudget is int &&
+        request.resource.data.monthlyBudget > 0 &&
+        request.resource.data.status == 'newRequest';
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        resource.data.clientId == request.auth.uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['replacementRequested']) &&
+        request.resource.data.replacementRequested is map &&
+        request.resource.data.replacementRequested.keys().hasAll(['reason', 'at']) &&
+        request.resource.data.replacementRequested.keys().hasOnly(['reason', 'at']) &&
+        request.resource.data.replacementRequested.reason is string &&
+        request.resource.data.replacementRequested.reason.size() > 0 &&
+        request.resource.data.replacementRequested.reason.size() <= 1000 &&
+        request.resource.data.replacementRequested.at is timestamp
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Contracts — party/worker read, business create on hire, admin write
+    match /contracts/{contractId} {
+      allow read: if isAdmin() || (isAuthenticated() && (resource.data.partyId == request.auth.uid || resource.data.workerId == request.auth.uid));
+      allow create: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.partyType == 'business' &&
+        request.resource.data.partyId == request.auth.uid &&
+        request.resource.data.businessId == request.auth.uid &&
+        request.resource.data.status == 'active' &&
+        request.resource.data.workerId is string &&
+        request.resource.data.workerId.size() > 0 &&
+        request.resource.data.workerId.size() <= 128 &&
+        getAfter(/databases/$(database)/documents/workers/$(request.resource.data.workerId)).data.employedBy == request.auth.uid
+      );
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        resource.data.partyType == 'business' &&
+        resource.data.partyId == request.auth.uid &&
+        resource.data.status == 'active' &&
+        (
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'endedAt', 'endReason']) &&
+            request.resource.data.status == 'ended' &&
+            request.resource.data.endedAt == request.time &&
+            request.resource.data.endReason is string &&
+            request.resource.data.endReason.size() > 0 &&
+            request.resource.data.endReason.size() <= 500
+          ) ||
+          (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['renewalDate']) &&
+            request.resource.data.renewalDate is timestamp &&
+            request.resource.data.renewalDate > resource.data.renewalDate
+          )
+        )
+      ) || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['endRequest']) &&
+        request.resource.data.endRequest is map &&
+        request.resource.data.endRequest.keys().hasAll(['by', 'reason', 'requestedAt', 'effectiveDate']) &&
+        request.resource.data.endRequest.keys().hasOnly(['by', 'reason', 'requestedAt', 'effectiveDate']) &&
+        (
+          (resource.data.partyId == request.auth.uid && request.resource.data.endRequest.by == 'client') ||
+          (resource.data.workerId == request.auth.uid && request.resource.data.endRequest.by == 'worker')
+        ) &&
+        request.resource.data.endRequest.reason is string &&
+        request.resource.data.endRequest.reason.size() > 0 &&
+        request.resource.data.endRequest.reason.size() <= 1000 &&
+        request.resource.data.endRequest.requestedAt is timestamp &&
+        request.resource.data.endRequest.effectiveDate is timestamp
+      ) || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        resource.data.partyType == 'client' &&
+        resource.data.partyId == request.auth.uid &&
+        resource.data.status == 'pending' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'confirmedAt']) &&
+        request.resource.data.status == 'active' &&
+        request.resource.data.confirmedAt == request.time
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Atomic Counters (e.g. sequence numbers, including monthlyInvoices)
+    match /counters/{counterName} {
+      allow read: if isAuthenticated() && isNotBlocked();
+      allow write: if isAuthenticated() && isNotBlocked() && (
+        !exists(/databases/$(database)/documents/counters/$(counterName))
+          ? request.resource.data.next is int && request.resource.data.next >= 1
+          : request.resource.data.next == resource.data.next + 1
+      );
+    }
+
+    // Daily Stats aggregated counters
+    match /stats/{dayId} {
+      allow read: if isAdmin();
+      allow write: if isAuthenticated(); // Enables atomic FieldValue.increment by clients, workers, and admin actions
+    }
+
+    // Broadcast announcements (readable by authenticated users, writable by admins)
+    match /broadcasts/{broadcastId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Phase 8: Operations, Analytics, Shift Handover & Escalations
+    // Shift handovers (admin only)
+    match /shifts/{shiftId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Escalations log and routing (admin only)
+    match /escalations/{escalationId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Support Tickets — owner/admin read, non-blocked (or supportTicketEnabled) user create, non-blocked reply-metadata update, admin full update/delete
+    match /supportTickets/{ticketId} {
+      function canUseSupportTickets() {
+        return isNotBlocked() || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('supportTicketEnabled', false) == true
+        );
+      }
+
+      allow read: if isAuthenticated() && (isOwner(resource.data.uid) || isAdmin());
+      allow create: if isAuthenticated() &&
+        canUseSupportTickets() &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.description is string &&
+        request.resource.data.description.size() > 0 &&
+        request.resource.data.description.size() <= 1000;
+      allow update: if isAdmin() || (
+        isAuthenticated() &&
+        isNotBlocked() &&
+        isOwner(resource.data.uid) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'lastMessageAt', 'updatedAt'])
+      );
+      allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && (isOwner(get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.uid) || isAdmin());
+        allow create: if isAuthenticated() && (
+          isAdmin() || (
+            canUseSupportTickets() &&
+            isOwner(get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.uid) &&
+            !(get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.get('status', 'open') in ['closed', 'resolved', 'rejected', 'suspended']) &&
+            get(/databases/$(database)/documents/supportTickets/$(ticketId)).data.get('suspended', false) != true &&
+            request.resource.data.senderId == request.auth.uid &&
+            request.resource.data.text is string &&
+            request.resource.data.text.size() > 0 &&
+            request.resource.data.text.size() <= 2000
+          )
+        );
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    // Permanently banned phone numbers (read by authenticated users/clients on check, writable only by admin)
+    match /bannedPhones/{phone} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }

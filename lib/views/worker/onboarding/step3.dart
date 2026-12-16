@@ -14,6 +14,18 @@ import 'package:sahulatgher/models/worker/onboarding/step3.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/onboarding/step3.dart';
 
+class _Step3UploadingNotifier extends AutoDisposeNotifier<bool> {
+  @override
+  bool build() => false;
+
+  void setUploading(bool value) => state = value;
+}
+
+final _step3UploadingProvider =
+    NotifierProvider.autoDispose<_Step3UploadingNotifier, bool>(
+  _Step3UploadingNotifier.new,
+);
+
 class WorkerOnboardingStep3Screen extends ConsumerStatefulWidget {
   const WorkerOnboardingStep3Screen({super.key});
 
@@ -24,8 +36,6 @@ class WorkerOnboardingStep3Screen extends ConsumerStatefulWidget {
 
 class _WorkerOnboardingStep3ScreenState
     extends ConsumerState<WorkerOnboardingStep3Screen> {
-  bool _isUploading = false;
-
   Future<void> _pickPhoto() async {
     final file = await ImagePickerHelper.pickImageWithDialog(context);
     if (file == null) return;
@@ -84,7 +94,7 @@ class _WorkerOnboardingStep3ScreenState
       return;
     }
 
-    setState(() => _isUploading = true);
+    ref.read(_step3UploadingProvider.notifier).setUploading(true);
     try {
       final cloudinary = ref.read(cloudinaryServiceProvider);
       final res = await cloudinary.uploadImage(fileObj, folder: 'workers/portfolio');
@@ -125,7 +135,9 @@ class _WorkerOnboardingStep3ScreenState
         );
       }
     } finally {
-      if (mounted) setState(() => _isUploading = false);
+      if (mounted) {
+        ref.read(_step3UploadingProvider.notifier).setUploading(false);
+      }
     }
   }
 
@@ -232,7 +244,7 @@ class _WorkerOnboardingStep3ScreenState
 
                       const SizedBox(height: 18),
 
-                      if (_isUploading)
+                      if (ref.watch(_step3UploadingProvider))
                         const Padding(
                           padding: EdgeInsets.symmetric(vertical: 20),
                           child: Center(

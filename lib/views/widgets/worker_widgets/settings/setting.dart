@@ -353,6 +353,8 @@ class WorkerSettingsOptionsCard extends ConsumerWidget {
   final VoidCallback onLocation;
   final VoidCallback onSupport;
   final VoidCallback? onCertificates;
+  final VoidCallback? onPayout;
+  final VoidCallback? onDeleteAccount;
 
   const WorkerSettingsOptionsCard({
     super.key,
@@ -361,6 +363,8 @@ class WorkerSettingsOptionsCard extends ConsumerWidget {
     required this.onLocation,
     required this.onSupport,
     this.onCertificates,
+    this.onPayout,
+    this.onDeleteAccount,
   });
 
   @override
@@ -413,6 +417,30 @@ class WorkerSettingsOptionsCard extends ConsumerWidget {
             subtitle: strings.contactSupportTeam,
             onTap: onSupport,
           ),
+          if (onPayout != null) ...[
+            const Divider(height: 1, color: Color(0xFFF3F4F6)),
+            WorkerSettingsTile(
+              icon: Icons.account_balance_wallet_outlined,
+              title: strings.isUrdu ? 'رقم وصولی کا کھاتہ' : 'Payout Account',
+              subtitle: strings.isUrdu
+                  ? 'جاز کیش، ایزی پیسہ یا بینک'
+                  : 'JazzCash, Easypaisa or Bank',
+              onTap: onPayout!,
+            ),
+          ],
+          if (onDeleteAccount != null) ...[
+            const Divider(height: 1, color: Color(0xFFF3F4F6)),
+            WorkerSettingsTile(
+              icon: Icons.person_off_outlined,
+              title: strings.isUrdu
+                  ? 'اکاؤنٹ ختم کرنے کی درخواست'
+                  : 'Request Account Deletion',
+              subtitle: strings.isUrdu
+                  ? 'اکاؤنٹ اور ڈیٹا ختم کرنے کی درخواست'
+                  : 'Request deletion of your account and data',
+              onTap: onDeleteAccount!,
+            ),
+          ],
         ],
       ),
     );

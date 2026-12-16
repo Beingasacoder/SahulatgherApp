@@ -48,6 +48,7 @@ class WorkerAvailabilityToggle extends StatelessWidget {
   final bool value;
   final VoidCallback onChanged;
   final bool isOnline;
+  final bool showUrgentBadge;
 
   const WorkerAvailabilityToggle({
     super.key,
@@ -56,102 +57,111 @@ class WorkerAvailabilityToggle extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.isOnline = false,
+    this.showUrgentBadge = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: isOnline ? const Color(0xFFF0FDF4) : Colors.white,
+    final activeGreen = isOnline && value;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onChanged,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: isOnline ? const Color(0xFF86EFAC) : const Color(0xFFE5E7EB),
-          width: 1.2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            color: activeGreen ? const Color(0xFFF0FDF4) : Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: activeGreen
+                  ? const Color(0xFF86EFAC)
+                  : const Color(0xFFE5E7EB),
+              width: 1.2,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: isOnline
-                              ? const Color(0xFF166534)
-                              : AppColors.navy,
-                        ),
-                      ),
-                    ),
-                    if (!isOnline) ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7ED),
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: const Text(
-                          'URGENT',
-                          style: TextStyle(
-                            color: Color(0xFFEA580C),
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: activeGreen
+                                  ? const Color(0xFF166534)
+                                  : AppColors.navy,
+                            ),
                           ),
                         ),
+                        if (showUrgentBadge) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF7ED),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: const Text(
+                              'URGENT',
+                              style: TextStyle(
+                                color: Color(0xFFEA580C),
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: activeGreen
+                            ? const Color(0xFF15803D)
+                            : const Color(0xFF6B7280),
                       ),
-                    ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 3),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    color: isOnline
-                        ? const Color(0xFF15803D)
-                        : const Color(0xFF6B7280),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          GestureDetector(
-            onTap: onChanged,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 52,
-              height: 32,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: value ? AppColors.green : const Color(0xFFD1D5DB),
-                borderRadius: BorderRadius.circular(16),
               ),
-              child: AnimatedAlign(
+              AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  width: 26,
-                  height: 26,
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: Colors.white,
+                width: 52,
+                height: 32,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: value ? AppColors.green : const Color(0xFFD1D5DB),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: AnimatedAlign(
+                  duration: const Duration(milliseconds: 200),
+                  alignment:
+                      value ? Alignment.centerRight : Alignment.centerLeft,
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

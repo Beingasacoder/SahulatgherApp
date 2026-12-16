@@ -2,9 +2,11 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/services/bid_repository.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/worker/onboarding/bottom_nav/worker_dashbord.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/my_bids_provider.dart';
 
 class WorkerDashboardHeader extends ConsumerWidget {
   final WorkerDashboardModel dashboard;
@@ -36,7 +38,7 @@ class WorkerDashboardHeader extends ConsumerWidget {
         ? customName
         : (dashboard.workerName.isNotEmpty
             ? dashboard.workerName
-            : 'Muhammad Asif');
+            : (strings.isUrdu ? 'کاریگر' : 'Worker'));
     final displayGreeting =
         strings.isUrdu ? 'السلام علیکم،' : 'Assalam-o-Alaikum,';
     final pic = profilePicUrl?.trim();
@@ -112,10 +114,17 @@ class WorkerDashboardHeader extends ConsumerWidget {
                                 : null,
                           ),
                           child: !hasPic
-                              ? const Icon(
-                                  Icons.person_rounded,
-                                  color: Colors.white,
-                                  size: 26,
+                              ? Center(
+                                  child: Text(
+                                    displayName.trim().isNotEmpty
+                                        ? displayName.trim()[0].toUpperCase()
+                                        : 'W',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 )
                               : null,
                         ),
@@ -208,17 +217,19 @@ class WorkerDashboardMetricCard extends StatelessWidget {
   final String title;
   final String value;
   final Color valueColor;
+  final VoidCallback? onTap;
 
   const WorkerDashboardMetricCard({
     super.key,
     required this.title,
     required this.value,
     required this.valueColor,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final card = Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -259,6 +270,19 @@ class WorkerDashboardMetricCard extends StatelessWidget {
         ],
       ),
     );
+
+    if (onTap != null) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: card,
+        ),
+      );
+    }
+
+    return card;
   }
 }
 
@@ -445,6 +469,17 @@ class WorkerDashboardJobCard extends ConsumerWidget {
                             ),
                           ),
                         ),
+                        if (job.distanceKm != null) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            '${job.distanceKm!.toStringAsFixed(1)} km',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF15803D),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],
@@ -455,35 +490,51 @@ class WorkerDashboardJobCard extends ConsumerWidget {
 
           const SizedBox(height: 4),
 
-          // Bottom Action: Compact [Place a Bid] Button on left corner
+          // Bottom Action: Compact [Place a Bid] / [Update Bid] Button on left corner
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 18),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: SizedBox(
-                height: 42,
-                child: ElevatedButton(
-                  onPressed: onBidTap ?? onTap,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.splashBackground,
-                    foregroundColor: Colors.white,
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
+              child: Builder(
+                builder: (context) {
+                  final strings = ref.watch(appStringsProvider);
+                  final hasBid = ref.watch(myBidsProvider).bids.any(
+                        (b) =>
+                            b.jobId == job.id &&
+                            b.status != BidStatus.withdrawn,
+                      );
+                  return SizedBox(
+                    height: 42,
+                    child: ElevatedButton(
+                      onPressed: onBidTap ?? onTap,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: hasBid
+                            ? AppColors.green
+                            : AppColors.splashBackground,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 22, vertical: 10),
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
+                      child: Text(
+                        hasBid
+                            ? (strings.isUrdu
+                                ? 'بولی اپڈیٹ کریں'
+                                : 'Update Bid')
+                            : (strings.isUrdu ? 'بولی لگائیں' : 'Place a Bid'),
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Place a Bid',
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ),
+                  );
+                },
               ),
             ),
           ),

@@ -33,12 +33,14 @@ class WorkerBookingTimelineModel {
   final String label;
   final String? urduLabel;
   final bool hasConnector;
+  final List<String> photos;
 
   const WorkerBookingTimelineModel({
     required this.time,
     required this.label,
     this.urduLabel,
     required this.hasConnector,
+    this.photos = const [],
   });
 }
 

@@ -3,12 +3,14 @@ class ChatModel {
   final String lastMessage;
   final String time;
   final bool isUnread;
+  final String? photoUrl;
 
   const ChatModel({
     required this.name,
     required this.lastMessage,
     required this.time,
     this.isUnread = false,
+    this.photoUrl,
   });
 
   String get initials {

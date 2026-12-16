@@ -84,6 +84,11 @@ class WorkerRatingSummary extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final overall = ref.watch(workerOverallRatingProvider);
+    final ratingStr =
+        overall.rating > 0 ? overall.rating.toStringAsFixed(1) : '0.0';
+    final reviewsCountStr =
+        '${overall.totalCount} ${strings.isUrdu ? 'جائزے' : 'reviews'}';
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -91,9 +96,9 @@ class WorkerRatingSummary extends ConsumerWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              '4.8',
-              style: TextStyle(
+            Text(
+              ratingStr,
+              style: const TextStyle(
                 fontSize: 44,
                 fontWeight: FontWeight.w800,
                 color: AppColors.navy,
@@ -104,8 +109,12 @@ class WorkerRatingSummary extends ConsumerWidget {
             Row(
               children: List.generate(
                 5,
-                (index) => const Icon(
-                  Icons.star_rounded,
+                (index) => Icon(
+                  index < overall.rating.floor()
+                      ? Icons.star_rounded
+                      : (index < overall.rating
+                          ? Icons.star_half_rounded
+                          : Icons.star_outline_rounded),
                   color: AppColors.orange,
                   size: 18,
                 ),
@@ -113,7 +122,7 @@ class WorkerRatingSummary extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              strings.isUrdu ? '127 جائزے' : '127 reviews',
+              reviewsCountStr,
               style: const TextStyle(
                 fontSize: 12.5,
                 color: Color(0xFF6B7280),

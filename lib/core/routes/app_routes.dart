@@ -17,6 +17,8 @@ class AppRoutes {
   static const String clientMainShell = '/client/main';
   static const String clientHome = '/client/home';
   static const String clientCategoryGrid = '/client/category-grid';
+  static const String clientSubcategories = '/client/subcategories';
+  static const String clientSavedWorkers = '/client/saved-workers';
   static const String clientElectrician = '/client/electrician';
   static const String clientMapSearch = '/client/map-search';
   static const String clientConfirmBooking = '/client/confirm-booking';
@@ -41,6 +43,7 @@ class AppRoutes {
   static const String clientComplaint = '/client/complaint';
   static const String clientSearchFilter = '/client/search-filter';
   static const String clientHousehold = '/client/household';
+  static const String clientWorkerAssigned = '/client/worker-assigned';
   static const String clientJobPost = '/client/job-post';
   static const String clientReview = '/client/review';
   static const String clientWorkerDetail = '/client/worker-detail';
@@ -57,6 +60,7 @@ class AppRoutes {
   static const String workerBids = '/worker/bids';
   static const String workerSubmitBid = '/worker/submit-bid';
   static const String workerActiveJobs = '/worker/active-jobs';
+  static const String workerMeriActiveJobs = '/worker/meri-active-jobs';
   static const String workerBookingDetail = '/worker/booking-detail';
   static const String workerAvailability = '/worker/availability';
   static const String workerNotifications = '/worker/notifications';

@@ -198,14 +198,18 @@ class WorkerEarningsProfile extends ConsumerWidget {
 class WorkerEarningSummaryCards extends ConsumerWidget {
   final String monthlyEarning;
   final String totalEarning;
+  final String? availableBalance;
+  final String? pendingBalance;
 
   const WorkerEarningSummaryCards({
     super.key,
     required this.monthlyEarning,
     required this.totalEarning,
+    this.availableBalance,
+    this.pendingBalance,
   });
 
-  Widget _summaryCard(String title, String amount) {
+  Widget _summaryCard(String title, String amount, {String? subtitle}) {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
@@ -239,6 +243,19 @@ class WorkerEarningSummaryCards extends ConsumerWidget {
                 ),
               ),
             ),
+            if (subtitle != null && subtitle.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFFFDE68A),
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -248,13 +265,22 @@ class WorkerEarningSummaryCards extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
-    final titleThisMonth =
-        strings.isUrdu ? 'اس مہینے کی کمائی' : "This Month's Earnings";
+    final titlePrimary = availableBalance != null
+        ? (strings.isUrdu ? 'دستیاب بیلنس (Available)' : 'Available Balance')
+        : (strings.isUrdu ? 'اس مہینے کی کمائی' : "This Month's Earnings");
+    final primaryAmount = availableBalance ?? monthlyEarning;
+
     final titleTotal = strings.isUrdu ? 'کل کمائی (Total)' : 'Total Earnings';
+
+    final pendingSubtitle = (pendingBalance != null && pendingBalance != 'Rs 0')
+        ? (strings.isUrdu
+            ? 'زیر التواء: $pendingBalance'
+            : 'Pending: $pendingBalance')
+        : null;
 
     return Row(
       children: [
-        _summaryCard(titleThisMonth, monthlyEarning),
+        _summaryCard(titlePrimary, primaryAmount, subtitle: pendingSubtitle),
         const SizedBox(width: 14),
         _summaryCard(titleTotal, totalEarning),
       ],
@@ -343,7 +369,11 @@ class _EarningsChartPainter extends CustomPainter {
     final chartWidth = size.width - leftSpace - rightSpace;
     final chartHeight = size.height - topSpace - bottomSpace;
 
-    const maxValue = 50000.0;
+    final double highestAmount = data.fold<double>(
+      0.0,
+      (prev, el) => el.amount > prev ? el.amount : prev,
+    );
+    final maxValue = highestAmount > 50000.0 ? highestAmount * 1.15 : 50000.0;
 
     final gridPaint = Paint()
       ..color = const Color(0xFFE8EDF0)

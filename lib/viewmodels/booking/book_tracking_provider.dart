@@ -1,10 +1,23 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sahulatgher/models/booking/book_tracking.dart';
 
 class BookTrackingNotifier extends Notifier<BookingTrackingModel> {
   @override
   BookingTrackingModel build() {
-    return demoTracking;
+    return const BookingTrackingModel(
+      bookingId: '',
+      workerName: '',
+      workerCategory: '',
+      workerUrduCategory: '',
+      workerRating: '0.0',
+      workerImage: '',
+      workerPhone: '',
+      workerLocation: LatLng(31.5204, 74.3587),
+      customerLocation: LatLng(31.5204, 74.3587),
+      currentStep: 0,
+      estimatedTime: '20 mins',
+    );
   }
 
   void setBookingId(String id) {

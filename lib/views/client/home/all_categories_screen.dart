@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/category_cache_service.dart';
+import 'package:sahulatgher/models/firebase/category_firebase_model.dart';
 import 'package:sahulatgher/viewmodels/home/categories_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/utils/household_category_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/service_category_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
@@ -11,7 +14,28 @@ import 'package:sahulatgher/theme/app_color.dart';
 class AllCategoriesScreen extends ConsumerWidget {
   const AllCategoriesScreen({super.key});
 
-  void _onCategoryTap(BuildContext context, ServiceCategoryItem item) {
+  void _onCategoryTap(
+    BuildContext context,
+    ServiceCategoryItem item,
+    List<CategoryFirebaseModel> liveCats,
+  ) {
+    if (isHouseholdCategory(item.englishName)) {
+      Navigator.of(context, rootNavigator: true).pushNamed(
+        AppRoutes.clientHousehold,
+        arguments: item.englishName,
+      );
+      return;
+    }
+    final match = liveCats.where(
+      (c) => c.nameEn.toLowerCase() == item.englishName.toLowerCase(),
+    );
+    if (match.isNotEmpty && match.first.subCount > 0) {
+      Navigator.of(context).pushNamed(
+        AppRoutes.clientSubcategories,
+        arguments: match.first,
+      );
+      return;
+    }
     Navigator.of(context).pushNamed(
       AppRoutes.clientElectrician,
       arguments: item.englishName,
@@ -21,6 +45,7 @@ class AllCategoriesScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sections = ref.watch(clientCategoriesProvider);
+    final liveCats = ref.watch(mainCategoriesProvider).value ?? const [];
     final strings = ref.watch(appStringsProvider);
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -70,7 +95,8 @@ class AllCategoriesScreen extends ConsumerWidget {
                       _CategorySectionWidget(
                         section: sections[s],
                         isGroupedCard: s == 0,
-                        onItemTap: (item) => _onCategoryTap(context, item),
+                        onItemTap: (item) =>
+                            _onCategoryTap(context, item, liveCats),
                       ),
                       if (s != sections.length - 1)
                         const SizedBox(height: 24),

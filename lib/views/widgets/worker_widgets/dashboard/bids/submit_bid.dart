@@ -1,7 +1,11 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
+import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_bids.dart';
 
 class WorkerSubmitBidHeader extends ConsumerWidget {
   const WorkerSubmitBidHeader({super.key, required this.onBack});
@@ -44,11 +48,26 @@ class WorkerSubmitBidHeader extends ConsumerWidget {
 }
 
 class WorkerBidJobTag extends ConsumerWidget {
-  const WorkerBidJobTag({super.key});
+  final String? title;
+  final String? estimatedBudget;
+
+  const WorkerBidJobTag({
+    super.key,
+    this.title,
+    this.estimatedBudget,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+
+    final displayTitle = (title != null && title!.trim().isNotEmpty)
+        ? title!.trim()
+        : (isUrdu ? 'مطلوبہ کام' : 'Service Request');
+    final budgetText = (estimatedBudget != null && estimatedBudget!.trim().isNotEmpty)
+        ? ' • ${isUrdu ? 'کلائنٹ بجٹ: ' : 'Client Budget: '}$estimatedBudget'
+        : '';
 
     return Container(
       width: double.infinity,
@@ -58,13 +77,23 @@ class WorkerBidJobTag extends ConsumerWidget {
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFE5E7EB)),
       ),
-      child: Text(
-        strings.isUrdu ? 'وائرنگ کا مسئلہ — اسی دن' : 'Wiring Issue — Same Day',
-        style: const TextStyle(
-          fontSize: 13,
-          color: Color(0xFF6B7280),
-          fontWeight: FontWeight.w500,
-        ),
+      child: Row(
+        children: [
+          const Icon(Icons.work_outline, size: 16, color: AppColors.green),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '$displayTitle$budgetText',
+              style: const TextStyle(
+                fontSize: 13,
+                color: Color(0xFF374151),
+                fontWeight: FontWeight.w600,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -251,43 +280,169 @@ class WorkerBidMessageField extends ConsumerWidget {
   }
 }
 
+/// Dynamic portfolio image gallery with add and remove actions
 class WorkerBidPortfolio extends StatelessWidget {
-  const WorkerBidPortfolio({super.key});
+  final List<String> existingUrls;
+  final List<File> images;
+  final VoidCallback onAddImage;
+  final ValueChanged<int> onRemoveImage;
+  final ValueChanged<int>? onRemoveExisting;
+
+  const WorkerBidPortfolio({
+    super.key,
+    this.existingUrls = const [],
+    this.images = const [],
+    required this.onAddImage,
+    required this.onRemoveImage,
+    this.onRemoveExisting,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        _portfolioItem(
-          background: const Color(0xFFFFF7ED),
-          border: const Color(0xFFFED7AA),
-          child: const Icon(
-            Icons.add_rounded,
-            color: AppColors.orange,
-            size: 26,
-          ),
-        ),
-        const SizedBox(width: 10),
-        _portfolioItem(
-          background: const Color(0xFFE5E7EB),
-          border: const Color(0xFFE5E7EB),
-          child: const Icon(
-            Icons.handyman_rounded,
-            color: Color(0xFFDC2626),
-            size: 28,
-          ),
-        ),
-        const SizedBox(width: 10),
-        _portfolioItem(
-          background: const Color(0xFFE5E7EB),
-          border: const Color(0xFFE5E7EB),
-          child: const Icon(
-            Icons.electrical_services_rounded,
-            color: Color(0xFF374151),
-            size: 28,
-          ),
-        ),
-      ],
+    final totalCount = existingUrls.length + images.length;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          if (totalCount < 5)
+            InkWell(
+              onTap: onAddImage,
+              borderRadius: BorderRadius.circular(8),
+              child: _portfolioItem(
+                background: const Color(0xFFFFF7ED),
+                border: const Color(0xFFFED7AA),
+                child: const Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.add_a_photo_outlined,
+                      color: AppColors.orange,
+                      size: 24,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          for (int i = 0; i < existingUrls.length; i++) ...[
+            const SizedBox(width: 10),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      existingUrls[i],
+                      fit: BoxFit.cover,
+                      width: 58,
+                      height: 58,
+                      errorBuilder: (_, __, ___) => const Icon(
+                        Icons.broken_image_outlined,
+                        color: Color(0xFF94A3B8),
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+                if (onRemoveExisting != null)
+                  Positioned(
+                    top: -6,
+                    right: -6,
+                    child: GestureDetector(
+                      onTap: () => onRemoveExisting!(i),
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFDC2626),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.close,
+                          size: 13,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          for (int i = 0; i < images.length; i++) ...[
+            const SizedBox(width: 10),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.file(
+                      images[i],
+                      fit: BoxFit.cover,
+                      width: 58,
+                      height: 58,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: -6,
+                  right: -6,
+                  child: GestureDetector(
+                    onTap: () => onRemoveImage(i),
+                    child: Container(
+                      width: 20,
+                      height: 20,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFDC2626),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        size: 13,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (existingUrls.isEmpty && images.isEmpty) ...[
+            const SizedBox(width: 10),
+            _portfolioItem(
+              background: const Color(0xFFF8FAFC),
+              border: const Color(0xFFE2E8F0),
+              child: const Icon(
+                Icons.image_outlined,
+                color: Color(0xFF94A3B8),
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 10),
+            _portfolioItem(
+              background: const Color(0xFFF8FAFC),
+              border: const Color(0xFFE2E8F0),
+              child: const Icon(
+                Icons.image_outlined,
+                color: Color(0xFF94A3B8),
+                size: 26,
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 
@@ -315,6 +470,23 @@ class WorkerVerifiedProfileBanner extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    final user = ref.watch(currentUserProfileProvider).value;
+    final overallRating = ref.watch(workerOverallRatingProvider);
+
+    final name = worker?.name.trim().isNotEmpty == true
+        ? worker!.name
+        : (user?.name?.trim().isNotEmpty == true
+            ? user!.name!
+            : (strings.isUrdu ? 'کاریگر' : 'Worker'));
+    final profession = worker?.profession.trim().isNotEmpty == true
+        ? worker!.profession
+        : (strings.isUrdu ? 'کاریگر' : 'Worker');
+    final realRating = overallRating.rating > 0
+        ? overallRating.rating
+        : (worker?.rating ?? 0.0);
+    final rating = realRating.toStringAsFixed(1);
+    final jobs = worker?.totalJobs ?? 0;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -337,8 +509,10 @@ class WorkerVerifiedProfileBanner extends ConsumerWidget {
               children: [
                 Text(
                   strings.isUrdu
-                      ? 'بطور محمد علی — ماہر الیکٹریشن'
-                      : 'As Muhammad Ali — Pro Electrician',
+                      ? 'بطور $name — $profession'
+                      : 'As $name — $profession',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -348,8 +522,8 @@ class WorkerVerifiedProfileBanner extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(
                   strings.isUrdu
-                      ? '★ 4.8 ریٹنگ | 42 کام مکمل'
-                      : '★ 4.8 Rating | 42 Jobs Completed',
+                      ? '★ $rating ریٹنگ | $jobs کام مکمل'
+                      : '★ $rating Rating | $jobs Jobs Completed',
                   style: const TextStyle(fontSize: 11.5, color: Color(0xFF15803D)),
                 ),
               ],
@@ -366,14 +540,17 @@ class WorkerSubmitBidButton extends ConsumerWidget {
     super.key,
     required this.onPressed,
     this.isLoading = false,
+    this.label,
   });
 
   final VoidCallback onPressed;
   final bool isLoading;
+  final String? label;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final buttonText = label ?? strings.submitBid;
 
     return SizedBox(
       width: double.infinity,
@@ -399,7 +576,7 @@ class WorkerSubmitBidButton extends ConsumerWidget {
                 ),
               )
             : Text(
-                strings.submitBid,
+                buttonText,
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,

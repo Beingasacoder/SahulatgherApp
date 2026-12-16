@@ -3,7 +3,7 @@ import 'package:sahulatgher/models/chat_nav/chat_model.dart';
 import 'package:sahulatgher/models/chat_nav/home_chat.dart';
 
 final chatProvider = Provider<List<ChatModel>>((ref) {
-  return demoChats;
+  return const [];
 });
 
 // chat provider
@@ -16,7 +16,7 @@ final chatMessageProvider =
 class ChatMessageNotifier extends Notifier<List<ChatMessageModel>> {
   @override
   List<ChatMessageModel> build() {
-    return demoMessages;
+    return const [];
   }
 
   void sendMessage(String text) {

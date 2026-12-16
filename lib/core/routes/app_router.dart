@@ -22,6 +22,7 @@ import 'package:sahulatgher/models/worker_detail.dart';
 import 'package:sahulatgher/views/client/home/confirm_booking.dart';
 import 'package:sahulatgher/views/client/home/booking.dart';
 import 'package:sahulatgher/views/client/home/household_worker.dart';
+import 'package:sahulatgher/views/client/booking/worker_assigned_screen.dart';
 import 'package:sahulatgher/views/client/home/post_secreen.dart';
 import 'package:sahulatgher/views/client/home/rating.dart';
 import 'package:sahulatgher/views/client/home/surch_filer.dart';
@@ -32,7 +33,8 @@ import 'package:sahulatgher/views/client/booking/my_booking.dart';
 import 'package:sahulatgher/views/client/booking/booking_change.dart';
 import 'package:sahulatgher/views/client/booking/book_tracking.dart';
 import 'package:sahulatgher/views/client/booking/job_detail_secreen.dart';
-import 'package:sahulatgher/views/client/chat_nav/chat_screen.dart' as client_chat;
+import 'package:sahulatgher/views/client/chat_nav/chat_screen.dart'
+    as client_chat;
 import 'package:sahulatgher/views/client/chat_nav/home_screen.dart';
 import 'package:sahulatgher/views/client/profile/adress_screen.dart';
 import 'package:sahulatgher/views/client/profile/complain_secreen.dart';
@@ -54,6 +56,7 @@ import 'package:sahulatgher/views/worker/onboarding/step4.dart';
 import 'package:sahulatgher/views/worker/verification/worker_verification.dart';
 import 'package:sahulatgher/views/worker/mianshell_worker.dart' as worker_shell;
 import 'package:sahulatgher/views/worker/dashbord/active_jobs.dart';
+import 'package:sahulatgher/views/worker/dashbord/meri_active_jobs.dart';
 import 'package:sahulatgher/views/worker/dashbord/bids/worker_detail_widget.dart';
 import 'package:sahulatgher/views/worker/dashbord/avalibility.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_big.dart';
@@ -63,7 +66,8 @@ import 'package:sahulatgher/views/worker/dashbord/worker_job_compleat.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_notifecation.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_profile.dart';
 import 'package:sahulatgher/views/worker/dashbord/bids/submit_bid.dart';
-import 'package:sahulatgher/views/worker/dashbord/chat/chat_screen.dart' as worker_chat;
+import 'package:sahulatgher/views/worker/dashbord/chat/chat_screen.dart'
+    as worker_chat;
 import 'package:sahulatgher/views/worker/dashbord/chat/massage_list.dart';
 import 'package:sahulatgher/views/worker/dashbord/profile/profile_edit.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_profile/rating_profile.dart';
@@ -72,9 +76,12 @@ import 'package:sahulatgher/views/worker/dashbord/settings/payout.dart';
 import 'package:sahulatgher/views/worker/dashbord/settings/seeting.dart';
 
 // Business Screens
-import 'package:sahulatgher/views/business/bussiness_routing.dart' as business_shell;
-import 'package:sahulatgher/views/business/jobs_post/chat_screen.dart' as business_chat;
-import 'package:sahulatgher/views/business/jobs_post/job_detailed.dart' as business_job;
+import 'package:sahulatgher/views/business/bussiness_routing.dart'
+    as business_shell;
+import 'package:sahulatgher/views/business/jobs_post/chat_screen.dart'
+    as business_chat;
+import 'package:sahulatgher/views/business/jobs_post/job_detailed.dart'
+    as business_job;
 import 'package:sahulatgher/views/business/jobs_post/job_post.dart';
 import 'package:sahulatgher/views/business/profile_managment/business_alert.dart';
 import 'package:sahulatgher/views/business/profile_managment/business_invoice.dart';
@@ -85,12 +92,17 @@ import 'package:sahulatgher/views/business/rejester/rejister_screen.dart';
 import 'package:sahulatgher/views/business/staff/staff.dart';
 import 'package:sahulatgher/views/business/staff/staff_management.dart';
 
+import 'package:sahulatgher/models/firebase/address_model.dart';
+import 'package:sahulatgher/models/firebase/category_firebase_model.dart';
+import 'package:sahulatgher/views/client/home/saved_workers_screen.dart';
+import 'package:sahulatgher/views/client/home/subcategory_list_screen.dart';
 import 'app_routes.dart';
 
 class AppRouter {
   AppRouter._();
 
-  static final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -118,7 +130,11 @@ class AppRouter {
         return _buildRoute(const LocationPermissionScreen(), settings);
 
       case AppRoutes.addAddress:
-        return _buildRoute(const AddAddressScreen(), settings);
+        final addrArg = settings.arguments is AddressModel
+            ? settings.arguments as AddressModel
+            : null;
+        return _buildRoute(
+            AddAddressScreen(existingAddress: addrArg), settings);
 
       case AppRoutes.roleSelection:
         return _buildRoute(const RoleSelectionScreen(), settings);
@@ -133,32 +149,49 @@ class AppRouter {
       case AppRoutes.clientCategoryGrid:
         return _buildRoute(const AllCategoriesScreen(), settings);
 
+      case AppRoutes.clientSubcategories:
+        final parentCat = settings.arguments is CategoryFirebaseModel
+            ? settings.arguments as CategoryFirebaseModel
+            : null;
+        return _buildRoute(SubcategoryListScreen(parent: parentCat), settings);
+
+      case AppRoutes.clientSavedWorkers:
+        return _buildRoute(const SavedWorkersScreen(), settings);
+
       case AppRoutes.clientElectrician:
-        final categoryArg = settings.arguments is String ? settings.arguments as String : null;
+        final categoryArg =
+            settings.arguments is String ? settings.arguments as String : null;
         return _buildRoute(ElectricianScreen(category: categoryArg), settings);
 
       case AppRoutes.clientMapSearch:
-        final mapCategory = settings.arguments is String ? settings.arguments as String : null;
+        final mapCategory =
+            settings.arguments is String ? settings.arguments as String : null;
         return _buildRoute(MapSearchScreen(category: mapCategory), settings);
 
       case AppRoutes.clientConfirmBooking:
         final bookingArg = settings.arguments is ConfirmBookingModel
             ? settings.arguments as ConfirmBookingModel
             : null;
-        return _buildRoute(ConfirmBookingScreen(customBooking: bookingArg), settings);
+        return _buildRoute(
+            ConfirmBookingScreen(customBooking: bookingArg), settings);
 
       case AppRoutes.clientBookingSuccess:
         final bookingSuccessArg = settings.arguments is ConfirmBookingModel
             ? settings.arguments as ConfirmBookingModel
             : null;
-        return _buildRoute(BookingSuccessScreen(booking: bookingSuccessArg), settings);
+        return _buildRoute(
+            BookingSuccessScreen(booking: bookingSuccessArg), settings);
 
       case AppRoutes.clientBookTracking:
-        final bookingIdArg = settings.arguments is String ? settings.arguments as String : null;
-        return _buildRoute(BookTrackingScreen(bookingId: bookingIdArg), settings);
+        final bookingIdArg =
+            settings.arguments is String ? settings.arguments as String : null;
+        return _buildRoute(
+            BookTrackingScreen(bookingId: bookingIdArg), settings);
 
       case AppRoutes.clientJobDetail:
-        return _buildRoute(const JobDetailsScreen(), settings);
+        final jobIdArg =
+            settings.arguments is String ? settings.arguments as String : null;
+        return _buildRoute(JobDetailsScreen(jobId: jobIdArg), settings);
 
       case AppRoutes.clientAllBids:
         return _buildRoute(const AllBidsScreen(), settings);
@@ -176,10 +209,30 @@ class AppRouter {
         return _buildRoute(const MessagesScreen(), settings);
 
       case AppRoutes.clientChat:
-        final name = (settings.arguments is String)
-            ? settings.arguments as String
-            : 'Muhammad Asif';
-        return _buildRoute(client_chat.ChatScreen(name: name), settings);
+        final args = settings.arguments;
+        if (args is Map<String, dynamic>) {
+          return _buildRoute(
+            client_chat.ChatScreen(
+              chatId: args['chatId']?.toString(),
+              otherUserId: args['otherUserId']?.toString(),
+              name: (args['otherName'] ?? args['name'] ?? 'Worker').toString(),
+              bookingId: args['bookingId']?.toString(),
+              jobTitle: args['jobTitle']?.toString(),
+              isOnline: args['isOnline'] as bool? ?? true,
+              photoUrl: args['photoUrl']?.toString(),
+            ),
+            settings,
+          );
+        }
+        final strArg = args is String ? args : 'Worker';
+        final looksLikeChatId = strArg.contains('_');
+        return _buildRoute(
+          client_chat.ChatScreen(
+            chatId: looksLikeChatId ? strArg : null,
+            name: looksLikeChatId ? 'Worker' : strArg,
+          ),
+          settings,
+        );
 
       case AppRoutes.clientProfile:
         return _buildRoute(const ProfileTabScreen(), settings);
@@ -209,13 +262,28 @@ class AppRouter {
         return _buildRoute(const HelpSupportScreen(), settings);
 
       case AppRoutes.clientComplaint:
-        return _buildRoute(const ComplaintScreen(), settings);
+        final complaintBookingId =
+            settings.arguments is String ? settings.arguments as String : null;
+        return _buildRoute(
+          ComplaintScreen(initialBookingId: complaintBookingId),
+          settings,
+        );
 
       case AppRoutes.clientSearchFilter:
         return _buildRoute(const SearchFilterScreen(), settings);
 
       case AppRoutes.clientHousehold:
         return _buildRoute(const HouseholdWorkScreen(), settings);
+
+      case AppRoutes.clientWorkerAssigned:
+        final args = settings.arguments;
+        final String? requestId = args is String
+            ? args
+            : (args is Map ? args['requestId'] as String? : null);
+        return _buildRoute(
+          WorkerAssignedScreen(requestId: requestId),
+          settings,
+        );
 
       case AppRoutes.clientJobPost:
         return _buildRoute(const JobPostScreen(), settings);
@@ -224,12 +292,19 @@ class AppRouter {
         return _buildRoute(const ReviewScreen(), settings);
 
       case AppRoutes.clientWorkerDetail:
-        final workerArg = settings.arguments is WorkerDetailModel
-            ? settings.arguments as WorkerDetailModel
-            : (settings.arguments is ElectricianModel
-                ? WorkerDetailModel.fromElectrician(settings.arguments as ElectricianModel)
-                : null);
-        return _buildRoute(WorkerDetailScreen(worker: workerArg), settings);
+        final args = settings.arguments;
+        final WorkerDetailModel? workerArg = args is WorkerDetailModel
+            ? args
+            : (args is ElectricianModel
+                ? WorkerDetailModel.fromElectrician(args)
+                : (args is Map && args['worker'] is WorkerDetailModel
+                    ? args['worker'] as WorkerDetailModel
+                    : null));
+        final hideActions = args is Map && args['hideActions'] == true;
+        return _buildRoute(
+          WorkerDetailScreen(worker: workerArg, hideActions: hideActions),
+          settings,
+        );
 
       // Worker
       case AppRoutes.workerCertificates:
@@ -251,8 +326,10 @@ class AppRouter {
         return _buildRoute(const WorkerVerificationStatusScreen(), settings);
 
       case AppRoutes.workerMainShell:
-        final initialIndex = (settings.arguments is int) ? settings.arguments as int : 0;
-        return _buildRoute(worker_shell.WorkerMainShell(initialIndex: initialIndex), settings);
+        final initialIndex =
+            (settings.arguments is int) ? settings.arguments as int : 0;
+        return _buildRoute(
+            worker_shell.WorkerMainShell(initialIndex: initialIndex), settings);
 
       case AppRoutes.workerDashboard:
         return _buildRoute(WorkerDashboardScreen(), settings);
@@ -266,8 +343,20 @@ class AppRouter {
       case AppRoutes.workerActiveJobs:
         return _buildRoute(const WorkerActiveJobsScreen(), settings);
 
+      case AppRoutes.workerMeriActiveJobs:
+        return _buildRoute(const MeriActiveJobsScreen(), settings);
+
       case AppRoutes.workerBookingDetail:
-        return _buildRoute(const WorkerBookingDetailScreen(), settings);
+        final wBookingArg = settings.arguments is String
+            ? settings.arguments as String
+            : (settings.arguments is Map<String, dynamic>
+                ? (settings.arguments as Map<String, dynamic>)['bookingId']
+                    ?.toString()
+                : null);
+        return _buildRoute(
+          WorkerBookingDetailScreen(bookingId: wBookingArg),
+          settings,
+        );
 
       case AppRoutes.workerAvailability:
         return _buildRoute(const WorkerAvailabilityScheduleScreen(), settings);
@@ -297,10 +386,41 @@ class AppRouter {
         return _buildRoute(const WorkerJobDetailsScreen(), settings);
 
       case AppRoutes.workerJobComplete:
-        return _buildRoute(const WorkerKaamMukammalScreen(), settings);
+        if (settings.arguments is Map<String, dynamic>) {
+          final m = settings.arguments as Map<String, dynamic>;
+          return _buildRoute(
+            WorkerKaamMukammalScreen(
+              bookingId: m['bookingId']?.toString(),
+              clientId: m['clientId']?.toString(),
+              agreedPrice: (m['agreedPrice'] as num?)?.toInt(),
+            ),
+            settings,
+          );
+        }
+        final jcBookingId = settings.arguments is String
+            ? settings.arguments as String
+            : null;
+        return _buildRoute(
+          WorkerKaamMukammalScreen(bookingId: jcBookingId),
+          settings,
+        );
 
       case AppRoutes.workerChat:
-        return _buildRoute(const worker_chat.WorkerChatDetailScreen(), settings);
+        final args = settings.arguments;
+        if (args is Map<String, dynamic>) {
+          return _buildRoute(
+            worker_chat.WorkerChatDetailScreen(
+              chatId: args['chatId']?.toString(),
+              otherUserId: args['otherUserId']?.toString(),
+              bookingId: args['bookingId']?.toString(),
+              clientName: (args['clientName'] ?? args['name'] ?? 'Client').toString(),
+              jobTitle: (args['jobTitle'] ?? 'Service Request').toString(),
+            ),
+            settings,
+          );
+        }
+        return _buildRoute(
+            const worker_chat.WorkerChatDetailScreen(), settings);
 
       case AppRoutes.workerMessages:
         return _buildRoute(const WorkerMessagesListScreen(), settings);
@@ -310,8 +430,11 @@ class AppRouter {
         return _buildRoute(const BusinessRegistrationScreen(), settings);
 
       case AppRoutes.businessMainShell:
-        final initialIndex = (settings.arguments is int) ? settings.arguments as int : 0;
-        return _buildRoute(business_shell.BusinessMainShell(initialIndex: initialIndex), settings);
+        final initialIndex =
+            (settings.arguments is int) ? settings.arguments as int : 0;
+        return _buildRoute(
+            business_shell.BusinessMainShell(initialIndex: initialIndex),
+            settings);
 
       case AppRoutes.businessDashboard:
         return _buildRoute(BusinessDashboardScreen(), settings);
@@ -320,13 +443,21 @@ class AppRouter {
         return _buildRoute(const StaffManagementScreen(), settings);
 
       case AppRoutes.businessStaffContracts:
-        return _buildRoute(const StaffContractsScreen(), settings);
+        final scArgs = settings.arguments;
+        final initialTab = scArgs is Map<String, dynamic>
+            ? (scArgs['initialTab'] as int? ?? 0)
+            : 0;
+        return _buildRoute(
+            StaffContractsScreen(initialTab: initialTab), settings);
 
       case AppRoutes.businessJobPost:
         return _buildRoute(const BulkJobPostScreen(), settings);
 
       case AppRoutes.businessJobDetails:
-        return _buildRoute(const business_job.JobDetailsScreen(), settings);
+        final bJobId =
+            settings.arguments is String ? settings.arguments as String : null;
+        return _buildRoute(
+            business_job.JobDetailsScreen(jobId: bJobId), settings);
 
       case AppRoutes.businessProfile:
         return _buildRoute(const BusinessProfileSettingsScreen(), settings);
@@ -363,16 +494,26 @@ class AppRouter {
   }
 
   // Navigation helpers (using rootNavigator: true for reliable app routing)
-  static Future<T?> push<T>(BuildContext context, String routeName, {Object? arguments}) {
-    return Navigator.of(context, rootNavigator: true).pushNamed<T>(routeName, arguments: arguments);
+  static Future<T?> push<T>(BuildContext context, String routeName,
+      {Object? arguments}) {
+    return Navigator.of(context, rootNavigator: true)
+        .pushNamed<T>(routeName, arguments: arguments);
   }
 
-  static Future<T?> pushReplacement<T, TO>(BuildContext context, String routeName, {TO? result, Object? arguments}) {
-    return Navigator.of(context, rootNavigator: true).pushReplacementNamed<T, TO>(routeName, result: result, arguments: arguments);
+  static Future<T?> pushReplacement<T, TO>(
+      BuildContext context, String routeName,
+      {TO? result, Object? arguments}) {
+    return Navigator.of(context, rootNavigator: true)
+        .pushReplacementNamed<T, TO>(routeName,
+            result: result, arguments: arguments);
   }
 
-  static Future<T?> pushAndRemoveUntil<T>(BuildContext context, String routeName, {Object? arguments}) {
-    return Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil<T>(routeName, (route) => false, arguments: arguments);
+  static Future<T?> pushAndRemoveUntil<T>(
+      BuildContext context, String routeName,
+      {Object? arguments}) {
+    return Navigator.of(context, rootNavigator: true)
+        .pushNamedAndRemoveUntil<T>(routeName, (route) => false,
+            arguments: arguments);
   }
 
   static void pop<T>(BuildContext context, [T? result]) {

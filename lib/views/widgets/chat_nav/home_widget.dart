@@ -6,8 +6,14 @@ import 'package:sahulatgher/theme/app_color.dart';
 class ChatTile extends StatelessWidget {
   final ChatModel chat;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
-  const ChatTile({super.key, required this.chat, required this.onTap});
+  const ChatTile({
+    super.key,
+    required this.chat,
+    required this.onTap,
+    this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -18,6 +24,7 @@ class ChatTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: EdgeInsets.all(Responsive.wp(context, 3).clamp(10.0, 16.0)),
@@ -28,22 +35,18 @@ class ChatTile extends StatelessWidget {
           child: Row(
             children: [
               // Avatar
-              Container(
-                width: avatarSize,
-                height: avatarSize,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.navy,
-                  shape: BoxShape.circle,
-                ),
-                child: Text(
-                  chat.initials,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.white,
-                  ),
-                ),
+              ClipOval(
+                child: (chat.photoUrl != null &&
+                        (chat.photoUrl!.startsWith('http://') ||
+                            chat.photoUrl!.startsWith('https://')))
+                    ? Image.network(
+                        chat.photoUrl!,
+                        width: avatarSize,
+                        height: avatarSize,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _buildAvatarFallback(avatarSize),
+                      )
+                    : _buildAvatarFallback(avatarSize),
               ),
 
               const SizedBox(width: 12),
@@ -108,6 +111,26 @@ class ChatTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAvatarFallback(double size) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: AppColors.navy,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        chat.initials,
+        style: const TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: Colors.white,
         ),
       ),
     );

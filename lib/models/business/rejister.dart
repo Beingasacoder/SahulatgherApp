@@ -6,11 +6,20 @@ class BusinessRegistrationModel {
   final String ntnNumber;
   final String city;
 
+  static const List<String> allowedBusinessTypes = [
+    'Construction',
+    'Cleaning',
+    'Hotel or Restaurant',
+    'Factory',
+    'Office',
+    'Other',
+  ];
+
   const BusinessRegistrationModel({
     this.companyName = '',
     this.contactPerson = '',
     this.phoneNumber = '',
-    this.businessType = 'Construction & Real Estate',
+    this.businessType = 'Construction',
     this.ntnNumber = '',
     this.city = 'Lahore',
   });

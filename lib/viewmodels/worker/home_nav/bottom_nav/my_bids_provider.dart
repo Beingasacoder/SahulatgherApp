@@ -1,55 +1,69 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/services/bid_repository.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
-import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_nav_provider.dart';
+import 'package:sahulatgher/viewmodels/booking/booking_viewmodel.dart';
 
-enum MyBidFilter { pending, accepted, rejected }
+enum MyBidFilter { pending, accepted, completed, rejected }
 
 class MyBidsState {
   final MyBidFilter filter;
   final List<Bid> bids;
   final bool isLoading;
+  final bool isLoadingMore;
+  final bool hasMore;
   final String? error;
   final int pendingCount;
   final int acceptedCount;
+  final int completedCount;
   final int rejectedCount;
 
   const MyBidsState({
     this.filter = MyBidFilter.pending,
     this.bids = const [],
     this.isLoading = false,
+    this.isLoadingMore = false,
+    this.hasMore = false,
     this.error,
-    this.pendingCount = 5,
-    this.acceptedCount = 2,
-    this.rejectedCount = 1,
+    this.pendingCount = 0,
+    this.acceptedCount = 0,
+    this.completedCount = 0,
+    this.rejectedCount = 0,
   });
 
   MyBidsState copyWith({
     MyBidFilter? filter,
     List<Bid>? bids,
     bool? isLoading,
+    bool? isLoadingMore,
+    bool? hasMore,
     String? error,
     int? pendingCount,
     int? acceptedCount,
+    int? completedCount,
     int? rejectedCount,
   }) {
     return MyBidsState(
       filter: filter ?? this.filter,
       bids: bids ?? this.bids,
       isLoading: isLoading ?? this.isLoading,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+      hasMore: hasMore ?? this.hasMore,
       error: error,
       pendingCount: pendingCount ?? this.pendingCount,
       acceptedCount: acceptedCount ?? this.acceptedCount,
+      completedCount: completedCount ?? this.completedCount,
       rejectedCount: rejectedCount ?? this.rejectedCount,
     );
   }
 }
 
 class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
-  StreamSubscription<List<Bid>>? _subscription;
-  bool _isTabVisible = false;
+  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _subscription;
+  DocumentSnapshot? _lastDoc;
+  List<Bid> _latestRawBids = const [];
   bool _isAppInForeground = true;
   bool _isDisposed = false;
 
@@ -64,30 +78,26 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
       _cancelSubscription();
     });
 
-    // Check initial tab visibility
-    final initialTab = ref.read(workerNavProvider).index;
-    _isTabVisible = initialTab == 1;
-
-    // Listen to tab changes without rebuilding the entire notifier
-    ref.listen<int>(workerNavProvider.select((nav) => nav.index), (previous, next) {
-      final isVisible = next == 1;
-      if (isVisible != _isTabVisible) {
-        _isTabVisible = isVisible;
-        _updateSubscription();
+    ref.listen(firebaseUserProvider, (prev, next) {
+      if (next.value != null && !_isDisposed) {
+        _startSubscription();
       }
     });
 
-    // If tab is visible initially, schedule subscription after build finishes
-    if (_isTabVisible) {
-      Future.microtask(() {
-        if (!_isDisposed && _isTabVisible && _isAppInForeground) {
-          _updateSubscription();
-        }
-      });
-    }
+    ref.listen(workerBookingsProvider, (_, __) {
+      if (!_isDisposed && _latestRawBids.isNotEmpty) {
+        _applyBidsAndBookings(_latestRawBids);
+      }
+    });
 
-    return MyBidsState(
-      bids: _initialMockBids.where((b) => b.status == BidStatus.pending).toList(),
+    Future.microtask(() {
+      if (!_isDisposed && _isAppInForeground) {
+        _startSubscription();
+      }
+    });
+
+    return const MyBidsState(
+      bids: [],
     );
   }
 
@@ -95,35 +105,106 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (_isDisposed) return;
     _isAppInForeground = state == AppLifecycleState.resumed;
-    _updateSubscription();
+    if (_isAppInForeground) {
+      _startSubscription();
+    } else {
+      _cancelSubscription();
+    }
   }
 
   void setFilter(MyBidFilter newFilter) {
     if (_isDisposed) return;
     if (state.filter == newFilter) return;
     state = state.copyWith(filter: newFilter);
-    _updateSubscription();
+    _lastDoc = null;
+    _startSubscription();
   }
 
   List<String> _getStatusesForFilter(MyBidFilter filter) {
     switch (filter) {
       case MyBidFilter.pending:
-        return ['pending'];
+        return ['pending', 'withdrawn'];
       case MyBidFilter.accepted:
-        return ['accepted'];
+        return ['accepted', 'hired'];
+      case MyBidFilter.completed:
+        return ['completed'];
       case MyBidFilter.rejected:
-        return ['rejected', 'withdrawn'];
+        return ['rejected'];
     }
   }
 
-  void _updateSubscription() {
-    if (_isDisposed) return;
-    if (!_isTabVisible || !_isAppInForeground) {
-      _cancelSubscription();
-      return;
+  void _applyBidsAndBookings(List<Bid> rawBids) {
+    final bookings = ref.read(workerBookingsProvider).valueOrNull ?? const [];
+    final completedBookingIds = <String>{};
+    final completedJobToBookingId = <String, String>{};
+    for (final bk in bookings) {
+      if (bk.rawStatus == 'completedByWorker' ||
+          bk.rawStatus == 'approved' ||
+          bk.rawStatus == 'paid') {
+        completedBookingIds.add(bk.id);
+        final jId = bk.jobId?.trim() ?? '';
+        if (jId.isNotEmpty) {
+          completedJobToBookingId[jId] = bk.id;
+        }
+      }
     }
 
-    _startSubscription();
+    final normalizedBids = rawBids.map((b) {
+      final bId = b.bookingId?.trim() ?? '';
+      final jId = b.jobId.trim();
+      final matchedByJob = jId.isNotEmpty ? completedJobToBookingId[jId] : null;
+      final isCompletedBooking =
+          (bId.isNotEmpty && completedBookingIds.contains(bId)) ||
+              matchedByJob != null;
+
+      if ((b.status == BidStatus.accepted ||
+              b.status == BidStatus.hired ||
+              b.status == BidStatus.completed) &&
+          isCompletedBooking) {
+        return b.copyWith(
+          status: BidStatus.completed,
+          bookingId: bId.isNotEmpty ? bId : matchedByJob,
+        );
+      }
+      return b;
+    }).toList();
+
+    final statuses = _getStatusesForFilter(state.filter);
+    final filteredBids = normalizedBids.where((b) {
+      final s = b.status.name.toLowerCase();
+      return statuses.contains(s);
+    }).toList();
+
+    filteredBids.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+
+    final pendingCount = normalizedBids
+        .where((b) =>
+            b.status == BidStatus.pending ||
+            b.status == BidStatus.withdrawn ||
+            b.status == BidStatus.shortlisted ||
+            b.status == BidStatus.interview)
+        .length;
+    final acceptedCount = normalizedBids
+        .where((b) =>
+            b.status == BidStatus.accepted || b.status == BidStatus.hired)
+        .length;
+    final completedCount =
+        normalizedBids.where((b) => b.status == BidStatus.completed).length;
+    final rejectedCount =
+        normalizedBids.where((b) => b.status == BidStatus.rejected).length;
+
+    state = state.copyWith(
+      bids: filteredBids,
+      isLoading: false,
+      hasMore: false,
+      pendingCount: pendingCount,
+      acceptedCount: acceptedCount,
+      completedCount: completedCount,
+      rejectedCount: rejectedCount,
+      error: null,
+    );
+
+    _resolveMissingClientNames(filteredBids);
   }
 
   void _startSubscription() {
@@ -132,40 +213,35 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
 
     final user = ref.read(firebaseUserProvider).value;
     if (user == null) {
-      // Mock / Offline data matching the active filter
-      final statuses = _getStatusesForFilter(state.filter);
-      final filtered = _initialMockBids.where((b) => statuses.contains(b.status.name)).toList();
       state = state.copyWith(
-        bids: filtered,
+        bids: [],
         isLoading: false,
         error: null,
       );
       return;
     }
 
-    state = state.copyWith(isLoading: true, error: null);
+    state = state.copyWith(isLoading: state.bids.isEmpty, error: null);
 
     final repo = ref.read(bidRepositoryProvider);
     final statuses = _getStatusesForFilter(state.filter);
 
-    _subscription = repo.watchMyBids(user.uid, statuses).listen(
-      (liveBids) {
+    // Sync legacy bids in background if any
+    repo.syncLegacyBids(user.uid);
+
+    _subscription = repo.watchMyBidsSnapshots(user.uid, statuses).listen(
+      (snap) {
         if (_isDisposed) return;
-        state = state.copyWith(
-          bids: liveBids,
-          isLoading: false,
-          error: null,
-          pendingCount: state.filter == MyBidFilter.pending ? liveBids.length : state.pendingCount,
-          acceptedCount: state.filter == MyBidFilter.accepted ? liveBids.length : state.acceptedCount,
-          rejectedCount: state.filter == MyBidFilter.rejected ? liveBids.length : state.rejectedCount,
-        );
+        _latestRawBids =
+            snap.docs.map((d) => Bid.fromMap(d.id, d.data())).toList();
+        _lastDoc = snap.docs.isNotEmpty ? snap.docs.last : null;
+        _applyBidsAndBookings(_latestRawBids);
       },
       onError: (err) {
+        debugPrint('MyBidsNotifier Stream error: $err');
         if (_isDisposed) return;
-        // If Firestore index is pending or collectionGroup fails, gracefully show mock data
-        final fallback = _initialMockBids.where((b) => statuses.contains(b.status.name)).toList();
+        // Do NOT wipe out existing bids if stream encounters an error
         state = state.copyWith(
-          bids: fallback,
           isLoading: false,
           error: err.toString(),
         );
@@ -173,123 +249,95 @@ class MyBidsNotifier extends Notifier<MyBidsState> with WidgetsBindingObserver {
     );
   }
 
+  Future<void> loadMore() async {
+    if (_isDisposed ||
+        state.isLoadingMore ||
+        !state.hasMore ||
+        _lastDoc == null) return;
+
+    final user = ref.read(firebaseUserProvider).value;
+    if (user == null) return;
+
+    state = state.copyWith(isLoadingMore: true);
+
+    try {
+      final repo = ref.read(bidRepositoryProvider);
+      final statuses = _getStatusesForFilter(state.filter);
+      final nextSnap = await repo.loadMoreMyBidsSnapshots(
+        user.uid,
+        statuses,
+        _lastDoc!,
+        limit: 20,
+      );
+
+      if (_isDisposed) return;
+
+      final newBids =
+          nextSnap.docs.map((d) => Bid.fromMap(d.id, d.data())).toList();
+      _lastDoc = nextSnap.docs.isNotEmpty ? nextSnap.docs.last : _lastDoc;
+
+      state = state.copyWith(
+        bids: [...state.bids, ...newBids],
+        isLoadingMore: false,
+        hasMore: nextSnap.docs.length >= 20,
+      );
+    } catch (e) {
+      if (!_isDisposed) {
+        state = state.copyWith(isLoadingMore: false);
+      }
+    }
+  }
+
   void _cancelSubscription() {
     _subscription?.cancel();
     _subscription = null;
   }
 
-  Future<void> refresh() async {
-    _startSubscription();
+  void _resolveMissingClientNames(List<Bid> bids) {
+    for (final bid in bids) {
+      final isGeneric = bid.clientName.isEmpty ||
+          bid.clientName.toLowerCase() == 'client' ||
+          bid.clientName.toLowerCase() == 'customer';
+      final hasClientId = bid.clientId != null && bid.clientId!.isNotEmpty;
+
+      if (isGeneric && hasClientId) {
+        FirebaseFirestore.instance
+            .collection('users')
+            .doc(bid.clientId)
+            .get()
+            .then((doc) {
+          if (_isDisposed || !doc.exists) return;
+          final realName = (doc.data()?['name'] ?? doc.data()?['fullName'])
+              ?.toString()
+              .trim();
+          if (realName != null && realName.isNotEmpty) {
+            state = state.copyWith(
+              bids: state.bids
+                  .map((b) =>
+                      b.id == bid.id ? b.copyWith(clientName: realName) : b)
+                  .toList(),
+            );
+            final user = ref.read(firebaseUserProvider).value;
+            if (user != null) {
+              FirebaseFirestore.instance
+                  .collection('workers')
+                  .doc(user.uid)
+                  .collection('bids')
+                  .doc(bid.jobId.isNotEmpty ? bid.jobId : bid.id)
+                  .update({'clientName': realName}).catchError((_) {});
+            }
+          }
+        }).catchError((_) {});
+      }
+    }
   }
 
-  // 8 realistic mock bids matching the user's design: 5 Pending, 2 Accepted, 1 Rejected
-  static final List<Bid> _initialMockBids = [
-    // 5 Pending bids
-    Bid(
-      id: 'mock_bid_1',
-      jobId: 'job_101',
-      jobTitle: 'Electrical Repair Needed',
-      clientName: 'Ahmed Khan',
-      price: 3200,
-      etaLabel: '2 hours',
-      message: '"DHA Phase 5 — available for immediate start"',
-      status: BidStatus.pending,
-      createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-      updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
-    ),
-    Bid(
-      id: 'mock_bid_2',
-      jobId: 'job_102',
-      jobTitle: 'Electrical Repair Needed',
-      clientName: 'Ahmed Khan',
-      price: 1100,
-      etaLabel: 'Tomorrow morning',
-      message: '"Gulshan area — can visit tomorrow for inspection"',
-      status: BidStatus.pending,
-      createdAt: DateTime.now().subtract(const Duration(hours: 24)),
-      updatedAt: DateTime.now().subtract(const Duration(hours: 20)), // Edited
-    ),
-    Bid(
-      id: 'mock_bid_3',
-      jobId: 'job_103',
-      jobTitle: 'UPS Battery Installation',
-      clientName: 'Muhammad Rashid',
-      price: 2500,
-      etaLabel: 'Same day',
-      message: '"Model Town — tools and genuine parts available"',
-      status: BidStatus.pending,
-      createdAt: DateTime.now().subtract(const Duration(hours: 4)),
-      updatedAt: DateTime.now().subtract(const Duration(hours: 4)),
-    ),
-    Bid(
-      id: 'mock_bid_4',
-      jobId: 'job_104',
-      jobTitle: 'Short Circuit & Breaker Fix',
-      clientName: 'Tariq Ali',
-      price: 4000,
-      etaLabel: '1 day',
-      message: '"Johar Town — Complete short circuit repair"',
-      status: BidStatus.pending,
-      createdAt: DateTime.now().subtract(const Duration(days: 1)),
-      updatedAt: DateTime.now().subtract(const Duration(days: 1)),
-    ),
-    Bid(
-      id: 'mock_bid_5',
-      jobId: 'job_105',
-      jobTitle: 'Ceiling Fan & Board Wiring',
-      clientName: 'Bilal Siddiqui',
-      price: 1800,
-      etaLabel: 'Same day',
-      message: '"Cantt — Same day UPS installation and testing"',
-      status: BidStatus.pending,
-      createdAt: DateTime.now().subtract(const Duration(days: 2)),
-      updatedAt: DateTime.now().subtract(const Duration(days: 2)),
-    ),
-
-    // 2 Accepted bids
-    Bid(
-      id: 'mock_bid_6',
-      jobId: 'job_106',
-      jobTitle: 'Commercial AC Wiring',
-      clientName: 'Ahmed Khan',
-      price: 8500,
-      etaLabel: '2 days',
-      message: '"Gulberg III — 5 years commercial AC experience"',
-      status: BidStatus.accepted,
-      bookingId: 'booking_201',
-      createdAt: DateTime(2026, 10, 12),
-      updatedAt: DateTime(2026, 10, 12),
-    ),
-    Bid(
-      id: 'mock_bid_7',
-      jobId: 'job_107',
-      jobTitle: 'Main Distribution Box Upgrade',
-      clientName: 'Usman Khalid',
-      price: 6200,
-      etaLabel: '1 day',
-      message: '"Wapda Town — High voltage breaker fitting"',
-      status: BidStatus.accepted,
-      bookingId: 'booking_202',
-      createdAt: DateTime(2026, 10, 15),
-      updatedAt: DateTime(2026, 10, 15),
-    ),
-
-    // 1 Rejected bid
-    Bid(
-      id: 'mock_bid_8',
-      jobId: 'job_108',
-      jobTitle: 'Generator Changeover Switch',
-      clientName: 'Hamza Karim',
-      price: 5500,
-      etaLabel: '3 hours',
-      message: '"Faisal Town — Industrial generator maintenance"',
-      status: BidStatus.rejected,
-      createdAt: DateTime(2026, 10, 18),
-      updatedAt: DateTime(2026, 10, 18),
-    ),
-  ];
+  Future<void> refresh() async {
+    _lastDoc = null;
+    _startSubscription();
+  }
 }
 
 final myBidsProvider = NotifierProvider<MyBidsNotifier, MyBidsState>(
-  MyBidsNotifier.new,
+  () => MyBidsNotifier(),
 );

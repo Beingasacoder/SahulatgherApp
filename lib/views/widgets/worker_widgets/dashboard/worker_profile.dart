@@ -81,10 +81,17 @@ class WorkerProfileHeader extends ConsumerWidget {
                   : null,
             ),
             child: (profilePicUrl == null || profilePicUrl!.trim().isEmpty)
-                ? const Icon(
-                    Icons.person_rounded,
-                    color: Colors.white,
-                    size: 50,
+                ? Center(
+                    child: Text(
+                      name.trim().isNotEmpty
+                          ? name.trim()[0].toUpperCase()
+                          : 'W',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 36,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   )
                 : null,
           ),

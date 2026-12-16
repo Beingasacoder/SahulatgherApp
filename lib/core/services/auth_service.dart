@@ -1,7 +1,40 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:sahulatgher/core/utils/phone_helper.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
+  final FirebaseFirestore _db = FirebaseFirestore.instance;
+
+  /// Checks whether [phone] is permanently banned in `bannedPhones`.
+  /// Normalizes to `03XXXXXXXXX` and also checks `+92` E.164 / `phone` field variants.
+  Future<bool> isPhoneBanned(String phone) async {
+    final normalized = PhoneHelper.normalizePhone(phone);
+    if (normalized.isEmpty) return false;
+
+    final col = _db.collection('bannedPhones');
+
+    final doc = await col.doc(normalized).get();
+    if (doc.exists) return true;
+
+    final e164 = PhoneHelper.toE164(normalized);
+    if (e164.isNotEmpty && e164 != normalized) {
+      final e164Doc = await col.doc(e164).get();
+      if (e164Doc.exists) return true;
+    }
+
+    final trimmedRaw = phone.trim();
+    if (trimmedRaw.isNotEmpty &&
+        trimmedRaw != normalized &&
+        trimmedRaw != e164) {
+      final rawDoc = await col.doc(trimmedRaw).get();
+      if (rawDoc.exists) return true;
+    }
+
+    final querySnap =
+        await col.where('phone', isEqualTo: normalized).limit(1).get();
+    return querySnap.docs.isNotEmpty;
+  }
 
   /// Stream of auth state changes
   Stream<User?> get authStateChanges => _auth.authStateChanges();

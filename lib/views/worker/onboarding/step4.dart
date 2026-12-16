@@ -3,7 +3,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
@@ -20,7 +19,7 @@ class WorkerOnboardingStep4Screen extends ConsumerWidget {
     if (user != null) {
       try {
         await FirebaseFirestore.instance.collection('workers').doc(user.uid).set({
-          'onboarding': {'step': 'verification'},
+          'onboarding': {'step': 'done'},
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       } catch (_) {}
@@ -28,7 +27,7 @@ class WorkerOnboardingStep4Screen extends ConsumerWidget {
     if (!context.mounted) return;
     Navigator.pushNamedAndRemoveUntil(
       context,
-      AppRoutes.workerVerification,
+      AppRoutes.workerMainShell,
       (route) => false,
     );
   }
@@ -36,54 +35,38 @@ class WorkerOnboardingStep4Screen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final worker = ref.watch(currentWorkerProfileProvider).value;
-    final fallbackProfile = ref.watch(workerReviewProvider);
+    final strings = ref.watch(appStringsProvider);
 
-    List<WorkerReviewPhoto> photos = [];
-    if (worker?.portfolio.isNotEmpty == true) {
-      photos = worker!.portfolio.map((item) {
-        return WorkerReviewPhoto(
-          imageUrl: item['url'] as String?,
-          icon: Icons.work_outline,
-          backgroundColor: const Color(0xFF1E3A56),
-          iconColor: Colors.white,
-        );
-      }).toList();
-    } else {
-      photos = fallbackProfile.photos;
-    }
+    final List<WorkerReviewPhoto> photos = (worker?.portfolio ?? const [])
+        .map((item) => WorkerReviewPhoto(
+              imageUrl: (item['url'] ?? item['imageUrl'])?.toString(),
+              icon: Icons.work_outline,
+              backgroundColor: const Color(0xFF1E3A56),
+              iconColor: Colors.white,
+            ))
+        .toList();
 
     final ratingVal = worker?.rating ?? 0.0;
     final ratingStr =
-        ratingVal > 0 ? ratingVal.toStringAsFixed(1) : 'Abhi Koi Rating Nahi';
+        ratingVal > 0 ? ratingVal.toStringAsFixed(1) : 'No Rating Yet';
 
-    final profile = (worker != null && worker.fullName.isNotEmpty)
-        ? WorkerOnboardingReviewModel(
-            name: worker.fullName,
-            category: worker.primaryCategoryId.isNotEmpty
-                ? worker.primaryCategoryId
-                : (worker.profession.isNotEmpty
-                    ? worker.profession
-                    : fallbackProfile.category),
-            experience:
-                '${worker.experienceYears > 0 ? worker.experienceYears : 3} Years',
-            about: (worker.about != null && worker.about!.isNotEmpty)
-                ? worker.about!
-                : ((worker.bio != null && worker.bio!.isNotEmpty)
-                    ? worker.bio!
-                    : fallbackProfile.about),
-            workArea: worker.workAreas.isNotEmpty
-                ? worker.workAreas.first
-                : (worker.workArea.isNotEmpty
-                    ? worker.workArea
-                    : (worker.city.isNotEmpty
-                        ? worker.city
-                        : fallbackProfile.workArea)),
-            photos: photos,
-            ratingText: ratingStr,
-          )
-        : fallbackProfile;
-
-    final strings = ref.watch(appStringsProvider);
+    final profile = WorkerOnboardingReviewModel(
+      name: worker?.fullName ?? '',
+      category: (worker?.primaryCategoryId.isNotEmpty == true)
+          ? worker!.primaryCategoryId
+          : (worker?.profession ?? ''),
+      experience: '${worker?.experienceYears ?? 0} Years',
+      about: (worker?.about?.isNotEmpty == true)
+          ? worker!.about!
+          : (worker?.bio ?? ''),
+      workArea: (worker?.workAreas.isNotEmpty == true)
+          ? worker!.workAreas.first
+          : ((worker?.workArea.isNotEmpty == true)
+              ? worker!.workArea
+              : (worker?.city ?? '')),
+      photos: photos,
+      ratingText: ratingStr,
+    );
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);

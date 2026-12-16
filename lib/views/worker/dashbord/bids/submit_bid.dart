@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/services/bid_repository.dart';
+import 'package:sahulatgher/core/services/storage_service.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
@@ -12,22 +15,83 @@ import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_bids.da
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_nav_provider.dart';
 import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/bids/submit_bid.dart';
+import 'package:sahulatgher/views/worker/verification/worker_verification.dart';
+
+class _SubmitBidUiState {
+  final bool isLoading;
+  final bool isEditingMode;
+  final List<String> existingPortfolioUrls;
+  final List<File> portfolioFiles;
+
+  const _SubmitBidUiState({
+    this.isLoading = false,
+    this.isEditingMode = false,
+    this.existingPortfolioUrls = const [],
+    this.portfolioFiles = const [],
+  });
+
+  _SubmitBidUiState copyWith({
+    bool? isLoading,
+    bool? isEditingMode,
+    List<String>? existingPortfolioUrls,
+    List<File>? portfolioFiles,
+  }) {
+    return _SubmitBidUiState(
+      isLoading: isLoading ?? this.isLoading,
+      isEditingMode: isEditingMode ?? this.isEditingMode,
+      existingPortfolioUrls:
+          existingPortfolioUrls ?? this.existingPortfolioUrls,
+      portfolioFiles: portfolioFiles ?? this.portfolioFiles,
+    );
+  }
+}
+
+class _SubmitBidUiNotifier extends AutoDisposeNotifier<_SubmitBidUiState> {
+  @override
+  _SubmitBidUiState build() => const _SubmitBidUiState();
+
+  void setLoading(bool value) => state = state.copyWith(isLoading: value);
+  void setEditingMode(bool value) =>
+      state = state.copyWith(isEditingMode: value);
+  void setExistingPortfolioUrls(List<String> urls) =>
+      state = state.copyWith(existingPortfolioUrls: List<String>.from(urls));
+  void removeExistingPortfolioAt(int index) {
+    final next = [...state.existingPortfolioUrls]..removeAt(index);
+    state = state.copyWith(existingPortfolioUrls: next);
+  }
+
+  void addPortfolioFile(File file) =>
+      state = state.copyWith(portfolioFiles: [...state.portfolioFiles, file]);
+  void removePortfolioAt(int index) {
+    final next = [...state.portfolioFiles]..removeAt(index);
+    state = state.copyWith(portfolioFiles: next);
+  }
+}
+
+final _submitBidUiProvider =
+    NotifierProvider.autoDispose<_SubmitBidUiNotifier, _SubmitBidUiState>(
+  _SubmitBidUiNotifier.new,
+);
 
 class WorkerSubmitBidScreen extends ConsumerStatefulWidget {
   final String? jobId;
   final String? jobTitle;
+  final String? estimatedBudget;
   final int? initialPrice;
   final String? initialEta;
   final String? initialMessage;
+  final List<String> initialPortfolio;
   final bool isEditing;
 
   const WorkerSubmitBidScreen({
     super.key,
     this.jobId,
     this.jobTitle,
+    this.estimatedBudget,
     this.initialPrice,
     this.initialEta,
     this.initialMessage,
+    this.initialPortfolio = const [],
     this.isEditing = false,
   });
 
@@ -36,24 +100,55 @@ class WorkerSubmitBidScreen extends ConsumerStatefulWidget {
       _WorkerSubmitBidScreenState();
 }
 
-class _WorkerSubmitBidScreenState
-    extends ConsumerState<WorkerSubmitBidScreen> {
+class _WorkerSubmitBidScreenState extends ConsumerState<WorkerSubmitBidScreen> {
   late final TextEditingController _priceController;
   late final TextEditingController _messageController;
-  bool _isLoading = false;
+
+  Future<void> _pickPortfolioImage() async {
+    final uiState = ref.read(_submitBidUiProvider);
+    if (uiState.existingPortfolioUrls.length + uiState.portfolioFiles.length >=
+        5) {
+      final strings = ref.read(appStringsProvider);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            strings.isUrdu
+                ? 'آپ زیادہ سے زیادہ 5 تصاویر منسلک کر سکتے ہیں۔'
+                : 'You can add up to 5 portfolio images.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final file = await ImagePickerHelper.pickImageWithDialog(context);
+    if (file != null && mounted) {
+      ref.read(_submitBidUiProvider.notifier).addPortfolioFile(File(file.path));
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (widget.isEditing) {
+        ref.read(_submitBidUiProvider.notifier).setEditingMode(true);
+      }
+      if (widget.initialPortfolio.isNotEmpty) {
+        ref
+            .read(_submitBidUiProvider.notifier)
+            .setExistingPortfolioUrls(widget.initialPortfolio);
+      }
+    });
 
     final bid = ref.read(workerSubmitBidProvider);
     final initialPriceText = widget.initialPrice != null
         ? widget.initialPrice.toString()
         : bid.price;
 
-    final initialMsgText = widget.initialMessage != null
-        ? widget.initialMessage!
-        : bid.message;
+    final initialMsgText =
+        widget.initialMessage != null ? widget.initialMessage! : bid.message;
 
     _priceController = TextEditingController(text: initialPriceText);
     _messageController = TextEditingController(text: initialMsgText);
@@ -63,6 +158,30 @@ class _WorkerSubmitBidScreenState
         ref
             .read(workerSubmitBidProvider.notifier)
             .updateDuration(widget.initialEta!);
+      });
+    }
+
+    // Auto-detect if worker already has a pending bid on this job
+    if (!widget.isEditing && widget.jobId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final user = ref.read(firebaseUserProvider).value;
+        if (user != null) {
+          final repo = ref.read(bidRepositoryProvider);
+          final existing = await repo.getMyBidForJob(widget.jobId!, user.uid);
+          if (existing != null &&
+              existing.status == BidStatus.pending &&
+              mounted) {
+            ref.read(_submitBidUiProvider.notifier).setEditingMode(true);
+            ref
+                .read(_submitBidUiProvider.notifier)
+                .setExistingPortfolioUrls(existing.portfolio);
+            _priceController.text = existing.price.toString();
+            _messageController.text = existing.message;
+            ref
+                .read(workerSubmitBidProvider.notifier)
+                .updateDuration(existing.etaLabel);
+          }
+        }
       });
     }
   }
@@ -95,49 +214,126 @@ class _WorkerSubmitBidScreenState
 
     // 2. Verification Gate: Only approved workers can submit bids
     final verifState = ref.read(workerVerificationStateProvider).value;
-    if (verifState != null && !verifState.isApproved) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+    final currentWorker = ref.read(currentWorkerProfileProvider).value;
+    final isApproved = (verifState?.isApproved == true) ||
+        (currentWorker?.isVerified == true) ||
+        (currentWorker?.verificationStatus.toLowerCase() == 'approved') ||
+        (currentWorker?.verificationStatus.toLowerCase() == 'verified');
+
+    if (!isApproved) {
+      showDialog(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.verified_user_outlined,
+                  color: Color(0xFFD97706)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  strings.isUrdu
+                      ? 'اکاؤنٹ کی تصدیق درکار ہے'
+                      : 'Verification Required',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+              ),
+            ],
+          ),
           content: Text(
             strings.isUrdu
-                ? 'بولی لگانے کے لیے آپ کے اکاؤنٹ کی تصدیق لازمی ہے۔ تصدیقی اسٹیٹس: ${verifState.status}'
-                : 'Account verification is required to submit bids. Current status: ${verifState.status}',
+                ? 'بولیاں لگانے کے لیے آپ کے اکاؤنٹ کی تصدیق ہونی ضروری ہے۔ براہ کرم اپنے تصدیقی دستاویزات مکمل کریں۔'
+                : 'Account verification is required before placing bids. Please complete your document submission.',
           ),
-          backgroundColor: const Color(0xFFDC2626),
-          duration: const Duration(seconds: 4),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(strings.isUrdu ? 'بند کریں' : 'Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.green,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8)),
+              ),
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const WorkerVerificationStatusScreen(),
+                  ),
+                );
+              },
+              child: Text(strings.isUrdu ? 'تصدیق مکمل کریں' : 'Verify Now'),
+            ),
+          ],
         ),
       );
       return;
     }
 
-    setState(() {
-      _isLoading = true;
-    });
+    ref.read(_submitBidUiProvider.notifier).setLoading(true);
 
     final bidState = ref.read(workerSubmitBidProvider);
     final user = ref.read(firebaseUserProvider).value;
     final worker = ref.read(currentWorkerProfileProvider).value;
     final repo = ref.read(bidRepositoryProvider);
 
-    final uid = user?.uid ?? 'mock_worker_uid';
-    final targetJobId = widget.jobId ?? 'job_101';
+    final uid = user?.uid ?? '';
+    if (uid.isEmpty) return;
+    final targetJobId = widget.jobId ?? '';
+    if (targetJobId.isEmpty) return;
 
+    final completedJobsCount = worker?.jobsCompleted ?? 0;
+    final userProfile = ref.read(currentUserProfileProvider).value;
+    final wName = worker?.name.trim() ?? '';
+    final uName = userProfile?.name?.trim() ?? '';
+    final resolvedName =
+        wName.isNotEmpty ? wName : (uName.isNotEmpty ? uName : 'Worker');
     final workerSnapshot = {
-      'name': worker?.name ?? 'Muhammad Asif',
-      'profession': worker?.profession ?? 'Electrician',
-      'rating': worker?.rating ?? 4.9,
-      'totalJobs': worker?.totalJobs ?? 42,
+      'name': resolvedName,
+      'fullName': resolvedName,
+      'profession': worker?.profession ?? 'Professional',
+      'rating': worker?.rating ?? 0.0,
+      'totalJobs': completedJobsCount,
+      'jobsDone': completedJobsCount,
+      'jobsCompleted': completedJobsCount,
       'profilePicUrl': worker?.profilePicUrl,
+      'photoUrl': worker?.photoUrl,
     };
 
+    final storage = ref.read(storageServiceProvider);
+    final List<String> uploadedPortfolioUrls = [];
+    final portfolioFiles = ref.read(_submitBidUiProvider).portfolioFiles;
+    if (portfolioFiles.isNotEmpty) {
+      for (final f in portfolioFiles) {
+        try {
+          final res = await storage.uploadToCloudinaryWithResult(
+            f,
+            folder: 'bids/portfolio',
+          );
+          uploadedPortfolioUrls.add(res.url);
+        } catch (_) {}
+      }
+    }
+
     try {
-      if (widget.isEditing) {
+      if (ref.read(_submitBidUiProvider).isEditingMode) {
+        final finalPortfolio = [
+          ...ref.read(_submitBidUiProvider).existingPortfolioUrls,
+          ...uploadedPortfolioUrls,
+        ];
         await repo.editBid(
           uid: uid,
           jobId: targetJobId,
           price: priceVal,
           etaLabel: bidState.duration,
           message: _messageController.text.trim(),
+          portfolio: finalPortfolio,
         );
       } else {
         await repo.submitBid(
@@ -146,6 +342,7 @@ class _WorkerSubmitBidScreenState
           price: priceVal,
           etaLabel: bidState.duration,
           message: _messageController.text.trim(),
+          portfolio: uploadedPortfolioUrls,
           workerSnapshot: workerSnapshot,
         );
       }
@@ -165,7 +362,7 @@ class _WorkerSubmitBidScreenState
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            widget.isEditing
+            ref.read(_submitBidUiProvider).isEditingMode
                 ? (strings.isUrdu
                     ? 'بولی کامیابی سے اپ ڈیٹ ہو گئی!'
                     : 'Bid updated successfully!')
@@ -185,6 +382,11 @@ class _WorkerSubmitBidScreenState
           errorMsg = strings.isUrdu
               ? 'آپ کا اکاؤنٹ ابھی منظور شدہ نہیں ہے۔ پہلے تصدیق مکمل کریں۔'
               : 'Your account is not approved yet. Complete verification first.';
+          break;
+        case BidError.alreadyEmployed:
+          errorMsg = strings.isUrdu
+              ? 'آپ پہلے سے ایک فعال ماہانہ معاہدے پر کام کر رہے ہیں، اس لیے دوسری ماہانہ جاب کے لیے درخواست نہیں دے سکتے۔'
+              : 'You are currently employed under an active contract and cannot apply to another monthly job.';
           break;
         case BidError.jobClosed:
           errorMsg = strings.isUrdu
@@ -230,9 +432,7 @@ class _WorkerSubmitBidScreenState
       );
     } finally {
       if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
+        ref.read(_submitBidUiProvider.notifier).setLoading(false);
       }
     }
   }
@@ -258,14 +458,16 @@ class _WorkerSubmitBidScreenState
                   WorkerSubmitBidHeader(
                     onBack: () => Navigator.maybePop(context),
                   ),
-
                   Expanded(
                     child: ListView(
                       padding: EdgeInsets.all(
                         Responsive.horizontalPadding(context),
                       ),
                       children: [
-                        const WorkerBidJobTag(),
+                        WorkerBidJobTag(
+                          title: widget.jobTitle,
+                          estimatedBudget: widget.estimatedBudget,
+                        ),
 
                         const SizedBox(height: 20),
 
@@ -281,6 +483,69 @@ class _WorkerSubmitBidScreenState
                             ref
                                 .read(workerSubmitBidProvider.notifier)
                                 .updatePrice(value);
+                          },
+                        ),
+
+                        const SizedBox(height: 8),
+
+                        Builder(
+                          builder: (context) {
+                            const feePercent = 5;
+                            final raw = (bid.price.isNotEmpty
+                                    ? bid.price
+                                    : _priceController.text)
+                                .trim()
+                                .replaceAll(',', '');
+                            final enteredPrice = int.tryParse(raw);
+                            final hasValidPrice =
+                                enteredPrice != null && enteredPrice > 0;
+                            final feeAmount = hasValidPrice
+                                ? ((enteredPrice * feePercent) / 100).round()
+                                : 0;
+                            final netReceive =
+                                hasValidPrice ? enteredPrice - feeAmount : 0;
+
+                            return Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF0F9FF),
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  color: const Color(0xFFBAE6FD),
+                                ),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.info_outline_rounded,
+                                    size: 16,
+                                    color: Color(0xFF0284C7),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      hasValidPrice
+                                          ? (strings.isUrdu
+                                              ? 'نوٹ: پلیٹ فارم فیس ($feePercent%): Rs $feeAmount • آپ کو ملیں گے: Rs $netReceive'
+                                              : 'Note: Platform fee ($feePercent%): Rs $feeAmount • You will receive: Rs $netReceive')
+                                          : (strings.isUrdu
+                                              ? 'نوٹ: کام مکمل ہونے پر $feePercent% پلیٹ فارم فیس لاگو ہوگی۔'
+                                              : 'Note: A $feePercent% platform fee applies on completed jobs.'),
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w500,
+                                        color: Color(0xFF0369A1),
+                                        height: 1.35,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
                           },
                         ),
 
@@ -327,7 +592,25 @@ class _WorkerSubmitBidScreenState
 
                         const SizedBox(height: 10),
 
-                        const WorkerBidPortfolio(),
+                        // Dynamic portfolio gallery with images picker
+                        WorkerBidPortfolio(
+                          existingUrls: ref
+                              .watch(_submitBidUiProvider)
+                              .existingPortfolioUrls,
+                          images:
+                              ref.watch(_submitBidUiProvider).portfolioFiles,
+                          onAddImage: _pickPortfolioImage,
+                          onRemoveExisting: (index) {
+                            ref
+                                .read(_submitBidUiProvider.notifier)
+                                .removeExistingPortfolioAt(index);
+                          },
+                          onRemoveImage: (index) {
+                            ref
+                                .read(_submitBidUiProvider.notifier)
+                                .removePortfolioAt(index);
+                          },
+                        ),
 
                         const SizedBox(height: 20),
 
@@ -337,7 +620,6 @@ class _WorkerSubmitBidScreenState
                       ],
                     ),
                   ),
-
                   Padding(
                     padding: EdgeInsets.only(
                       left: Responsive.horizontalPadding(context),
@@ -346,7 +628,10 @@ class _WorkerSubmitBidScreenState
                       top: 8,
                     ),
                     child: WorkerSubmitBidButton(
-                      isLoading: _isLoading,
+                      isLoading: ref.watch(_submitBidUiProvider).isLoading,
+                      label: ref.watch(_submitBidUiProvider).isEditingMode
+                          ? (strings.isUrdu ? 'بولی اپ ڈیٹ کریں' : 'Update Bid')
+                          : strings.submitBid,
                       onPressed: () => _submitBid(strings),
                     ),
                   ),

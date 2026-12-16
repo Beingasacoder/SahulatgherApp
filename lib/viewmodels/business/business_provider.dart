@@ -99,128 +99,7 @@ final staffFilterProvider = NotifierProvider<StaffFilterNotifier, StaffFilter>(
 class StaffListNotifier extends Notifier<List<StaffModel>> {
   @override
   List<StaffModel> build() {
-    return const [
-      StaffModel(
-        id: '1',
-        name: 'Muhammad Ali',
-        urduName: 'محمد علی',
-        role: 'Mason / Mistri',
-        urduRole: 'معمار / مستری',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '2',
-        name: 'Kashif Mir',
-        urduName: 'کاشف میر',
-        role: 'Senior Electrician',
-        urduRole: 'سینئر الیکٹریشن',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '3',
-        name: 'Sarah Ahmed',
-        urduName: 'سارہ احمد',
-        role: 'HR Manager',
-        urduRole: 'ایچ آر مینیجر',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '4',
-        name: 'Zeeshan Bajwa',
-        urduName: 'ذیشان باجوہ',
-        role: 'Electrician',
-        urduRole: 'الیکٹریشن',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '5',
-        name: 'Eman Latif',
-        urduName: 'ایمان لطیف',
-        role: 'Customer Support',
-        urduRole: 'کسٹمر سپورٹ',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '6',
-        name: 'Tariq Raza',
-        urduName: 'طارق رضا',
-        role: 'Carpenter',
-        urduRole: 'بڑھئی / کارپینٹر',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '7',
-        name: 'Imran Sheikh',
-        urduName: 'عمران شیخ',
-        role: 'Electrician',
-        urduRole: 'الیکٹریشن',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '8',
-        name: 'Sadia Noor',
-        urduName: 'سعدیہ نور',
-        role: 'Cleaner',
-        urduRole: 'صفائی ملازم',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '9',
-        name: 'Farhan Malik',
-        urduName: 'فرحان ملک',
-        role: 'Safai Expert',
-        urduRole: 'صفائی ماہر',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '10',
-        name: 'Sana Bibi',
-        urduName: 'ثناء بی بی',
-        role: 'Professional Cleaner',
-        urduRole: 'پیشہ ور صفائی ملازم',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '11',
-        name: 'Kashif Ali',
-        urduName: 'کاشف علی',
-        role: 'Plumber',
-        urduRole: 'پلمبر',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '12',
-        name: 'Rashid Khan',
-        urduName: 'راشد خان',
-        role: 'Security Guard',
-        urduRole: 'سیکیورٹی گارڈ',
-        status: StaffStatus.active,
-      ),
-      StaffModel(
-        id: '13',
-        name: 'Bilal Hassan',
-        urduName: 'بلال حسن',
-        role: 'Painter',
-        urduRole: 'پینٹر',
-        status: StaffStatus.leave,
-      ),
-      StaffModel(
-        id: '14',
-        name: 'Hamza Tariq',
-        urduName: 'حمزہ طارق',
-        role: 'Driver',
-        urduRole: 'ڈرائیور',
-        status: StaffStatus.leave,
-      ),
-      StaffModel(
-        id: '15',
-        name: 'Zubair Ahmed',
-        urduName: 'زبیر احمد',
-        role: 'Helper',
-        urduRole: 'ہیلپر',
-        status: StaffStatus.terminated,
-      ),
-    ];
+    return const [];
   }
 
   void addStaff(StaffModel staff) {
@@ -266,16 +145,13 @@ class BulkJobNotifier extends Notifier<List<JobPositionModel>> {
   @override
   List<JobPositionModel> build() => const [
         JobPositionModel(
-          id: '1',
-          title: 'Security Guards',
-          category: 'Office & Corporate',
-          workersNeeded: 5,
-          location: 'DHA Phase 8, Karachi',
-          salary: 'Rs 20,000 - Rs 25,000/month',
+          id: 'pos_1',
+          workersNeeded: 1,
         ),
       ];
 
-  void addPosition() {
+  void addPosition({int maxPositions = 10}) {
+    if (state.length >= maxPositions) return;
     state = [
       ...state,
       JobPositionModel(id: DateTime.now().microsecondsSinceEpoch.toString()),
@@ -283,7 +159,42 @@ class BulkJobNotifier extends Notifier<List<JobPositionModel>> {
   }
 
   void removePosition(String id) {
+    if (state.length <= 1) return;
     state = state.where((p) => p.id != id).toList();
+  }
+
+  void updatePosition(
+    String id, {
+    String? title,
+    String? category,
+    String? categoryId,
+    String? workerType,
+    int? workersNeeded,
+    String? location,
+    String? salary,
+    String? description,
+  }) {
+    state = [
+      for (final p in state)
+        if (p.id == id)
+          p.copyWith(
+            title: title,
+            category: category,
+            categoryId: categoryId,
+            workerType: workerType,
+            workersNeeded: workersNeeded,
+            location: location,
+            salary: salary,
+            description: description,
+          )
+        else
+          p,
+    ];
+  }
+
+  void enforceSingleMode() {
+    if (state.isEmpty) return;
+    state = [state.first.copyWith(workersNeeded: 1)];
   }
 
   void increment(String id) => _updateWorkers(id, 1);
@@ -294,9 +205,18 @@ class BulkJobNotifier extends Notifier<List<JobPositionModel>> {
     state = [
       for (final p in state)
         if (p.id == id)
-          p.copyWith(workersNeeded: (p.workersNeeded + delta).clamp(1, 999))
+          p.copyWith(workersNeeded: (p.workersNeeded + delta).clamp(1, 50))
         else
           p,
+    ];
+  }
+
+  void reset() {
+    state = [
+      JobPositionModel(
+        id: 'pos_${DateTime.now().microsecondsSinceEpoch}',
+        workersNeeded: 1,
+      ),
     ];
   }
 }
@@ -320,42 +240,19 @@ final jobTabProvider = NotifierProvider<JobTabNotifier, int>(
   JobTabNotifier.new,
 );
 
-/// Static dummy data (UI only).
 final jobProvider = Provider<JobModel>((ref) {
   return const JobModel(
-    title: 'Office Cleaning — Monthly Contract',
-    salary: 'Rs 25,000/month',
-    postedDate: '5 Nov 2024',
-    location: 'Gulberg III, Lahore',
-    requiredWorkers: 4,
-    filledWorkers: 2,
+    title: '',
+    salary: '',
+    postedDate: '',
+    location: '',
+    requiredWorkers: 0,
+    filledWorkers: 0,
   );
 });
 
 final applicantsProvider = Provider<List<ApplicantModel>>((ref) {
-  return const [
-    ApplicantModel(
-      id: '1',
-      name: 'Farhan Malik',
-      rating: 4.7,
-      specialty: 'Safai Expert',
-      expectedSalary: 'Rs 6,000/mo',
-    ),
-    ApplicantModel(
-      id: '2',
-      name: 'Sana Bibi',
-      rating: 4.5,
-      specialty: 'Professional Cleaner',
-      expectedSalary: 'Rs 5,500/mo',
-    ),
-    ApplicantModel(
-      id: '3',
-      name: 'Kashif Ali',
-      rating: 4.2,
-      specialty: 'Commercial Cleaner',
-      expectedSalary: 'Rs 6,200/mo',
-    ),
-  ];
+  return const [];
 });
 
 //
@@ -371,63 +268,16 @@ final staffContractsTabProvider =
   StaffContractsTabNotifier.new,
 );
 
-/// Static dummy data (UI only).
 final attendanceDateProvider = Provider<String>((ref) {
-  return 'Today — 15 Nov 2024 (Friday)';
+  return '';
 });
 
 final attendanceProvider = Provider<List<AttendanceModel>>((ref) {
-  return const [
-    AttendanceModel(
-      id: '1',
-      name: 'Imran Sheikh',
-      role: 'Electrician',
-      checkIn: '8:55 AM',
-      status: AttendanceStatus.present,
-    ),
-    AttendanceModel(
-      id: '2',
-      name: 'Sadia Noor',
-      role: 'Cleaner',
-      checkIn: '9:10 AM',
-      status: AttendanceStatus.late,
-    ),
-    AttendanceModel(
-      id: '3',
-      name: 'Farhan Malik',
-      role: 'Guard',
-      checkIn: '—',
-      status: AttendanceStatus.absent,
-    ),
-    AttendanceModel(
-      id: '4',
-      name: 'Kashif Ali',
-      role: 'Plumber',
-      checkIn: '8:45 AM',
-      status: AttendanceStatus.present,
-    ),
-  ];
+  return const [];
 });
 
 final contractsProvider = Provider<List<ContractModel>>((ref) {
-  return const [
-    ContractModel(
-      id: '1',
-      name: 'Imran Sheikh',
-      role: 'Electrician',
-      monthlyPay: 'Rs 25,000/mo',
-      startDate: '1 Oct 2024',
-      renewalDate: '1 Oct 2025',
-    ),
-    ContractModel(
-      id: '2',
-      name: 'Sadia Noor',
-      role: 'Cleaner',
-      monthlyPay: 'Rs 18,000/mo',
-      startDate: '15 Oct 2024',
-      renewalDate: '15 Oct 2025',
-    ),
-  ];
+  return const [];
 });
 
 // Profile provider
@@ -463,41 +313,7 @@ final chatProvider = NotifierProvider<ChatNotifier, List<ChatMessage>>(
 class ChatNotifier extends Notifier<List<ChatMessage>> {
   @override
   List<ChatMessage> build() {
-    return [
-      ChatMessage(
-        message:
-            'Assalam o alaikum Imran bhai, kal se office cleaning ka schedule change ho raha hai.',
-        time: DateTime(2026, 11, 6, 14, 31),
-        isMe: true,
-      ),
-      ChatMessage(
-        message: 'Wa alaikum assalam! Ji batayein, kya changes hain?',
-        time: DateTime(2026, 11, 6, 14, 33),
-        isMe: false,
-      ),
-      ChatMessage(
-        message: 'Monday se Friday, subah 7 baje aana hoga instead of 8.',
-        time: DateTime(2026, 11, 6, 14, 35),
-        isMe: true,
-      ),
-      ChatMessage(
-        message: 'Ji theek hai, koi masla nahi. Kal se 7 baje aa jaonga.',
-        time: DateTime(2026, 11, 6, 14, 36),
-        isMe: false,
-      ),
-      ChatMessage(
-        message:
-            'Aur ek baat, monthly payment Rs 500 increase kar rahe hain new timing ke liye.',
-        time: DateTime(2026, 11, 6, 14, 38),
-        isMe: true,
-      ),
-      ChatMessage(
-        message:
-            'Shukriya! Bahut meharbani. Kal se naya schedule follow karonga.',
-        time: DateTime(2026, 11, 6, 14, 40),
-        isMe: false,
-      ),
-    ];
+    return const [];
   }
 
   void sendMessage(String message) {

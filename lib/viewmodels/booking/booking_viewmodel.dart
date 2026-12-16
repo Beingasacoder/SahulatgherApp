@@ -5,8 +5,10 @@ import 'package:sahulatgher/models/firebase/booking_model.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
 // Provider for BookingService
-final bookingServiceProvider = Provider<BookingService>((ref) => BookingService());
-final notificationServiceProvider = Provider<NotificationService>((ref) => NotificationService());
+final bookingServiceProvider =
+    Provider<BookingService>((ref) => BookingService());
+final notificationServiceProvider =
+    Provider<NotificationService>((ref) => NotificationService());
 
 // Stream of client's bookings
 final clientBookingsProvider = StreamProvider<List<BookingModel>>((ref) {
@@ -36,7 +38,11 @@ class BookingState {
     this.lastCreatedBookingId,
   });
 
-  BookingState copyWith({bool? isLoading, String? errorMessage, String? successMessage, String? lastCreatedBookingId}) {
+  BookingState copyWith(
+      {bool? isLoading,
+      String? errorMessage,
+      String? successMessage,
+      String? lastCreatedBookingId}) {
     return BookingState(
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
@@ -81,7 +87,10 @@ class BookingViewModel extends Notifier<BookingState> {
       );
 
       final id = await ref.read(bookingServiceProvider).createBooking(booking);
-      state = state.copyWith(isLoading: false, successMessage: 'Booking created!', lastCreatedBookingId: id);
+      state = state.copyWith(
+          isLoading: false,
+          successMessage: 'Booking created!',
+          lastCreatedBookingId: id);
       return id;
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
@@ -92,8 +101,11 @@ class BookingViewModel extends Notifier<BookingState> {
   Future<void> cancelBooking(String bookingId, String? workerId) async {
     state = state.copyWith(isLoading: true);
     try {
-      await ref.read(bookingServiceProvider).updateStatus(bookingId, BookingStatus.cancelled);
-      state = state.copyWith(isLoading: false, successMessage: 'Booking cancelled');
+      await ref
+          .read(bookingServiceProvider)
+          .updateStatus(bookingId, BookingStatus.cancelled);
+      state =
+          state.copyWith(isLoading: false, successMessage: 'Booking cancelled');
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
@@ -102,12 +114,16 @@ class BookingViewModel extends Notifier<BookingState> {
   Future<void> completeBooking(String bookingId) async {
     state = state.copyWith(isLoading: true);
     try {
-      await ref.read(bookingServiceProvider).updateStatus(bookingId, BookingStatus.completed);
-      state = state.copyWith(isLoading: false, successMessage: 'Booking completed!');
+      await ref
+          .read(bookingServiceProvider)
+          .updateStatus(bookingId, BookingStatus.completed);
+      state = state.copyWith(
+          isLoading: false, successMessage: 'Booking completed!');
     } catch (e) {
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }
 }
 
-final bookingViewModelProvider = NotifierProvider<BookingViewModel, BookingState>(BookingViewModel.new);
+final bookingViewModelProvider =
+    NotifierProvider<BookingViewModel, BookingState>(BookingViewModel.new);

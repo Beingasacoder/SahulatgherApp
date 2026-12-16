@@ -2,20 +2,303 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/business_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/business/staff_modal.dart';
+import 'package:sahulatgher/models/firebase/business_models.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 
-class StaffManagementScreen extends ConsumerWidget {
+final _staffStreamProvider = StreamProvider.autoDispose
+    .family<List<BusinessStaffModel>, ({String uid, String filter, int limit})>(
+  (ref, arg) => ref
+      .read(businessServiceProvider)
+      .streamStaff(arg.uid, statusFilter: arg.filter, limit: arg.limit),
+);
+
+class _StaffMgmtUiState {
+  final int limit;
+  final bool actionBusy;
+
+  const _StaffMgmtUiState({this.limit = 20, this.actionBusy = false});
+
+  _StaffMgmtUiState copyWith({int? limit, bool? actionBusy}) {
+    return _StaffMgmtUiState(
+      limit: limit ?? this.limit,
+      actionBusy: actionBusy ?? this.actionBusy,
+    );
+  }
+}
+
+class _StaffMgmtUiNotifier extends AutoDisposeNotifier<_StaffMgmtUiState> {
+  @override
+  _StaffMgmtUiState build() => const _StaffMgmtUiState();
+
+  void loadMore() => state = state.copyWith(limit: state.limit + 20);
+  void setActionBusy(bool value) => state = state.copyWith(actionBusy: value);
+}
+
+final _staffMgmtUiProvider =
+    NotifierProvider.autoDispose<_StaffMgmtUiNotifier, _StaffMgmtUiState>(
+  _StaffMgmtUiNotifier.new,
+);
+
+class StaffManagementScreen extends ConsumerStatefulWidget {
   const StaffManagementScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final staffList = ref.watch(filteredStaffProvider);
-    final strings = ref.watch(appStringsProvider);
+  ConsumerState<StaffManagementScreen> createState() =>
+      _StaffManagementScreenState();
+}
+
+class _StaffManagementScreenState extends ConsumerState<StaffManagementScreen> {
+  String _filterKey(StaffFilter f) {
+    switch (f) {
+      case StaffFilter.all:
+        return 'all';
+      case StaffFilter.active:
+        return 'active';
+      case StaffFilter.leave:
+        return 'leave';
+      case StaffFilter.terminated:
+        return 'terminated';
+    }
+  }
+
+  void _openActionSheet(BusinessStaffModel staff) {
+    final strings = ref.read(appStringsProvider);
     final isUrdu = strings.isUrdu;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 10),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE2E8F0),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.chat_bubble_outline,
+                    color: AppColors.navy),
+                title: Text(isUrdu ? 'چیٹ کھولیں' : 'Open Chat'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context, rootNavigator: true).pushNamed(
+                    AppRoutes.businessChat,
+                    arguments: {
+                      'otherUserId': staff.workerId,
+                      'name': staff.name,
+                      'role': staff.roleTitle,
+                      'photoUrl': staff.photoUrl,
+                    },
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.event_available_outlined,
+                    color: AppColors.navy),
+                title: Text(isUrdu ? 'حاضری اور معاہدے' : 'Staff Attendance'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context, rootNavigator: true).pushNamed(
+                    AppRoutes.businessStaffContracts,
+                  );
+                },
+              ),
+              if (staff.status == 'active' || staff.status == 'leave')
+                ListTile(
+                  leading: Icon(
+                    staff.status == 'active'
+                        ? Icons.beach_access_outlined
+                        : Icons.work_outline,
+                    color: const Color(0xFFEA580C),
+                  ),
+                  title: Text(
+                    staff.status == 'active'
+                        ? (isUrdu ? 'چھٹی پر بھیجیں' : 'Mark on Leave')
+                        : (isUrdu ? 'چھٹی سے واپس لائیں' : 'Return from Leave'),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _toggleLeave(staff, markOnLeave: staff.status == 'active');
+                  },
+                ),
+              if (staff.status == 'active' || staff.status == 'leave')
+                ListTile(
+                  leading: const Icon(Icons.person_remove_outlined,
+                      color: Colors.red),
+                  title: Text(
+                    isUrdu ? 'ملازمت ختم کریں' : 'Terminate',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _showTerminateDialog(staff);
+                  },
+                ),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _toggleLeave(
+    BusinessStaffModel staff, {
+    required bool markOnLeave,
+  }) async {
+    if (ref.read(_staffMgmtUiProvider).actionBusy) return;
+    final uid = ref.read(firebaseUserProvider).value?.uid ?? '';
+    if (uid.isEmpty) return;
+
+    ref.read(_staffMgmtUiProvider.notifier).setActionBusy(true);
+    try {
+      await ref.read(businessServiceProvider).toggleStaffLeave(
+            businessUid: uid,
+            workerId: staff.workerId,
+            markOnLeave: markOnLeave,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              markOnLeave
+                  ? '${staff.name} marked on leave.'
+                  : '${staff.name} returned to active duty.',
+            ),
+            backgroundColor: AppColors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        ref.read(_staffMgmtUiProvider.notifier).setActionBusy(false);
+      }
+    }
+  }
+
+  void _showTerminateDialog(BusinessStaffModel staff) {
+    final reasonCtrl = TextEditingController();
+    final strings = ref.read(appStringsProvider);
+    final isUrdu = strings.isUrdu;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(isUrdu
+            ? '${staff.name} کی ملازمت ختم کریں؟'
+            : 'Terminate ${staff.name}?'),
+        content: TextField(
+          controller: reasonCtrl,
+          maxLines: 2,
+          decoration: InputDecoration(
+            hintText: isUrdu
+                ? 'ختم کرنے کی وجہ لکھیں (لازمی)'
+                : 'Enter reason for termination (required)',
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(isUrdu ? 'منسوخ' : 'Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              final reason = reasonCtrl.text.trim();
+              if (reason.isEmpty) return;
+              Navigator.pop(ctx);
+              await _terminate(staff, reason);
+            },
+            child: Text(
+              isUrdu ? 'ختم کریں' : 'Terminate',
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _terminate(BusinessStaffModel staff, String reason) async {
+    if (ref.read(_staffMgmtUiProvider).actionBusy) return;
+    final uid = ref.read(firebaseUserProvider).value?.uid ?? '';
+    final biz = ref.read(currentBusinessModelProvider).value;
+    if (uid.isEmpty) return;
+
+    ref.read(_staffMgmtUiProvider.notifier).setActionBusy(true);
+    try {
+      await ref.read(businessServiceProvider).terminateStaff(
+            businessUid: uid,
+            businessName: biz?.companyName ?? 'SahulatGhar Business',
+            workerId: staff.workerId,
+            reason: reason,
+          );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${staff.name} terminated.'),
+            backgroundColor: AppColors.green,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        ref.read(_staffMgmtUiProvider.notifier).setActionBusy(false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = ref.watch(appStringsProvider);
     final pad = Responsive.horizontalPadding(context);
+    final uid = ref.watch(firebaseUserProvider).value?.uid ?? '';
+    final selectedFilter = ref.watch(staffFilterProvider);
+    final filterKey = _filterKey(selectedFilter);
+    final biz = ref.watch(currentBusinessModelProvider).value;
+    final counters = biz?.counters ?? const BusinessCounters();
+
+    final uiState = ref.watch(_staffMgmtUiProvider);
+    final limit = uiState.limit;
+    final staffAsync = uid.isNotEmpty
+        ? ref.watch(
+            _staffStreamProvider((uid: uid, filter: filterKey, limit: limit)))
+        : const AsyncValue<List<BusinessStaffModel>>.data([]);
+    final staffList = staffAsync.value ?? const <BusinessStaffModel>[];
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -52,7 +335,8 @@ class StaffManagementScreen extends ConsumerWidget {
             ),
             onSelected: (value) {
               if (value == 'contracts') {
-                Navigator.pushNamed(context, AppRoutes.businessStaffContracts);
+                Navigator.of(context, rootNavigator: true)
+                    .pushNamed(AppRoutes.businessStaffContracts);
               }
             },
             itemBuilder: (context) => [
@@ -87,40 +371,60 @@ class StaffManagementScreen extends ConsumerWidget {
               const SizedBox(height: 12),
 
               // Filter Chips (All, Active, Leave, Term)
-              const _FilterChips(),
+              _FilterChips(counters: counters),
 
               const SizedBox(height: 12),
 
               // Staff List
               Expanded(
-                child: ListView.separated(
-                  padding: EdgeInsets.fromLTRB(pad, 4, pad, 12),
-                  itemCount: staffList.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
-                  itemBuilder: (context, i) {
-                    final item = staffList[i];
-                    return _StaffCard(
-                      staff: item,
-                      onTap: () {
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.businessChat,
-                          arguments: {
-                            'name': isUrdu
-                                ? (item.urduName ?? item.name)
-                                : item.name,
-                            'role': isUrdu
-                                ? (item.urduRole ?? item.role)
-                                : item.role,
-                          },
-                        );
-                      },
-                    );
-                  },
-                ),
+                child: staffAsync.isLoading && staffList.isEmpty
+                    ? const Center(child: CircularProgressIndicator())
+                    : staffAsync.hasError && staffList.isEmpty
+                        ? Center(
+                            child: Text(
+                              'Error loading staff',
+                              style: TextStyle(color: Colors.red.shade700),
+                            ),
+                          )
+                        : staffList.isEmpty
+                            ? Center(
+                                child: Text(
+                                  strings.isUrdu
+                                      ? 'ابھی کوئی اسٹاف موجود نہیں ہے'
+                                      : 'No staff found in this category.',
+                                  style: const TextStyle(
+                                      color: AppColors.textGrey),
+                                ),
+                              )
+                            : ListView.separated(
+                                padding: EdgeInsets.fromLTRB(pad, 4, pad, 12),
+                                itemCount: staffList.length +
+                                    (staffList.length >= limit ? 1 : 0),
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(height: 10),
+                                itemBuilder: (context, i) {
+                                  if (i == staffList.length) {
+                                    return Center(
+                                      child: TextButton(
+                                        onPressed: () => ref
+                                            .read(_staffMgmtUiProvider.notifier)
+                                            .loadMore(),
+                                        child: Text(strings.isUrdu
+                                            ? 'مزید لوڈ کریں'
+                                            : 'Load more'),
+                                      ),
+                                    );
+                                  }
+                                  final item = staffList[i];
+                                  return _StaffCard(
+                                    staff: item,
+                                    onTap: () => _openActionSheet(item),
+                                  );
+                                },
+                              ),
               ),
 
-              // Bottom "Add Staff" Button
+              // Bottom "Add Staff" Button -> opens Bulk Job Post to hire
               Padding(
                 padding: EdgeInsets.fromLTRB(pad, 8, pad, 18),
                 child: Center(
@@ -128,7 +432,10 @@ class StaffManagementScreen extends ConsumerWidget {
                     width: 140,
                     height: 44,
                     child: ElevatedButton(
-                      onPressed: () => _showAddStaffSheet(context, ref),
+                      onPressed: () {
+                        Navigator.of(context, rootNavigator: true)
+                            .pushNamed(AppRoutes.businessJobPost);
+                      },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF1E7A45),
                         foregroundColor: Colors.white,
@@ -155,204 +462,24 @@ class StaffManagementScreen extends ConsumerWidget {
       ),
     );
   }
-
-  void _showAddStaffSheet(BuildContext context, WidgetRef ref) {
-    final nameCtrl = TextEditingController();
-    final roleCtrl = TextEditingController();
-    StaffStatus selectedStatus = StaffStatus.active;
-    final strings = ref.read(appStringsProvider);
-    final isUrdu = strings.isUrdu;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        strings.addStaff,
-                        style: const TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E293B),
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(ctx),
-                        icon: const Icon(Icons.close),
-                        padding: EdgeInsets.zero,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: InputDecoration(
-                      labelText: isUrdu ? 'نام' : 'Staff Name',
-                      hintText: isUrdu ? 'جیسے محمد علی' : 'e.g. Muhammad Ali',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: roleCtrl,
-                    decoration: InputDecoration(
-                      labelText: isUrdu ? 'شعبہ / کام' : 'Role / Profession',
-                      hintText: isUrdu ? 'جیسے الیکٹریشن' : 'e.g. Electrician',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Text(
-                        isUrdu ? 'اسٹیٹس: ' : 'Status: ',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E293B),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      DropdownButton<StaffStatus>(
-                        value: selectedStatus,
-                        underline: const SizedBox(),
-                        items: [
-                          DropdownMenuItem(
-                            value: StaffStatus.active,
-                            child: Text(
-                              strings.active,
-                              style: const TextStyle(color: Color(0xFF1E7A45)),
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: StaffStatus.leave,
-                            child: Text(
-                              strings.leaveFilter,
-                              style: const TextStyle(color: Color(0xFFEA580C)),
-                            ),
-                          ),
-                          DropdownMenuItem(
-                            value: StaffStatus.terminated,
-                            child: Text(
-                              strings.termFilter,
-                              style: const TextStyle(color: Color(0xFF64748B)),
-                            ),
-                          ),
-                        ],
-                        onChanged: (val) {
-                          if (val != null) {
-                            setSheetState(() => selectedStatus = val);
-                          }
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 46,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        final name = nameCtrl.text.trim();
-                        final role = roleCtrl.text.trim();
-                        if (name.isEmpty || role.isEmpty) return;
-
-                        final newStaff = StaffModel(
-                          id: DateTime.now().millisecondsSinceEpoch.toString(),
-                          name: name,
-                          role: role,
-                          status: selectedStatus,
-                        );
-
-                        ref.read(staffListProvider.notifier).addStaff(newStaff);
-                        Navigator.pop(ctx);
-
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              isUrdu
-                                  ? '$name کو عملہ میں شامل کر دیا گیا۔'
-                                  : '$name successfully added to staff.',
-                            ),
-                            backgroundColor: const Color(0xFF1E7A45),
-                            behavior: SnackBarBehavior.floating,
-                          ),
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1E7A45),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                      ),
-                      child: Text(
-                        strings.addStaff,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
 }
 
 class _FilterChips extends ConsumerWidget {
-  const _FilterChips();
+  final BusinessCounters counters;
+
+  const _FilterChips({required this.counters});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(staffFilterProvider);
-    final counts = ref.watch(staffCountsProvider);
     final strings = ref.watch(appStringsProvider);
     final pad = Responsive.horizontalPadding(context);
 
     final items = <StaffFilter, String>{
-      StaffFilter.all: '${strings.allFilter} (${counts[StaffFilter.all] ?? 15})',
-      StaffFilter.active:
-          '${strings.active} (${counts[StaffFilter.active] ?? 12})',
-      StaffFilter.leave:
-          '${strings.leaveFilter} (${counts[StaffFilter.leave] ?? 2})',
-      StaffFilter.terminated:
-          '${strings.termFilter} (${counts[StaffFilter.terminated] ?? 1})',
+      StaffFilter.all: '${strings.allFilter} (${counters.total})',
+      StaffFilter.active: '${strings.active} (${counters.active})',
+      StaffFilter.leave: '${strings.leaveFilter} (${counters.leave})',
+      StaffFilter.terminated: '${strings.termFilter} (${counters.terminated})',
     };
 
     return SizedBox(
@@ -369,13 +496,13 @@ class _FilterChips extends ConsumerWidget {
           Color text = const Color(0xFF334155);
 
           if (isSelected) {
-            bg = const Color(0xFF16365C); // Dark navy for selected
+            bg = const Color(0xFF16365C);
             border = const Color(0xFF16365C);
             text = Colors.white;
           } else if (isActiveChip) {
-            bg = const Color(0xFFEAF7EE); // Light green background
-            border = const Color(0xFF1E7A45); // Green border
-            text = const Color(0xFF1E7A45); // Green text
+            bg = const Color(0xFFEAF7EE);
+            border = const Color(0xFF1E7A45);
+            text = const Color(0xFF1E7A45);
           }
 
           return Padding(
@@ -412,7 +539,7 @@ class _FilterChips extends ConsumerWidget {
 }
 
 class _StaffCard extends ConsumerWidget {
-  final StaffModel staff;
+  final BusinessStaffModel staff;
   final VoidCallback onTap;
 
   const _StaffCard({required this.staff, required this.onTap});
@@ -420,25 +547,35 @@ class _StaffCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
-    final isUrdu = strings.isUrdu;
 
     Color badgeBg;
     String badgeText;
 
     switch (staff.status) {
-      case StaffStatus.active:
-        badgeBg = const Color(0xFF1E7A45);
-        badgeText = strings.active;
-        break;
-      case StaffStatus.leave:
+      case 'leave':
         badgeBg = const Color(0xFFEA580C);
         badgeText = strings.leaveFilter;
         break;
-      case StaffStatus.terminated:
+      case 'terminated':
         badgeBg = const Color(0xFF64748B);
         badgeText = strings.termFilter;
         break;
+      default:
+        badgeBg = const Color(0xFF1E7A45);
+        badgeText = strings.active;
+        break;
     }
+
+    final parts = staff.name
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final initials = parts.isEmpty
+        ? 'S'
+        : (parts.length == 1
+            ? parts.first[0].toUpperCase()
+            : '${parts.first[0]}${parts.last[0]}'.toUpperCase());
 
     return InkWell(
       onTap: onTap,
@@ -462,14 +599,20 @@ class _StaffCard extends ConsumerWidget {
             CircleAvatar(
               radius: 19,
               backgroundColor: const Color(0xFF1E3A5F),
-              child: Text(
-                staff.initials,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              backgroundImage:
+                  (staff.photoUrl != null && staff.photoUrl!.isNotEmpty)
+                      ? NetworkImage(staff.photoUrl!)
+                      : null,
+              child: (staff.photoUrl == null || staff.photoUrl!.isEmpty)
+                  ? Text(
+                      initials,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    )
+                  : null,
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -477,7 +620,7 @@ class _StaffCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isUrdu ? (staff.urduName ?? staff.name) : staff.name,
+                    staff.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -488,7 +631,7 @@ class _StaffCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    isUrdu ? (staff.urduRole ?? staff.role) : staff.role,
+                    staff.roleTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

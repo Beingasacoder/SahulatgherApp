@@ -192,6 +192,8 @@ class WorkerProfileTextField extends StatelessWidget {
   final int maxLines;
   final TextInputType keyboardType;
   final String? hint;
+  final bool enabled;
+  final String? helperText;
 
   const WorkerProfileTextField({
     super.key,
@@ -200,6 +202,8 @@ class WorkerProfileTextField extends StatelessWidget {
     this.maxLines = 1,
     this.keyboardType = TextInputType.text,
     this.hint,
+    this.enabled = true,
+    this.helperText,
   });
 
   @override
@@ -218,23 +222,31 @@ class WorkerProfileTextField extends StatelessWidget {
         const SizedBox(height: 6),
         TextField(
           controller: controller,
+          enabled: enabled,
           maxLines: maxLines,
           keyboardType: keyboardType,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
-            color: Color(0xFF374151),
+            color: enabled ? const Color(0xFF374151) : const Color(0xFF9CA3AF),
             fontWeight: FontWeight.w500,
           ),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint ?? label,
+            helperText: helperText,
+            helperMaxLines: 2,
+            helperStyle: const TextStyle(
+              color: Color(0xFF6B7280),
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
             hintStyle: const TextStyle(
               color: Color(0xFF9CA3AF),
               fontSize: 13.5,
               fontWeight: FontWeight.normal,
             ),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: enabled ? Colors.white : const Color(0xFFF9FAFB),
             contentPadding: EdgeInsets.symmetric(
               horizontal: 14,
               vertical: maxLines > 1 ? 12 : 11,

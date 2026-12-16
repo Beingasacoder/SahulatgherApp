@@ -102,5 +102,137 @@ class ImagePickerHelper {
     }
     return null;
   }
+
+  /// Picks an image and shows a preview dialog with Reupload and Submit options.
+  /// Returns the confirmed [File] when Submit is tapped, or null if cancelled.
+  static Future<File?> pickAndConfirmDocument(
+    BuildContext context, {
+    required String title,
+    bool isUrdu = false,
+    bool cameraOnly = false,
+  }) async {
+    while (context.mounted) {
+      File? file;
+      if (cameraOnly) {
+        final XFile? picked = await _picker.pickImage(
+          source: ImageSource.camera,
+          preferredCameraDevice: CameraDevice.front,
+          imageQuality: 80,
+          maxWidth: 1200,
+          maxHeight: 1200,
+        );
+        if (picked != null) {
+          file = File(picked.path);
+        }
+      } else {
+        file = await pickImageWithDialog(context);
+      }
+
+      if (file == null) return null;
+      if (!context.mounted) return null;
+
+      final String? action = await showDialog<String>(
+        context: context,
+        barrierDismissible: true,
+        builder: (BuildContext ctx) {
+          return Dialog(
+            backgroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          title,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.navy,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        icon: const Icon(Icons.close, color: AppColors.textGrey),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: MediaQuery.of(ctx).size.height * 0.48,
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        width: double.infinity,
+                        color: AppColors.surface,
+                        child: Image.file(
+                          file!,
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => Navigator.pop(ctx, 'reupload'),
+                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          label: Text(isUrdu ? 'دوبارہ اپلوڈ' : 'Reupload'),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.navy,
+                            side: const BorderSide(color: AppColors.border),
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => Navigator.pop(ctx, 'submit'),
+                          icon: const Icon(Icons.check_circle_outline, size: 18),
+                          label: Text(isUrdu ? 'جمع کروائیں' : 'Submit'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.green,
+                            foregroundColor: Colors.white,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+
+      if (action == 'submit') return file;
+      if (action != 'reupload') return null;
+    }
+    return null;
+  }
 }
 

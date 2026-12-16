@@ -4,17 +4,21 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/worker/onboarding/step1.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/views/widgets/category_icon_view.dart';
+import 'package:sahulatgher/views/worker/dashbord/settings/worker_help_support.dart';
 
 class WorkerStepHeader extends ConsumerWidget {
   final int step;
   final String stepTitle;
   final VoidCallback onBack;
+  final VoidCallback? onHelp;
 
   const WorkerStepHeader({
     super.key,
     required this.step,
     required this.stepTitle,
     required this.onBack,
+    this.onHelp,
   });
 
   @override
@@ -68,12 +72,42 @@ class WorkerStepHeader extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      Text(
-                        strings.help,
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: Responsive.fontSize(context, 13),
-                          fontWeight: FontWeight.w500,
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: onHelp ??
+                            () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      const WorkerHelpSupportScreen(),
+                                ),
+                              );
+                            },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.help_outline_rounded,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                strings.help,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: Responsive.fontSize(context, 13),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -206,12 +240,18 @@ class WorkerCategoryGrid extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  item.icon,
-                  color: isSelected
-                      ? AppColors.green
-                      : AppColors.navy,
-                  size: Responsive.fontSize(context, 24),
+                SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: CategoryIconView(
+                    iconValue: item.iconString,
+                    categoryName: item.label,
+                    isUnskilled: !item.isSkilled,
+                    color: isSelected ? AppColors.green : AppColors.navy,
+                    size: Responsive.fontSize(context, 24),
+                    fillContainer: true,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(

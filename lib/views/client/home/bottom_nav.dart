@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/client/client_notifications_provider.dart';
 
 class BottomNavBar extends ConsumerWidget {
   final int currentIndex;
@@ -24,12 +25,15 @@ class BottomNavBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final bookingsBadge = ref.watch(bookingsBadgeCountProvider);
+    final chatBadge = ref.watch(chatBadgeCountProvider);
     final labels = [
       strings.navHome,
       strings.navBookings,
       strings.navChat,
       strings.navProfile,
     ];
+    final badges = [0, bookingsBadge, chatBadge, 0];
 
     return Container(
       decoration: const BoxDecoration(
@@ -62,11 +66,38 @@ class BottomNavBar extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SvgPicture.asset(
-                        iconPath,
-                        width: 25,
-                        height: 25,
-                        colorFilter: ColorFilter.mode(itemColor, BlendMode.srcIn),
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          SvgPicture.asset(
+                            iconPath,
+                            width: 25,
+                            height: 25,
+                            colorFilter: ColorFilter.mode(itemColor, BlendMode.srcIn),
+                          ),
+                          if (badges[index] > 0)
+                            Positioned(
+                              right: -8,
+                              top: -4,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                decoration: BoxDecoration(
+                                  color: Colors.red,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                child: Text(
+                                  badges[index] > 9 ? '9+' : '${badges[index]}',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(

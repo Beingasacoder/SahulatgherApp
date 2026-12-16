@@ -52,11 +52,93 @@ class BusinessRegistrationHeader extends ConsumerWidget {
   }
 }
 
+class BusinessTypeDropdown extends StatelessWidget {
+  final String label;
+  final String value;
+  final List<String> items;
+  final ValueChanged<String> onChanged;
+
+  const BusinessTypeDropdown({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveValue = items.contains(value) ? value : items.first;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: AppColors.navy,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        DropdownButtonFormField<String>(
+          initialValue: effectiveValue,
+          items: items
+              .map(
+                (t) => DropdownMenuItem<String>(
+                  value: t,
+                  child: Text(
+                    t,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      color: Color(0xFF374151),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
+              )
+              .toList(),
+          onChanged: (v) {
+            if (v != null) onChanged(v);
+          },
+          decoration: InputDecoration(
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            filled: true,
+            fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(9),
+              borderSide: const BorderSide(
+                color: AppColors.green,
+                width: 1.5,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class BusinessFormField extends StatelessWidget {
   final String label;
   final String hint;
   final String? initialValue;
+  final TextEditingController? controller;
   final ValueChanged<String> onChanged;
+  final String? Function(String?)? validator;
   final TextInputType keyboardType;
   final int? maxLength;
 
@@ -66,6 +148,8 @@ class BusinessFormField extends StatelessWidget {
     required this.hint,
     required this.onChanged,
     this.initialValue,
+    this.controller,
+    this.validator,
     this.keyboardType = TextInputType.text,
     this.maxLength,
   });
@@ -87,8 +171,10 @@ class BusinessFormField extends StatelessWidget {
         SizedBox(
           width: double.infinity,
           child: TextFormField(
-            initialValue: initialValue,
+            controller: controller,
+            initialValue: controller == null ? initialValue : null,
             onChanged: onChanged,
+            validator: validator,
             keyboardType: keyboardType,
             maxLength: maxLength,
             style: const TextStyle(
@@ -125,6 +211,24 @@ class BusinessFormField extends StatelessWidget {
                   width: 1.5,
                 ),
               ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9),
+                borderSide: const BorderSide(
+                  color: Colors.red,
+                  width: 1.2,
+                ),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9),
+                borderSide: const BorderSide(
+                  color: Colors.red,
+                  width: 1.6,
+                ),
+              ),
+              errorStyle: const TextStyle(
+                fontSize: 11,
+                color: Colors.red,
+              ),
             ),
           ),
         ),
@@ -135,12 +239,16 @@ class BusinessFormField extends StatelessWidget {
 
 class BusinessPhoneField extends ConsumerWidget {
   final String initialValue;
+  final TextEditingController? controller;
   final ValueChanged<String> onChanged;
+  final String? Function(String?)? validator;
 
   const BusinessPhoneField({
     super.key,
     required this.initialValue,
     required this.onChanged,
+    this.controller,
+    this.validator,
   });
 
   @override
@@ -161,7 +269,7 @@ class BusinessPhoneField extends ConsumerWidget {
         SizedBox(
           width: double.infinity,
           child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
                 height: 48,
@@ -184,8 +292,10 @@ class BusinessPhoneField extends ConsumerWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: TextFormField(
-                  initialValue: initialValue,
+                  controller: controller,
+                  initialValue: controller == null ? initialValue : null,
                   onChanged: onChanged,
+                  validator: validator,
                   keyboardType: TextInputType.phone,
                   maxLength: 10,
                   style: const TextStyle(
@@ -221,6 +331,24 @@ class BusinessPhoneField extends ConsumerWidget {
                         color: AppColors.green,
                         width: 1.5,
                       ),
+                    ),
+                    errorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(9),
+                      borderSide: const BorderSide(
+                        color: Colors.red,
+                        width: 1.2,
+                      ),
+                    ),
+                    focusedErrorBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(9),
+                      borderSide: const BorderSide(
+                        color: Colors.red,
+                        width: 1.6,
+                      ),
+                    ),
+                    errorStyle: const TextStyle(
+                      fontSize: 11,
+                      color: Colors.red,
                     ),
                   ),
                 ),

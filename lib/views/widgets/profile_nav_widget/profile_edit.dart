@@ -123,6 +123,7 @@ class ProfileTextField extends ConsumerWidget {
   final String? hintText;
   final TextInputType keyboardType;
   final bool isRequired;
+  final bool readOnly;
 
   const ProfileTextField({
     super.key,
@@ -131,6 +132,7 @@ class ProfileTextField extends ConsumerWidget {
     this.hintText,
     this.keyboardType = TextInputType.text,
     this.isRequired = false,
+    this.readOnly = false,
   });
 
   @override
@@ -143,9 +145,13 @@ class ProfileTextField extends ConsumerWidget {
         TextFormField(
           controller: controller,
           keyboardType: keyboardType,
+          readOnly: readOnly,
           style: Theme.of(
             context,
-          ).textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+          ).textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: readOnly ? AppColors.textGrey : null,
+              ),
           validator: isRequired
               ? (value) {
                   if (value == null || value.trim().isEmpty) {

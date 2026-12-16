@@ -26,11 +26,10 @@ class ReceiptModel {
     required this.profession,
     required this.paymentMethod,
     required this.items,
-    this.platformFeePercentage = 0.10,
+    this.platformFeePercentage = 0.05,
   });
 
-  int get subtotal =>
-      items.fold(0, (sum, item) => sum + item.amount);
+  int get subtotal => items.fold(0, (sum, item) => sum + item.amount);
 
   int get platformFee => (subtotal * platformFeePercentage).round();
 

@@ -6,15 +6,26 @@ import 'package:sahulatgher/theme/app_color.dart';
 
 class WorkerBookingHeader extends ConsumerWidget {
   final VoidCallback onBack;
+  final String? bookingId;
 
   const WorkerBookingHeader({
     super.key,
     required this.onBack,
+    this.bookingId,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final rawId = (bookingId ?? '').replaceAll('#', '').trim();
+    final shortId = rawId.isEmpty
+        ? ''
+        : (rawId.length > 10 ? rawId.substring(0, 8).toUpperCase() : rawId);
+    final title = shortId.isEmpty
+        ? (strings.isUrdu ? 'بکنگ کی تفصیلات' : 'Booking Detail')
+        : (strings.isUrdu
+            ? 'بکنگ کی تفصیلات #$shortId'
+            : 'Booking Detail #$shortId');
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -31,12 +42,16 @@ class WorkerBookingHeader extends ConsumerWidget {
             padding: EdgeInsets.zero,
             constraints: const BoxConstraints(),
           ),
-          Text(
-            strings.isUrdu ? 'بکنگ کی تفصیلات #1234' : 'Booking Detail #1234',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy,
+          Flexible(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: AppColors.navy,
+              ),
             ),
           ),
           IconButton(
@@ -57,13 +72,11 @@ class WorkerBookingHeader extends ConsumerWidget {
 
 class WorkerBookingCustomerCard extends ConsumerWidget {
   final WorkerBookingDetailModel booking;
-  final VoidCallback onCall;
   final VoidCallback onChat;
 
   const WorkerBookingCustomerCard({
     super.key,
     required this.booking,
-    required this.onCall,
     required this.onChat,
   });
 
@@ -128,11 +141,6 @@ class WorkerBookingCustomerCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              _circleButton(
-                icon: Icons.call,
-                onPressed: onCall,
-              ),
-              const SizedBox(width: 8),
               _circleButton(
                 icon: Icons.chat_bubble_outline_rounded,
                 onPressed: onChat,
@@ -218,13 +226,17 @@ class WorkerBookingTimeline extends ConsumerWidget {
         ),
         const SizedBox(height: 16),
         ...items.map(
-          (item) => _timelineItem(item, strings),
+          (item) => _timelineItem(context, item, strings),
         ),
       ],
     );
   }
 
-  Widget _timelineItem(WorkerBookingTimelineModel item, AppStrings strings) {
+  Widget _timelineItem(
+    BuildContext context,
+    WorkerBookingTimelineModel item,
+    AppStrings strings,
+  ) {
     final displayLabel = strings.isUrdu && item.urduLabel != null
         ? item.urduLabel!
         : item.label;
@@ -273,13 +285,77 @@ class WorkerBookingTimeline extends ConsumerWidget {
               padding: EdgeInsets.only(
                 bottom: item.hasConnector ? 24 : 8,
               ),
-              child: Text(
-                displayLabel,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w500,
-                  color: Color(0xFF1F2937),
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    displayLabel,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF1F2937),
+                    ),
+                  ),
+                  if (item.photos.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: item.photos.map((url) {
+                        return GestureDetector(
+                          onTap: () {
+                            showDialog(
+                              context: context,
+                              builder: (ctx) => Dialog(
+                                backgroundColor: Colors.black,
+                                insetPadding: const EdgeInsets.all(12),
+                                child: Stack(
+                                  children: [
+                                    InteractiveViewer(
+                                      child: Image.network(
+                                        url,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                    Positioned(
+                                      right: 8,
+                                      top: 8,
+                                      child: IconButton(
+                                        icon: const Icon(
+                                          Icons.close,
+                                          color: Colors.white,
+                                        ),
+                                        onPressed: () => Navigator.pop(ctx),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: Image.network(
+                              url,
+                              width: 68,
+                              height: 68,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => Container(
+                                width: 68,
+                                height: 68,
+                                color: const Color(0xFFF1F5F9),
+                                child: const Icon(
+                                  Icons.broken_image_outlined,
+                                  color: Color(0xFF94A3B8),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -292,16 +368,22 @@ class WorkerBookingTimeline extends ConsumerWidget {
 class WorkerBookingBottomActions extends ConsumerWidget {
   final VoidCallback onUploadPhoto;
   final VoidCallback onMarkArrived;
+  final String? primaryButtonText;
+  final bool isLoading;
 
   const WorkerBookingBottomActions({
     super.key,
     required this.onUploadPhoto,
     required this.onMarkArrived,
+    this.primaryButtonText,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final btnText = primaryButtonText ??
+        (strings.isUrdu ? 'پہنچ گیا ہوں' : 'Mark as Arrived');
 
     return Row(
       children: [
@@ -344,7 +426,7 @@ class WorkerBookingBottomActions extends ConsumerWidget {
         Expanded(
           flex: 6,
           child: ElevatedButton(
-            onPressed: onMarkArrived,
+            onPressed: isLoading ? null : onMarkArrived,
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.green,
               foregroundColor: Colors.white,
@@ -354,13 +436,22 @@ class WorkerBookingBottomActions extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
-            child: Text(
-              strings.isUrdu ? 'پہنچ گیا ہوں' : 'Mark as Arrived',
-              style: const TextStyle(
-                fontSize: 14.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+            child: isLoading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    btnText,
+                    style: const TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
           ),
         ),
       ],

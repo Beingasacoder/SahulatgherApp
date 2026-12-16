@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
-import 'package:sahulatgher/models/confim_booking.dart';
+import 'package:sahulatgher/models/eletrition.dart';
 import 'package:sahulatgher/models/map_search/map_worker_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/map_search/map_search_provider.dart';
@@ -22,6 +24,16 @@ class MapSearchScreen extends ConsumerStatefulWidget {
 class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final MapController _mapController = MapController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(mapSearchProvider.notifier).setCategoryFilter(widget.category);
+    });
+  }
 
   @override
   void dispose() {
@@ -33,20 +45,24 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
   void _onBookWorker(MapWorkerModel worker) {
     final strings = ref.read(appStringsProvider);
     final isUrdu = strings.isUrdu;
-    final confirmData = ConfirmBookingModel(
-      workerName: worker.name,
-      workerInitials: worker.initial,
-      service: worker.localizedProfession(isUrdu),
-      dateTime: isUrdu ? 'آج · 15 منٹ میں' : 'Today · In 15 mins',
-      address: isUrdu ? 'موجودہ پتہ (قریب ترین مستری)' : 'Current Location (Nearby)',
-      paymentMethod: isUrdu ? 'کام مکمل ہونے پر نقد (Cash)' : 'Cash on completion',
-      serviceCharge: worker.pricePerVisit,
-      platformFee: 50,
+    final model = ElectricianModel(
+      workerId: worker.id.length > 5 ? worker.id : null,
+      name: worker.name,
+      initial: worker.initial,
+      rating: worker.rating.toStringAsFixed(1),
+      jobs: '${worker.reviewsCount}',
+      distance: worker.distanceKm.toStringAsFixed(1),
+      price: '${worker.pricePerVisit}',
+      status: worker.isOnline ? 'Available now' : 'Available tomorrow',
+      category: worker.localizedProfession(isUrdu),
+      photoUrl: worker.photoUrl,
+      cnicVerified: worker.hasCnicVerified,
+      policeVerified: worker.hasCnicVerified,
     );
 
     Navigator.of(context, rootNavigator: true).pushNamed(
-      AppRoutes.clientConfirmBooking,
-      arguments: confirmData,
+      AppRoutes.clientWorkerDetail,
+      arguments: model,
     );
   }
 
@@ -57,6 +73,17 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
     final workers = state.filteredWorkers;
+
+    ref.listen<LatLng>(
+      mapSearchProvider.select((s) => s.center),
+      (prev, next) {
+        if (prev != next) {
+          try {
+            _mapController.move(next, 14.0);
+          } catch (_) {}
+        }
+      },
+    );
 
     final filterTabs = [
       strings.nearbyFilter,
@@ -105,51 +132,142 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
                   flex: 5,
                   child: Stack(
                     children: [
-                      // Google Maps Vector Canvas Background
+                      // Real Interactive OpenStreetMap View
                       Positioned.fill(
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final mapWidth = constraints.maxWidth;
-                            final mapHeight = constraints.maxHeight;
-
-                            return Stack(
+                        child: Stack(
+                          children: [
+                            FlutterMap(
+                              mapController: _mapController,
+                              options: MapOptions(
+                                initialCenter: state.center,
+                                initialZoom: 13.5,
+                              ),
                               children: [
-                                CustomPaint(
-                                  size: Size(mapWidth, mapHeight),
-                                  painter: GoogleMapsPainter(),
+                                TileLayer(
+                                  urlTemplate:
+                                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                                  userAgentPackageName:
+                                      'com.example.sahulatgher',
                                 ),
-
-                                // Center User Location Pin (Orange)
-                                Positioned(
-                                  left: mapWidth * 0.48 - 19,
-                                  top: mapHeight * 0.48 - 25,
-                                  child: const CenterLocationPin(),
-                                ),
-
-                                // Floating Worker Pins on Map
-                                ...workers.map((worker) {
-                                  final posX = (worker.relativeX * mapWidth)
-                                      .clamp(10.0, mapWidth - 145.0);
-                                  final posY = (worker.relativeY * mapHeight)
-                                      .clamp(110.0, mapHeight - 65.0);
-                                  final isSelected =
-                                      state.selectedWorkerId == worker.id;
-
-                                  return Positioned(
-                                    left: posX,
-                                    top: posY,
-                                    child: MapWorkerMarker(
-                                      worker: worker,
-                                      isSelected: isSelected,
-                                      onTap: () {
-                                        notifier.selectWorker(worker.id);
-                                      },
+                                MarkerLayer(
+                                  markers: [
+                                    Marker(
+                                      point: state.center,
+                                      width: 44,
+                                      height: 44,
+                                      child: Tooltip(
+                                        message: isUrdu
+                                            ? 'آپ کی لوکیشن'
+                                            : 'Your Location',
+                                        child: const Icon(
+                                          Icons.my_location,
+                                          color: AppColors.orange,
+                                          size: 30,
+                                        ),
+                                      ),
                                     ),
-                                  );
-                                }),
+                                    for (int i = 0; i < workers.length; i++)
+                                      Marker(
+                                        point: (workers[i].lat != null &&
+                                                workers[i].lng != null)
+                                            ? LatLng(
+                                                workers[i].lat!,
+                                                workers[i].lng!,
+                                              )
+                                            : LatLng(
+                                                state.center.latitude +
+                                                    ((i % 3) - 1) * 0.008,
+                                                state.center.longitude +
+                                                    ((i ~/ 3) - 1) * 0.008,
+                                              ),
+                                        width: 84,
+                                        height: 60,
+                                        child: GestureDetector(
+                                          onTap: () {
+                                            if (state.selectedWorkerId ==
+                                                workers[i].id) {
+                                              _onBookWorker(workers[i]);
+                                            } else {
+                                              notifier
+                                                  .selectWorker(workers[i].id);
+                                              if (workers[i].lat != null &&
+                                                  workers[i].lng != null) {
+                                                try {
+                                                  _mapController.move(
+                                                    LatLng(
+                                                      workers[i].lat!,
+                                                      workers[i].lng!,
+                                                    ),
+                                                    15.0,
+                                                  );
+                                                } catch (_) {}
+                                              }
+                                            }
+                                          },
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                  horizontal: 6,
+                                                  vertical: 2,
+                                                ),
+                                                decoration: BoxDecoration(
+                                                  color: state.selectedWorkerId ==
+                                                          workers[i].id
+                                                      ? AppColors.green
+                                                      : AppColors.navy,
+                                                  borderRadius:
+                                                      BorderRadius.circular(8),
+                                                ),
+                                                child: Text(
+                                                  workers[i].name.split(' ').first,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: Colors.white,
+                                                    fontSize: 10,
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                              ),
+                                              Icon(
+                                                Icons.location_pin,
+                                                size: state.selectedWorkerId ==
+                                                        workers[i].id
+                                                    ? 36
+                                                    : 30,
+                                                color: state.selectedWorkerId ==
+                                                        workers[i].id
+                                                    ? AppColors.green
+                                                    : AppColors.navy,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ],
-                            );
-                          },
+                            ),
+                            Positioned(
+                              right: 12,
+                              bottom: 16,
+                              child: FloatingActionButton.small(
+                                heroTag: 'recenter_map_btn',
+                                backgroundColor: Colors.white,
+                                foregroundColor: AppColors.navy,
+                                onPressed: () async {
+                                  final live = await notifier.useLiveGps();
+                                  final target = live ?? state.center;
+                                  _mapController.move(target, 14.0);
+                                },
+                                child: const Icon(Icons.my_location, size: 20),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
 
@@ -392,42 +510,61 @@ class _MapSearchScreenState extends ConsumerState<MapSearchScreen> {
 
                         // Workers List
                         Expanded(
-                          child: workers.isEmpty
-                              ? Center(
-                                  child: Text(
-                                    isUrdu
-                                        ? 'کوئی ورکر نہیں ملا'
-                                        : 'No workers found nearby',
-                                    style: const TextStyle(
-                                      color: Color(0xFF94A3B8),
-                                      fontSize: 14,
-                                    ),
-                                  ),
-                                )
-                              : ListView.builder(
-                                  controller: _scrollController,
-                                  padding: const EdgeInsets.fromLTRB(
-                                    16,
-                                    6,
-                                    16,
-                                    16,
-                                  ),
-                                  itemCount: workers.length,
-                                  itemBuilder: (context, index) {
-                                    final worker = workers[index];
-                                    final isSelected =
-                                        state.selectedWorkerId == worker.id;
+                          child: state.isLoading && workers.isEmpty
+                              ? const Center(child: CircularProgressIndicator())
+                              : workers.isEmpty
+                                  ? Center(
+                                      child: Text(
+                                        isUrdu
+                                            ? 'کوئی ورکر نہیں ملا'
+                                            : 'No workers found nearby',
+                                        style: const TextStyle(
+                                          color: Color(0xFF94A3B8),
+                                          fontSize: 14,
+                                        ),
+                                      ),
+                                    )
+                                  : ListView.builder(
+                                      controller: _scrollController,
+                                      padding: const EdgeInsets.fromLTRB(
+                                        16,
+                                        6,
+                                        16,
+                                        16,
+                                      ),
+                                      itemCount: workers.length,
+                                      itemBuilder: (context, index) {
+                                        final worker = workers[index];
+                                        final isSelected =
+                                            state.selectedWorkerId == worker.id;
 
-                                    return NearbyWorkerCard(
-                                      worker: worker,
-                                      isSelected: isSelected,
-                                      onTap: () {
-                                        notifier.selectWorker(worker.id);
+                                        return NearbyWorkerCard(
+                                          worker: worker,
+                                          isSelected: isSelected,
+                                          onTap: () {
+                                            notifier.selectWorker(worker.id);
+                                            final target = (worker.lat != null &&
+                                                    worker.lng != null)
+                                                ? LatLng(
+                                                    worker.lat!,
+                                                    worker.lng!,
+                                                  )
+                                                : LatLng(
+                                                    state.center.latitude +
+                                                        ((index % 3) - 1) *
+                                                            0.008,
+                                                    state.center.longitude +
+                                                        ((index ~/ 3) - 1) *
+                                                            0.008,
+                                                  );
+                                            try {
+                                              _mapController.move(target, 15.0);
+                                            } catch (_) {}
+                                          },
+                                          onBook: () => _onBookWorker(worker),
+                                        );
                                       },
-                                      onBook: () => _onBookWorker(worker),
-                                    );
-                                  },
-                                ),
+                                    ),
                         ),
                       ],
                     ),

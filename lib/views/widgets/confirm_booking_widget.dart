@@ -1,4 +1,4 @@
-
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
@@ -6,7 +6,23 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/confim_booking.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
-class ConfirmWorkerCard extends StatelessWidget {
+final _confirmWorkerPhotoProvider =
+    StreamProvider.autoDispose.family<String?, String>((ref, workerId) {
+  if (workerId.trim().isEmpty) return Stream.value(null);
+  return FirebaseFirestore.instance
+      .collection('workers')
+      .doc(workerId.trim())
+      .snapshots()
+      .map((s) {
+    final data = s.data();
+    if (data == null) return null;
+    final url =
+        (data['photoUrl'] ?? data['profilePicUrl'] ?? '').toString().trim();
+    return url.isNotEmpty ? url : null;
+  });
+});
+
+class ConfirmWorkerCard extends ConsumerWidget {
   final ConfirmBookingModel booking;
 
   const ConfirmWorkerCard({
@@ -15,20 +31,32 @@ class ConfirmWorkerCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wId = booking.workerId?.trim() ?? '';
+    final livePhoto = wId.isNotEmpty
+        ? ref.watch(_confirmWorkerPhotoProvider(wId)).value
+        : null;
+    final photoUrl = (livePhoto != null && livePhoto.isNotEmpty)
+        ? livePhoto
+        : booking.workerPhotoUrl?.trim();
+    final hasPhoto = photoUrl != null && photoUrl.isNotEmpty;
+
     return _BookingCard(
       child: Row(
         children: [
           CircleAvatar(
             radius: Responsive.wp(context, 6),
             backgroundColor: AppColors.navy,
-            child: Text(
-              booking.workerInitials,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            backgroundImage: hasPhoto ? NetworkImage(photoUrl) : null,
+            child: !hasPhoto
+                ? Text(
+                    booking.workerInitials,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                : null,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -67,10 +95,16 @@ class ConfirmWorkerCard extends StatelessWidget {
 
 class ConfirmBookingDetails extends ConsumerWidget {
   final ConfirmBookingModel booking;
+  final VoidCallback? onDateTimeTap;
+  final VoidCallback? onAddressTap;
+  final VoidCallback? onPaymentMethodTap;
 
   const ConfirmBookingDetails({
     super.key,
     required this.booking,
+    this.onDateTimeTap,
+    this.onAddressTap,
+    this.onPaymentMethodTap,
   });
 
   @override
@@ -85,18 +119,21 @@ class ConfirmBookingDetails extends ConsumerWidget {
             icon: Icons.calendar_month_outlined,
             title: isUrdu ? 'تاریخ اور وقت' : 'Date & Time',
             value: booking.dateTime,
+            onTap: onDateTimeTap,
           ),
           const _DetailDivider(),
           _DetailItem(
             icon: Icons.location_on_outlined,
             title: isUrdu ? 'پتہ' : 'Address',
             value: booking.address,
+            onTap: onAddressTap,
           ),
           const _DetailDivider(),
           _DetailItem(
             icon: Icons.payments_outlined,
             title: isUrdu ? 'ادائیگی کا طریقہ' : 'Payment Method',
             value: booking.paymentMethod,
+            onTap: onPaymentMethodTap,
           ),
         ],
       ),
@@ -127,7 +164,7 @@ class ConfirmPaymentSummary extends ConsumerWidget {
           ),
           const SizedBox(height: 14),
           _PriceRow(
-            title: isUrdu ? 'پلیٹ فارم فیس' : 'Platform Fee',
+            title: isUrdu ? 'پلیٹ فارم فیس (5%)' : 'Platform Fee (5%)',
             amount: booking.platformFee,
           ),
           const Padding(
@@ -196,48 +233,63 @@ class _DetailItem extends StatelessWidget {
   final IconData icon;
   final String title;
   final String value;
+  final VoidCallback? onTap;
 
   const _DetailItem({
     required this.icon,
     required this.title,
     required this.value,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(
-          icon,
-          size: 20,
-          color: AppColors.navy,
-        ),
-        const SizedBox(width: 11),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: TextStyle(
-                  color: AppColors.textGrey,
-                  fontSize: Responsive.fontSize(context, 12),
-                ),
-              ),
-              const SizedBox(height: 5),
-              Text(
-                value,
-                style: TextStyle(
-                  color: AppColors.navy,
-                  fontSize: Responsive.fontSize(context, 14),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            icon,
+            size: 20,
+            color: AppColors.navy,
           ),
-        ),
-      ],
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    color: AppColors.textGrey,
+                    fontSize: Responsive.fontSize(context, 12),
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: AppColors.navy,
+                    fontSize: Responsive.fontSize(context, 14),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (onTap != null)
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Icon(
+                Icons.edit_outlined,
+                size: 16,
+                color: AppColors.orange,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/core/utils/suspension_helper.dart';
 import 'package:sahulatgher/models/profile/home_peofile.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
@@ -14,18 +15,22 @@ class ProfileHeader extends ConsumerWidget {
     final hPad = Responsive.horizontalPadding(context);
     final avatarSize = Responsive.wp(context, 16).clamp(56.0, 84.0);
 
-    final displayName = (userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
-        ? userProfile.name!.trim()
-        : ((userProfile?.phone != null && userProfile!.phone.isNotEmpty)
-            ? userProfile.phone
-            : 'Sahulat User');
+    final displayName =
+        (userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
+            ? userProfile.name!.trim()
+            : ((userProfile?.phone != null && userProfile!.phone.isNotEmpty)
+                ? userProfile.phone
+                : 'Sahulat User');
 
-    final displayPhone = (userProfile?.phone != null && userProfile!.phone.isNotEmpty)
-        ? userProfile.phone
-        : '';
+    final displayPhone =
+        (userProfile?.phone != null && userProfile!.phone.isNotEmpty)
+            ? userProfile.phone
+            : '';
 
     final hasPhoto = userProfile?.profilePicUrl != null &&
         userProfile!.profilePicUrl!.trim().isNotEmpty;
+
+    final isSuspended = isAccountSuspended(userStatus: userProfile?.status);
 
     return Container(
       width: double.infinity,
@@ -39,12 +44,25 @@ class ProfileHeader extends ConsumerWidget {
               CircleAvatar(
                 radius: avatarSize / 2,
                 backgroundColor: AppColors.splashTrack,
-                backgroundImage: hasPhoto
-                    ? NetworkImage(userProfile.profilePicUrl!)
-                    : const AssetImage('assets/images/Profile/profile.png') as ImageProvider,
-                onBackgroundImageError: (error, stackTrace) {
-                  debugPrint('Image Error: $error');
-                },
+                backgroundImage:
+                    hasPhoto ? NetworkImage(userProfile.profilePicUrl!) : null,
+                onBackgroundImageError: hasPhoto
+                    ? (error, stackTrace) {
+                        debugPrint('Image Error: $error');
+                      }
+                    : null,
+                child: !hasPhoto
+                    ? Text(
+                        displayName.isNotEmpty
+                            ? displayName[0].toUpperCase()
+                            : '?',
+                        style: TextStyle(
+                          fontSize: avatarSize * 0.4,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      )
+                    : null,
               ),
               SizedBox(width: Responsive.wp(context, 3.5)),
               Expanded(
@@ -56,9 +74,9 @@ class ProfileHeader extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w500,
-                      ),
+                            color: Colors.white,
+                            fontWeight: FontWeight.w500,
+                          ),
                     ),
                     if (displayPhone.isNotEmpty) ...[
                       const SizedBox(height: 4),
@@ -80,15 +98,21 @@ class ProfileHeader extends ConsumerWidget {
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: (userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
-                      ? AppColors.green
-                      : AppColors.orange,
+                  color: isSuspended
+                      ? const Color(0xFFB91C1C)
+                      : ((userProfile?.name != null &&
+                              userProfile!.name!.trim().isNotEmpty)
+                          ? AppColors.green
+                          : AppColors.orange),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  (userProfile?.name != null && userProfile!.name!.trim().isNotEmpty)
-                      ? 'Active'
-                      : 'Pending',
+                  isSuspended
+                      ? 'Suspended'
+                      : ((userProfile?.name != null &&
+                              userProfile!.name!.trim().isNotEmpty)
+                          ? 'Active'
+                          : 'Pending'),
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -191,11 +215,11 @@ class ProfileLogoutButton extends StatelessWidget {
           style: ElevatedButton.styleFrom(backgroundColor: AppColors.error),
           child: Text(
             label,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w500),
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w500),
           ),
         ),
       ),
     );
   }
 }
-

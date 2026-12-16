@@ -3,15 +3,23 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/services/bid_repository.dart';
+import 'package:sahulatgher/core/services/job_service.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/core/utils/household_category_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
-import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/my_bids_provider.dart';
 import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
+import 'package:sahulatgher/views/widgets/common/network_photo_gallery.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/worker_details.dart';
 import 'package:sahulatgher/views/worker/dashbord/bids/submit_bid.dart';
 import 'package:sahulatgher/views/worker/verification/worker_verification.dart';
+
+final _myBidForJobStreamProvider = StreamProvider.autoDispose
+    .family<Bid?, ({String jobId, String uid})>((ref, arg) {
+  return ref.read(bidRepositoryProvider).streamMyBidForJob(arg.jobId, arg.uid);
+});
 
 class WorkerJobDetailsScreen extends ConsumerStatefulWidget {
   final String? jobId;
@@ -34,78 +42,21 @@ class WorkerJobDetailsScreen extends ConsumerStatefulWidget {
 
 class _WorkerJobDetailsScreenState
     extends ConsumerState<WorkerJobDetailsScreen> {
-  Bid? _existingBid;
-  bool _isLoadingBid = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _existingBid = widget.initialBid;
-    _checkExistingBid();
-  }
-
-  Future<void> _checkExistingBid() async {
-    // If opened from dashboard where a bid has not been placed yet
-    if (widget.isFromDashboard) {
-      if (mounted) {
-        setState(() {
-          _existingBid = null;
-          _isLoadingBid = false;
-        });
-      }
-      return;
-    }
-
-    if (_existingBid != null) {
-      if (mounted) {
-        setState(() {
-          _isLoadingBid = false;
-        });
-      }
-      return;
-    }
-
-    final targetJobId = widget.jobId;
-    if (targetJobId == null) {
-      if (mounted) {
-        setState(() {
-          _existingBid = null;
-          _isLoadingBid = false;
-        });
-      }
-      return;
-    }
-
-    final user = ref.read(firebaseUserProvider).value;
-    final uid = user?.uid ?? 'mock_worker_uid';
-
-    // First check local MyBids provider
-    final localBids = ref.read(myBidsProvider).bids;
-    final match = localBids.where((b) => b.jobId == targetJobId).toList();
-    if (match.isNotEmpty) {
-      if (mounted) {
-        setState(() {
-          _existingBid = match.first;
-          _isLoadingBid = false;
-        });
-      }
-      return;
-    }
-
-    // Next check repository
-    final repo = ref.read(bidRepositoryProvider);
-    final bid = await repo.getMyBidForJob(targetJobId, uid);
-    if (mounted) {
-      setState(() {
-        _existingBid = bid;
-        _isLoadingBid = false;
-      });
-    }
-  }
-
   void _openSubmitBid() {
     final verifState = ref.read(workerVerificationStateProvider).value;
-    if (verifState != null && !verifState.isApproved) {
+    final currentWorker = ref.read(currentWorkerProfileProvider).value;
+    if (currentWorker?.employedBy != null &&
+        currentWorker!.employedBy!.trim().isNotEmpty) {
+      return;
+    }
+    final isUnskilled = currentWorker?.type == 'unskilled' ||
+        isHouseholdCategory(currentWorker?.primaryCategoryId ?? '');
+    final isApproved = (verifState?.isApproved == true) ||
+        (currentWorker?.isVerified == true) ||
+        (currentWorker?.verificationStatus.toLowerCase() == 'approved') ||
+        (currentWorker?.verificationStatus.toLowerCase() == 'verified');
+
+    if (!isApproved && !isUnskilled) {
       final strings = ref.read(appStringsProvider);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -133,34 +84,45 @@ class _WorkerJobDetailsScreenState
       return;
     }
 
+    final targetJobId = widget.jobId?.trim();
+    if (targetJobId == null || targetJobId.isEmpty) return;
+    final job = ref.read(singleJobDetailsStreamProvider(targetJobId)).value;
+    if (job == null) return;
+    final isUrdu = ref.read(appStringsProvider).isUrdu;
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => WorkerSubmitBidScreen(
-          jobId: widget.jobId ?? 'job_101',
+          jobId: targetJobId,
+          jobTitle: job.title,
+          estimatedBudget: job.localizedBudget(isUrdu),
         ),
       ),
-    ).then((_) {
-      if (!widget.isFromDashboard) {
-        _checkExistingBid();
-      }
-    });
+    );
   }
 
   void _openEditBid(Bid bid) {
+    final isUrdu = ref.read(appStringsProvider).isUrdu;
+    final targetJobId = widget.jobId?.trim() ?? bid.jobId;
+    final job = ref.read(singleJobDetailsStreamProvider(targetJobId)).value;
+
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => WorkerSubmitBidScreen(
           jobId: bid.jobId,
-          jobTitle: bid.jobTitle,
+          jobTitle:
+              bid.jobTitle.isNotEmpty ? bid.jobTitle : (job?.title ?? ''),
+          estimatedBudget: job?.localizedBudget(isUrdu) ?? '',
           initialPrice: bid.price,
           initialEta: bid.etaLabel,
           initialMessage: bid.message,
+          initialPortfolio: bid.portfolio,
           isEditing: true,
         ),
       ),
-    ).then((_) => _checkExistingBid());
+    );
   }
 
   Future<void> _confirmWithdraw(AppStrings strings, Bid bid) async {
@@ -203,7 +165,8 @@ class _WorkerJobDetailsScreenState
 
     if (confirmed == true && mounted) {
       final user = ref.read(firebaseUserProvider).value;
-      final uid = user?.uid ?? 'mock_worker_uid';
+      final uid = user?.uid ?? '';
+      if (uid.isEmpty) return;
       final repo = ref.read(bidRepositoryProvider);
 
       try {
@@ -211,10 +174,6 @@ class _WorkerJobDetailsScreenState
         ref.read(myBidsProvider.notifier).refresh();
 
         if (mounted) {
-          setState(() {
-            _existingBid = bid.copyWith(status: BidStatus.withdrawn);
-          });
-
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
@@ -241,12 +200,71 @@ class _WorkerJobDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final job = ref.watch(workerJobDetailsProvider);
+    final targetJobId =
+        (widget.jobId != null && widget.jobId!.trim().isNotEmpty)
+            ? widget.jobId!.trim()
+            : null;
+    final liveJobAsync = targetJobId != null
+        ? ref.watch(singleJobDetailsStreamProvider(targetJobId))
+        : null;
+    final job = liveJobAsync?.value;
+    final uid = ref.watch(firebaseUserProvider).value?.uid ??
+        ref.read(authServiceProvider).currentUser?.uid ??
+        '';
+    final liveMyBidAsync = (targetJobId != null && uid.isNotEmpty)
+        ? ref.watch(_myBidForJobStreamProvider((jobId: targetJobId, uid: uid)))
+        : null;
+    final cachedMyBid = targetJobId != null
+        ? ref
+            .watch(myBidsProvider)
+            .bids
+            .where((b) =>
+                b.jobId == targetJobId && b.status != BidStatus.withdrawn)
+            .firstOrNull
+        : null;
+    final liveMyBid = (liveMyBidAsync?.hasValue == true)
+        ? liveMyBidAsync!.value
+        : (cachedMyBid ??
+            ((widget.initialBid != null &&
+                    widget.initialBid!.status != BidStatus.withdrawn)
+                ? widget.initialBid
+                : null));
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
+
+    if (targetJobId == null ||
+        (liveJobAsync != null && !liveJobAsync.isLoading && job == null)) {
+      return Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(
+            children: [
+              WorkerJobDetailsHeader(onBack: () => Navigator.maybePop(context)),
+              Expanded(
+                child: Center(
+                  child: Text(
+                    isUrdu ? 'جاب دستیاب نہیں ہے' : 'Job not found',
+                    style: const TextStyle(color: AppColors.textGrey),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (liveJobAsync != null && liveJobAsync.isLoading && job == null) {
+      return const Scaffold(
+        backgroundColor: Colors.white,
+        body: Center(
+          child: CircularProgressIndicator(color: AppColors.green),
+        ),
+      );
+    }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -268,7 +286,7 @@ class _WorkerJobDetailsScreenState
                     child: ListView(
                       padding: EdgeInsets.all(horizontalPadding),
                       children: [
-                        WorkerJobDetailsContent(job: job),
+                        if (job != null) WorkerJobDetailsContent(job: job),
                       ],
                     ),
                   ),
@@ -281,25 +299,62 @@ class _WorkerJobDetailsScreenState
                       bottom: 16,
                       top: 8,
                     ),
-                    child: _isLoadingBid
-                        ? const Center(
-                            child: Padding(
-                              padding: EdgeInsets.all(8.0),
-                              child: SizedBox(
-                                width: 24,
-                                height: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.green,
-                                ),
+                    child: liveMyBid != null
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildBidSummaryCard(
+                                strings,
+                                isUrdu,
+                                liveMyBid,
                               ),
-                            ),
+                              if (liveMyBid.status == BidStatus.pending) ...[
+                                const SizedBox(height: 12),
+                                WorkerJobActionButtons(
+                                  onSubmitBid: _openSubmitBid,
+                                  hasSubmittedBid: true,
+                                  onCancelBid: () =>
+                                      _confirmWithdraw(strings, liveMyBid),
+                                  onUpdateBid: () => _openEditBid(liveMyBid),
+                                ),
+                              ],
+                            ],
                           )
-                        : (_existingBid != null
-                            ? _buildBidSummaryCard(
-                                strings, isUrdu, _existingBid!)
+                        : (ref
+                                        .watch(currentWorkerProfileProvider)
+                                        .value
+                                        ?.employedBy !=
+                                    null &&
+                                ref
+                                    .watch(currentWorkerProfileProvider)
+                                    .value!
+                                    .employedBy!
+                                    .trim()
+                                    .isNotEmpty)
+                            ? Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFF7ED),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: AppColors.orange
+                                        .withValues(alpha: 0.4),
+                                  ),
+                                ),
+                                child: Text(
+                                  isUrdu
+                                      ? 'آپ ابھی کام پر ہیں، اس لیے نئی بولی نہیں لگا سکتے۔'
+                                      : 'Aap abhi kaam par hain — Submit Bid disabled while employed.',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: AppColors.navy,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              )
                             : WorkerJobActionButtons(
-                                onSubmitBid: _openSubmitBid)),
+                                onSubmitBid: _openSubmitBid),
                   ),
                 ],
               ),
@@ -319,9 +374,25 @@ class _WorkerJobDetailsScreenState
         badgeColor = const Color(0xFFF59E0B);
         badgeText = isUrdu ? 'زیر التواء' : 'Pending';
         break;
+      case BidStatus.shortlisted:
+        badgeColor = const Color(0xFF2563EB);
+        badgeText = isUrdu ? 'شارٹ لسٹ' : 'Shortlisted';
+        break;
+      case BidStatus.interview:
+        badgeColor = const Color(0xFF7C3AED);
+        badgeText = isUrdu ? 'انٹرویو' : 'Interview';
+        break;
+      case BidStatus.hired:
+        badgeColor = const Color(0xFF15803D);
+        badgeText = isUrdu ? 'تعینات' : 'Hired';
+        break;
       case BidStatus.accepted:
         badgeColor = const Color(0xFF15803D);
         badgeText = isUrdu ? 'منظور شدہ' : 'Accepted';
+        break;
+      case BidStatus.completed:
+        badgeColor = const Color(0xFF0284C7);
+        badgeText = isUrdu ? 'مکمل شدہ' : 'Completed';
         break;
       case BidStatus.rejected:
         badgeColor = const Color(0xFFDC2626);
@@ -406,54 +477,9 @@ class _WorkerJobDetailsScreenState
               ),
             ),
           ],
-          if (bid.status == BidStatus.pending) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _openEditBid(bid),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.navy,
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: Text(
-                      isUrdu ? 'بولی تبدیل کریں' : 'Edit Bid',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: ElevatedButton(
-                    onPressed: () => _confirmWithdraw(strings, bid),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFDC2626),
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                    child: Text(
-                      isUrdu ? 'بولی واپس لیں' : 'Withdraw',
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          if (bid.portfolio.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            NetworkPhotoGallery(urls: bid.portfolio, itemSize: 64),
           ],
         ],
       ),

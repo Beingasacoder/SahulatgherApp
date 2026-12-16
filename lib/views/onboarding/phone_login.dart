@@ -7,6 +7,18 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 
+class _PhoneLoginErrorNotifier extends AutoDisposeNotifier<String?> {
+  @override
+  String? build() => null;
+
+  void setError(String? value) => state = value;
+}
+
+final _phoneLoginErrorProvider =
+    NotifierProvider.autoDispose<_PhoneLoginErrorNotifier, String?>(
+  _PhoneLoginErrorNotifier.new,
+);
+
 class PhoneLoginScreen extends ConsumerStatefulWidget {
   const PhoneLoginScreen({super.key});
 
@@ -16,7 +28,6 @@ class PhoneLoginScreen extends ConsumerStatefulWidget {
 
 class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
   final TextEditingController _phoneController = TextEditingController();
-  String? _errorMessage;
 
   @override
   void initState() {
@@ -73,10 +84,10 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
     final strings = ref.read(appStringsProvider);
     final error = _validatePhone(_phoneController.text, strings);
     if (error != null) {
-      setState(() => _errorMessage = error);
+      ref.read(_phoneLoginErrorProvider.notifier).setError(error);
       return;
     }
-    setState(() => _errorMessage = null);
+    ref.read(_phoneLoginErrorProvider.notifier).setError(null);
 
     final raw = _phoneController.text.trim().replaceAll(RegExp(r'\s+'), '');
     String cleanDigits = raw.replaceAll(RegExp(r'\D'), '');
@@ -96,6 +107,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
     final strings = ref.watch(appStringsProvider);
     final authState = ref.watch(authViewModelProvider);
     final isLoading = authState.status == AuthStatus.loading;
+    final errorMessage = ref.watch(_phoneLoginErrorProvider);
 
     ref.listen<AuthState>(authViewModelProvider, (prev, next) {
       if (prev?.status != AuthStatus.codeSent &&
@@ -116,6 +128,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
               ? 'فائر بیس میں Phone Auth فعال نہیں ہے۔ Firebase Console > Authentication > Sign-in method میں Phone آن کریں اور Test Number درج کریں۔'
               : 'Phone sign-in is disabled in Firebase Console. Please enable "Phone" under Sign-in method and add your test number.';
         }
+        ref.read(_phoneLoginErrorProvider.notifier).setError(displayError);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(displayError),
@@ -140,20 +153,6 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
             fontWeight: FontWeight.w600,
             color: Colors.white,
           ),
-        ),
-        actions: [
-          IconButton(
-            onPressed: () {
-              Navigator.pop(context);
-            },
-            icon: const Icon(Icons.more_horiz, color: Colors.white),
-          ),
-        ],
-        leading: IconButton(
-          onPressed: () {
-            Navigator.pop(context);
-          },
-          icon: const Icon(Icons.arrow_back),
         ),
       ),
       body: SafeArea(
@@ -212,10 +211,10 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                       LengthLimitingTextInputFormatter(11),
                     ],
                     onChanged: (value) {
-                      if (_errorMessage != null) {
-                        setState(() {
-                          _errorMessage = _validatePhone(value, strings);
-                        });
+                      if (ref.read(_phoneLoginErrorProvider) != null) {
+                        ref
+                            .read(_phoneLoginErrorProvider.notifier)
+                            .setError(_validatePhone(value, strings));
                       }
                     },
                     onSubmitted: (_) => _submitPhone(),
@@ -229,7 +228,7 @@ class _PhoneLoginScreenState extends ConsumerState<PhoneLoginScreen> {
                       hintStyle: TextStyle(
                         color: AppColors.textGrey.withValues(alpha: 0.7),
                       ),
-                      errorText: _errorMessage,
+                      errorText: errorMessage,
                       errorMaxLines: 2,
                       errorStyle: TextStyle(
                         color: Colors.red.shade700,

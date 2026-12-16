@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/services/storage_service.dart';
+import 'package:sahulatgher/core/utils/suspension_helper.dart';
 
 enum VerificationError {
   locked,
@@ -41,6 +42,22 @@ class VerificationRepository {
     required File file,
     String? label,
   }) async {
+    try {
+      final userSnap = await _db.collection('users').doc(uid).get();
+      final workerSnap = await _db.collection('workers').doc(uid).get();
+      if (isAccountSuspended(
+        userStatus: userSnap.data()?['status']?.toString(),
+        workerStatus: workerSnap.data()?['status']?.toString(),
+      )) {
+        throw const VerificationException(
+          VerificationError.locked,
+          'Your account is permanently suspended. You cannot upload documents or verify.',
+        );
+      }
+    } catch (e) {
+      if (e is VerificationException) rethrow;
+    }
+
     final res = await cloudinary.uploadImage(file, folder: 'workers/docs');
     final ref = _db.doc('workers/$uid/documents/$docId');
 
@@ -63,7 +80,19 @@ class VerificationRepository {
             'uploadedAt': FieldValue.serverTimestamp(),
           });
         } else {
+          final oldUrl = (old['url'] ?? '').toString().trim();
           tx.update(ref, {
+            if (oldUrl.isNotEmpty && oldUrl != res.url) 'previousUrl': oldUrl,
+            if (oldUrl.isNotEmpty && oldUrl != res.url)
+              'uploadHistory': FieldValue.arrayUnion([
+                {
+                  'url': oldUrl,
+                  'version': currentVer,
+                  'status': (old['status'] ?? '').toString(),
+                  'reason': (old['rejectReason'] ?? '').toString(),
+                  'replacedAt': Timestamp.now(),
+                }
+              ]),
             'url': res.url,
             'publicId': res.publicId,
             'status': 'uploaded',
@@ -102,8 +131,10 @@ class VerificationRepository {
       await _db.runTransaction((tx) async {
         final worker = await tx.get(workerRef);
         final v = (worker.data()?['verification'] ?? {}) as Map<String, dynamic>;
-        final status = v['status'] ?? 'draft';
-        if (status != 'draft' && status != 'rejected') return;
+        final status = (v['status'] ?? 'draft').toString();
+        if (status != 'draft' && status != 'rejected' && status != 'approved') {
+          return;
+        }
 
         for (final id in coreDocs) {
           final d = await tx.get(_db.doc('workers/$uid/documents/$id'));
@@ -222,6 +253,9 @@ class VerificationRepository {
     required List<String> skills,
     required String phone,
     Map<String, dynamic>? location,
+    double? monthlyRate,
+    String? workerType,
+    bool initializeEmployedByNull = false,
   }) async {
     final digits = cnicNumber.replaceAll(RegExp(r'[^0-9]'), '');
     if (digits.length != 13) {
@@ -274,6 +308,9 @@ class VerificationRepository {
       'skills': skills,
       'experienceYears': experienceYears,
       'dailyRate': dailyRate,
+      if (monthlyRate != null) 'monthlyRate': monthlyRate,
+      if (workerType != null) 'type': workerType,
+      if (initializeEmployedByNull) 'employedBy': null,
       'visitFee': visitFee,
       'about': about,
       'bio': about, // backward compat

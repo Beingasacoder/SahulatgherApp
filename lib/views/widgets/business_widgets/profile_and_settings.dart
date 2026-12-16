@@ -5,8 +5,13 @@ import 'package:sahulatgher/theme/app_color.dart';
 
 class BusinessAccountHeader extends StatelessWidget {
   final String title;
+  final bool showBack;
 
-  const BusinessAccountHeader({super.key, required this.title});
+  const BusinessAccountHeader({
+    super.key,
+    required this.title,
+    this.showBack = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -16,10 +21,13 @@ class BusinessAccountHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Row(
         children: [
-          InkWell(
-            onTap: () => Navigator.pop(context),
-            child: const Icon(Icons.arrow_back, color: Colors.white, size: 21),
-          ),
+          if (showBack)
+            InkWell(
+              onTap: () => Navigator.maybePop(context),
+              child: const Icon(Icons.arrow_back, color: Colors.white, size: 21),
+            )
+          else
+            const SizedBox(width: 21),
           Expanded(
             child: Text(
               title,

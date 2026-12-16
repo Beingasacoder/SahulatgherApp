@@ -211,7 +211,6 @@ class WorkerCertificatesUploadScreen extends ConsumerWidget {
                                   .collection('workers')
                                   .doc(user.uid)
                                   .set({
-                                'verificationStatus': 'pending',
                                 'updatedAt': FieldValue.serverTimestamp(),
                               }, SetOptions(merge: true));
                             } catch (_) {}
@@ -219,7 +218,7 @@ class WorkerCertificatesUploadScreen extends ConsumerWidget {
                           if (!context.mounted) return;
                           Navigator.pushNamedAndRemoveUntil(
                             context,
-                            AppRoutes.workerVerification,
+                            AppRoutes.workerMainShell,
                             (route) => false,
                           );
                         },

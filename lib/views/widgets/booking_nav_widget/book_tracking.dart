@@ -1,19 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/models/booking/book_tracking.dart';
 
 /// Top Map & ETA Preview Card
 class TrackingEtaMapCard extends StatelessWidget {
   final String estimatedTime;
+  final double? clientLat;
+  final double? clientLng;
+  final double? workerLat;
+  final double? workerLng;
 
   const TrackingEtaMapCard({
     super.key,
     required this.estimatedTime,
+    this.clientLat,
+    this.clientLng,
+    this.workerLat,
+    this.workerLng,
   });
 
   @override
   Widget build(BuildContext context) {
+    final hasClient =
+        clientLat != null && clientLng != null && clientLat != 0 && clientLng != 0;
+    final hasWorker =
+        workerLat != null && workerLng != null && workerLat != 0 && workerLng != 0;
+    final clientPoint =
+        hasClient ? LatLng(clientLat!, clientLng!) : const LatLng(31.5204, 74.3587);
+    final workerPoint = hasWorker ? LatLng(workerLat!, workerLng!) : null;
+    final mapCenter = workerPoint ?? clientPoint;
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -37,7 +56,7 @@ class TrackingEtaMapCard extends StatelessWidget {
               final isUrdu = strings.isUrdu;
               final etaText = isUrdu
                   ? '$estimatedTime میں پہنچیں گے'
-                  : '$estimatedTime mein pohanchein ge';
+                  : 'Arriving in $estimatedTime';
 
               return Container(
                 width: double.infinity,
@@ -65,40 +84,54 @@ class TrackingEtaMapCard extends StatelessWidget {
             },
           ),
 
-          // Map Graphic Preview (styled route map canvas)
+          // Real OpenStreetMap Route & Live Pin Preview
           SizedBox(
-            height: 140,
+            height: 165,
             width: double.infinity,
-            child: Stack(
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: mapCenter,
+                initialZoom: 13.8,
+              ),
               children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _TrackingRoutePainter(),
-                  ),
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.example.sahulatgher',
                 ),
-                // Center Car / Worker Pin
-                Center(
-                  child: Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF16A34A),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2.5),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Colors.black26,
-                          blurRadius: 4,
-                          offset: Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.directions_car,
-                      color: Colors.white,
-                      size: 16,
-                    ),
+                if (workerPoint != null)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: [workerPoint, clientPoint],
+                        strokeWidth: 4,
+                        color: const Color(0xFF16A34A),
+                      ),
+                    ],
                   ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: clientPoint,
+                      width: 40,
+                      height: 40,
+                      child: const Icon(
+                        Icons.location_pin,
+                        color: Colors.orange,
+                        size: 36,
+                      ),
+                    ),
+                    if (workerPoint != null)
+                      Marker(
+                        point: workerPoint,
+                        width: 40,
+                        height: 40,
+                        child: const Icon(
+                          Icons.location_pin,
+                          color: Color(0xFF16A34A),
+                          size: 38,
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -109,63 +142,14 @@ class TrackingEtaMapCard extends StatelessWidget {
   }
 }
 
-class _TrackingRoutePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    // Soft map terrain
-    final bgPaint = Paint()..color = const Color(0xFFD6E4ED);
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), bgPaint);
-
-    // Green patch
-    final parkPaint = Paint()
-      ..color = const Color(0xFFC7E2D5)
-      ..style = PaintingStyle.fill;
-    final parkPath = Path()
-      ..moveTo(0, size.height * 0.4)
-      ..quadraticBezierTo(size.width * 0.3, size.height * 0.3, size.width * 0.4, 0)
-      ..lineTo(0, 0)
-      ..close();
-    canvas.drawPath(parkPath, parkPaint);
-
-    // Road grid
-    final roadPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5;
-
-    for (double y = 15; y < size.height; y += 22) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), roadPaint);
-    }
-    for (double x = 20; x < size.width; x += 35) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), roadPaint);
-    }
-
-    // Main Avenue
-    final mainRoad = Paint()
-      ..color = const Color(0xFFFFF2D1)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5.0;
-
-    final avenue = Path()
-      ..moveTo(0, size.height * 0.7)
-      ..quadraticBezierTo(size.width * 0.5, size.height * 0.5, size.width, size.height * 0.3);
-    canvas.drawPath(avenue, mainRoad);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
 /// Worker Info Card
 class TrackingWorkerCard extends ConsumerWidget {
   final BookingTrackingModel tracking;
-  final VoidCallback onCall;
   final VoidCallback onChat;
 
   const TrackingWorkerCard({
     super.key,
     required this.tracking,
-    required this.onCall,
     required this.onChat,
   });
 
@@ -196,18 +180,17 @@ class TrackingWorkerCard extends ConsumerWidget {
           // Worker Avatar Circle
           ClipRRect(
             borderRadius: BorderRadius.circular(25),
-            child: Image.asset(
-              tracking.workerImage,
-              width: 50,
-              height: 50,
-              fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(
-                width: 50,
-                height: 50,
-                color: const Color(0xFFE2E8F0),
-                child: const Icon(Icons.person, color: Color(0xFF64748B), size: 28),
-              ),
-            ),
+            child: (tracking.workerImage.startsWith('http://') ||
+                    tracking.workerImage.startsWith('https://'))
+                ? Image.network(
+                    tracking.workerImage,
+                    width: 50,
+                    height: 50,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) =>
+                        _buildFallbackAvatar(tracking.workerName),
+                  )
+                : _buildFallbackAvatar(tracking.workerName),
           ),
           const SizedBox(width: 12),
 
@@ -255,26 +238,6 @@ class TrackingWorkerCard extends ConsumerWidget {
             ),
           ),
 
-          // Call Button
-          InkWell(
-            onTap: onCall,
-            borderRadius: BorderRadius.circular(20),
-            child: Container(
-              width: 40,
-              height: 40,
-              decoration: const BoxDecoration(
-                color: Color(0xFFF1F5F9),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.phone,
-                size: 19,
-                color: Color(0xFF1E293B),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-
           // Chat Button
           InkWell(
             onTap: onChat,
@@ -297,15 +260,38 @@ class TrackingWorkerCard extends ConsumerWidget {
       ),
     );
   }
+
+  Widget _buildFallbackAvatar(String name) {
+    final clean = name.trim();
+    final initial = clean.isNotEmpty ? clean[0].toUpperCase() : 'W';
+    return Container(
+      width: 50,
+      height: 50,
+      color: const Color(0xFFE2E8F0),
+      alignment: Alignment.center,
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w700,
+          color: Color(0xFF1E293B),
+        ),
+      ),
+    );
+  }
 }
 
 /// Journey to Job / Stepper Card
 class TrackingJourneyCard extends ConsumerWidget {
   final int currentStep;
+  final String? category;
+  final String? urduCategory;
 
   const TrackingJourneyCard({
     super.key,
     required this.currentStep,
+    this.category,
+    this.urduCategory,
   });
 
   @override
@@ -313,12 +299,22 @@ class TrackingJourneyCard extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
 
+    final resolvedCat = (category != null && category!.trim().isNotEmpty)
+        ? category!.trim()
+        : 'Worker';
+    final resolvedUrduCat =
+        (urduCategory != null && urduCategory!.trim().isNotEmpty)
+            ? urduCategory!.trim()
+            : (category != null && category!.trim().isNotEmpty
+                ? category!.trim()
+                : 'کاریگر');
+
     final steps = [
-      isUrdu ? 'درخواست بھیجی گئی (Request Sent)' : 'Request Bheji Gyi',
-      isUrdu ? 'مستری مل گیا (Worker Assigned)' : 'Mistri Mil Gya',
-      isUrdu ? 'راستے میں ہیں (On the Way)' : 'Raste mein hain (On the Way)',
-      isUrdu ? 'پہنچ گئے (Arrived)' : 'Pohanchan Gye (Arrived)',
-      isUrdu ? 'کام شروع ہو گیا (Work Started)' : 'Kaam Shuru Ho Gya',
+      isUrdu ? 'درخواست بھیجی گئی' : 'Request Sent',
+      isUrdu ? '$resolvedUrduCat مل گیا' : '$resolvedCat Assigned',
+      isUrdu ? 'راستے میں ہیں' : 'On the Way',
+      isUrdu ? 'پہنچ گئے' : 'Arrived',
+      isUrdu ? 'کام شروع ہو گیا' : 'Work Started',
     ];
 
     return Container(
@@ -339,7 +335,7 @@ class TrackingJourneyCard extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            isUrdu ? strings.journeyToJob : 'Kaam Ki Taraf Safar',
+            isUrdu ? strings.journeyToJob : 'On the Way to Job',
             style: const TextStyle(
               fontSize: 16.5,
               fontWeight: FontWeight.w700,

@@ -10,6 +10,19 @@ import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 
+class _CertUploadingIdsNotifier extends AutoDisposeNotifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void addId(String id) => state = {...state, id};
+  void removeId(String id) => state = state.where((e) => e != id).toSet();
+}
+
+final _certUploadingIdsProvider =
+    NotifierProvider.autoDispose<_CertUploadingIdsNotifier, Set<String>>(
+  _CertUploadingIdsNotifier.new,
+);
+
 class WorkerSkillCertificationScreen extends ConsumerStatefulWidget {
   const WorkerSkillCertificationScreen({super.key});
 
@@ -20,8 +33,6 @@ class WorkerSkillCertificationScreen extends ConsumerStatefulWidget {
 
 class _WorkerSkillCertificationScreenState
     extends ConsumerState<WorkerSkillCertificationScreen> {
-  final Set<String> _uploadingIds = {};
-
   final List<Map<String, dynamic>> _skills = const [
     {
       'id': 'skill_electricianLicense',
@@ -53,10 +64,15 @@ class _WorkerSkillCertificationScreenState
     final user = ref.read(firebaseUserProvider).value;
     if (user == null) return;
 
-    final file = await ImagePickerHelper.pickImageWithDialog(context);
+    final isUrdu = ref.read(appStringsProvider).isUrdu;
+    final file = await ImagePickerHelper.pickAndConfirmDocument(
+      context,
+      title: label,
+      isUrdu: isUrdu,
+    );
     if (file == null) return;
 
-    setState(() => _uploadingIds.add(docId));
+    ref.read(_certUploadingIdsProvider.notifier).addId(docId);
 
     try {
       final repo = ref.read(verificationRepositoryProvider);
@@ -100,7 +116,7 @@ class _WorkerSkillCertificationScreenState
       }
     } finally {
       if (mounted) {
-        setState(() => _uploadingIds.remove(docId));
+        ref.read(_certUploadingIdsProvider.notifier).removeId(docId);
       }
     }
   }
@@ -218,9 +234,17 @@ class _WorkerSkillCertificationScreenState
                         final title = isUrdu ? spec['urduTitle'] : spec['title'];
                         final subtitle = isUrdu ? spec['urduSubtitle'] : spec['subtitle'];
                         final icon = spec['icon'] as IconData;
-                        final isUploading = _uploadingIds.contains(id);
+                        final isUploading =
+                            ref.watch(_certUploadingIdsProvider).contains(id);
 
                         final doc = docs[id];
+                        final docUrl = (doc?['url'] ??
+                                doc?['fileUrl'] ??
+                                doc?['imageUrl'] ??
+                                '')
+                            .toString()
+                            .trim();
+                        final hasImage = docUrl.startsWith('http');
                         final status = doc?['status'] as String? ?? 'none';
                         final isApproved = status == 'approved';
                         final isRejected = status == 'rejected';
@@ -256,21 +280,88 @@ class _WorkerSkillCertificationScreenState
                             children: [
                               Row(
                                 children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: isApproved
-                                          ? const Color(0xFFDCFCE7)
-                                          : const Color(0xFFF1F5F9),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Icon(
-                                      isApproved ? Icons.verified_rounded : icon,
-                                      color: isApproved
-                                          ? const Color(0xFF16A34A)
-                                          : AppColors.navy,
-                                      size: 22,
+                                  InkWell(
+                                    onTap: hasImage
+                                        ? () => showDialog(
+                                              context: context,
+                                              builder: (ctx) => Dialog(
+                                                backgroundColor: Colors.black87,
+                                                insetPadding:
+                                                    const EdgeInsets.all(16),
+                                                child: Column(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Align(
+                                                      alignment:
+                                                          Alignment.centerRight,
+                                                      child: IconButton(
+                                                        icon: const Icon(
+                                                          Icons.close,
+                                                          color: Colors.white,
+                                                        ),
+                                                        onPressed: () =>
+                                                            Navigator.pop(ctx),
+                                                      ),
+                                                    ),
+                                                    Flexible(
+                                                      child: InteractiveViewer(
+                                                        minScale: 0.5,
+                                                        maxScale: 4.0,
+                                                        child: Image.network(
+                                                          docUrl,
+                                                          fit: BoxFit.contain,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    const SizedBox(height: 12),
+                                                  ],
+                                                ),
+                                              ),
+                                            )
+                                        : null,
+                                    borderRadius: BorderRadius.circular(10),
+                                    child: Container(
+                                      width: 48,
+                                      height: 48,
+                                      clipBehavior: Clip.antiAlias,
+                                      decoration: BoxDecoration(
+                                        color: isApproved
+                                            ? const Color(0xFFDCFCE7)
+                                            : const Color(0xFFF1F5F9),
+                                        borderRadius: BorderRadius.circular(10),
+                                        border: Border.all(
+                                          color: isApproved
+                                              ? const Color(0xFF86EFAC)
+                                              : (isRejected
+                                                  ? const Color(0xFFFCA5A5)
+                                                  : const Color(0xFFE2E8F0)),
+                                        ),
+                                      ),
+                                      child: hasImage
+                                          ? Image.network(
+                                              docUrl,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) =>
+                                                  Icon(
+                                                isApproved
+                                                    ? Icons.verified_rounded
+                                                    : icon,
+                                                color: isApproved
+                                                    ? const Color(0xFF16A34A)
+                                                    : AppColors.navy,
+                                                size: 22,
+                                              ),
+                                            )
+                                          : Icon(
+                                              isApproved
+                                                  ? Icons.verified_rounded
+                                                  : icon,
+                                              color: isApproved
+                                                  ? const Color(0xFF16A34A)
+                                                  : AppColors.navy,
+                                              size: 22,
+                                            ),
                                     ),
                                   ),
                                   const SizedBox(width: 12),

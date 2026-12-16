@@ -2,16 +2,32 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/verification_repository.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/core/utils/household_category_helper.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/core/utils/suspension_helper.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 import 'package:sahulatgher/views/worker/verification/certificate_upload_screen.dart';
 import 'package:sahulatgher/views/worker/verification/verification_rejected_screen.dart';
+
+class _WorkerVerifUploadingNotifier extends AutoDisposeNotifier<Set<String>> {
+  @override
+  Set<String> build() => const {};
+
+  void addId(String id) => state = {...state, id};
+  void removeId(String id) => state = state.where((e) => e != id).toSet();
+}
+
+final _workerVerifUploadingProvider =
+    NotifierProvider.autoDispose<_WorkerVerifUploadingNotifier, Set<String>>(
+  _WorkerVerifUploadingNotifier.new,
+);
 
 class WorkerVerificationStatusScreen extends ConsumerStatefulWidget {
   const WorkerVerificationStatusScreen({super.key});
@@ -23,7 +39,58 @@ class WorkerVerificationStatusScreen extends ConsumerStatefulWidget {
 
 class _WorkerVerificationStatusScreenState
     extends ConsumerState<WorkerVerificationStatusScreen> {
-  final Set<String> _uploadingDocIds = {};
+  void _navigateToDashboard() {
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.workerMainShell,
+        (route) => false,
+      );
+    }
+  }
+
+  void _openSkillCertification() {
+    final user = ref.read(firebaseUserProvider).value ??
+        ref.read(authServiceProvider).currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please sign in to upload documents.'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
+    final userProfile = ref.read(currentUserProfileProvider).value;
+    final worker = ref.read(currentWorkerProfileProvider).value;
+    if (isAccountSuspended(
+      userStatus: userProfile?.status,
+      workerStatus: worker?.status,
+    )) {
+      final isUrdu = ref.read(appStringsProvider).isUrdu;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isUrdu
+                ? 'آپ کا اکاؤنٹ مستقل طور پر معطل ہے۔ آپ دستاویزات اپلوڈ نہیں کر سکتے۔'
+                : 'Your account is permanently suspended. Document upload is disabled.',
+          ),
+          backgroundColor: const Color(0xFFB91C1C),
+        ),
+      );
+      return;
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const WorkerSkillCertificationScreen(),
+      ),
+    );
+  }
 
   Future<void> _pickAndUploadDocument(
     String slotKey,
@@ -41,6 +108,26 @@ class _WorkerVerificationStatusScreenState
       return;
     }
 
+    final userProfile = ref.read(currentUserProfileProvider).value;
+    final worker = ref.read(currentWorkerProfileProvider).value;
+    if (isAccountSuspended(
+      userStatus: userProfile?.status,
+      workerStatus: worker?.status,
+    )) {
+      final isUrdu = ref.read(appStringsProvider).isUrdu;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            isUrdu
+                ? 'آپ کا اکاؤنٹ مستقل طور پر معطل ہے۔ آپ دستاویزات اپلوڈ نہیں کر سکتے۔'
+                : 'Your account is permanently suspended. Document upload is disabled.',
+          ),
+          backgroundColor: const Color(0xFFB91C1C),
+        ),
+      );
+      return;
+    }
+
     // Special handling for Skill slot: navigate to Skill Certification screen
     if (slotKey == 'skill') {
       Navigator.push(
@@ -52,29 +139,17 @@ class _WorkerVerificationStatusScreenState
       return;
     }
 
-    File? file;
-    if (slotKey == 'selfie') {
-      // Selfie MUST be taken with Camera only (no gallery)
-      final picker = ImagePicker();
-      final picked = await picker.pickImage(
-        source: ImageSource.camera,
-        preferredCameraDevice: CameraDevice.front,
-      );
-      if (picked != null) {
-        file = File(picked.path);
-      }
-    } else {
-      final picked = await ImagePickerHelper.pickImageWithDialog(context);
-      if (picked != null) {
-        file = File(picked.path);
-      }
-    }
+    final isUrdu = ref.read(appStringsProvider).isUrdu;
+    final File? file = await ImagePickerHelper.pickAndConfirmDocument(
+      context,
+      title: docTitle,
+      isUrdu: isUrdu,
+      cameraOnly: slotKey == 'selfie',
+    );
 
     if (file == null) return;
 
-    setState(() {
-      _uploadingDocIds.add(slotKey);
-    });
+    ref.read(_workerVerifUploadingProvider.notifier).addId(slotKey);
 
     try {
       final repo = ref.read(verificationRepositoryProvider);
@@ -97,7 +172,8 @@ class _WorkerVerificationStatusScreenState
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(e.message ?? 'Document is locked or cannot be modified.'),
+          content:
+              Text(e.message ?? 'Document is locked or cannot be modified.'),
           backgroundColor: Colors.redAccent,
         ),
       );
@@ -112,9 +188,7 @@ class _WorkerVerificationStatusScreenState
       );
     } finally {
       if (mounted) {
-        setState(() {
-          _uploadingDocIds.remove(slotKey);
-        });
+        ref.read(_workerVerifUploadingProvider.notifier).removeId(slotKey);
       }
     }
   }
@@ -149,7 +223,8 @@ class _WorkerVerificationStatusScreenState
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.close_rounded, color: Colors.white, size: 28),
+              icon: const Icon(Icons.close_rounded,
+                  color: Colors.white, size: 28),
               onPressed: () => Navigator.pop(ctx),
             ),
           ],
@@ -181,6 +256,11 @@ class _WorkerVerificationStatusScreenState
         const WorkerVerificationState();
     final slots = ref.watch(verificationSlotsProvider);
     final completedCount = ref.watch(completedSlotsCountProvider);
+    final worker = ref.watch(currentWorkerProfileProvider).value;
+    final isUnskilled = worker != null &&
+        (worker.type == 'unskilled' ||
+            isHouseholdCategory(worker.primaryCategoryId));
+    final totalCount = isUnskilled ? 4 : 5;
 
     final isVerified = verifState.isApproved;
     final isPending = verifState.isSubmittedOrInReview;
@@ -211,7 +291,8 @@ class _WorkerVerificationStatusScreenState
       },
       {
         'id': 'policeCertificate',
-        'title': isUrdu ? 'پولیس کریکٹر سرٹیفکیٹ' : 'Police Character Certificate',
+        'title':
+            isUrdu ? 'پولیس کریکٹر سرٹیفکیٹ' : 'Police Character Certificate',
         'subtitle': isUrdu
             ? 'تھانہ یا خدمت مرکز سے تصدیق شدہ سرٹیفکیٹ'
             : 'Certificate issued by police or Khidmat Markaz',
@@ -227,15 +308,17 @@ class _WorkerVerificationStatusScreenState
         'icon': Icons.camera_alt_outlined,
         'required': true,
       },
-      {
-        'id': 'skill',
-        'title': isUrdu ? 'مہارت یا تجربہ سرٹیفکیٹ' : 'Skill / Trade Certificate',
-        'subtitle': isUrdu
-            ? 'لائسنس، تجربہ کار لیٹر یا ٹریننگ ڈپلومہ'
-            : 'Electrician license, experience letter or diploma',
-        'icon': Icons.card_membership_outlined,
-        'required': false,
-      },
+      if (!isUnskilled)
+        {
+          'id': 'skill',
+          'title':
+              isUrdu ? 'مہارت یا تجربہ سرٹیفکیٹ' : 'Skill / Trade Certificate',
+          'subtitle': isUrdu
+              ? 'لائسنس، تجربہ کار لیٹر یا ٹریننگ ڈپلومہ'
+              : 'Electrician license, experience letter or diploma',
+          'icon': Icons.card_membership_outlined,
+          'required': false,
+        },
     ];
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -258,7 +341,7 @@ class _WorkerVerificationStatusScreenState
                   child: Row(
                     children: [
                       IconButton(
-                        onPressed: () => Navigator.maybePop(context),
+                        onPressed: _navigateToDashboard,
                         icon: const Icon(
                           Icons.arrow_back,
                           color: Colors.white,
@@ -300,13 +383,15 @@ class _WorkerVerificationStatusScreenState
                         isUrdu: isUrdu,
                         verifState: verifState,
                         completedCount: completedCount,
-                        totalCount: 5,
-                        onContactSupport: () => _contactSupport(context, strings),
+                        totalCount: totalCount,
+                        onContactSupport: () =>
+                            _contactSupport(context, strings),
                         onOpenRejectedScreen: () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const WorkerVerificationRejectedScreen(),
+                              builder: (_) =>
+                                  const WorkerVerificationRejectedScreen(),
                             ),
                           );
                         },
@@ -336,7 +421,7 @@ class _WorkerVerificationStatusScreenState
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
-                              '$completedCount/5 ${isUrdu ? "مکمل" : "Complete"}',
+                              '$completedCount/$totalCount ${isUrdu ? "مکمل" : "Complete"}',
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -355,13 +440,17 @@ class _WorkerVerificationStatusScreenState
                         final String title = spec['title'] as String;
                         final String subtitle = spec['subtitle'] as String;
                         final IconData icon = spec['icon'] as IconData;
-                        final bool isUploading = _uploadingDocIds.contains(id);
+                        final bool isUploading = ref
+                            .watch(_workerVerifUploadingProvider)
+                            .contains(id);
 
                         final docData = slots[id];
                         final hasDoc = docData != null;
-                        final docStatus = docData?['status'] as String? ?? 'none';
+                        final docStatus =
+                            docData?['status'] as String? ?? 'none';
                         final url = docData?['url'] as String?;
-                        final rejectReason = docData?['rejectReason'] as String?;
+                        final rejectReason =
+                            docData?['rejectReason'] as String?;
 
                         final bool isSlotApproved = docStatus == 'approved';
                         final bool isSlotRejected = docStatus == 'rejected';
@@ -381,7 +470,11 @@ class _WorkerVerificationStatusScreenState
                                       : isSlotUploaded
                                           ? const Color(0xFFFED7AA)
                                           : const Color(0xFFE2E8F0),
-                              width: isSlotApproved || isSlotRejected || isSlotUploaded ? 1.4 : 1.0,
+                              width: isSlotApproved ||
+                                      isSlotRejected ||
+                                      isSlotUploaded
+                                  ? 1.4
+                                  : 1.0,
                             ),
                             boxShadow: const [
                               BoxShadow(
@@ -399,9 +492,10 @@ class _WorkerVerificationStatusScreenState
                                 children: [
                                   // Icon / Preview thumbnail
                                   InkWell(
-                                    onTap: hasDoc && url != null && url.isNotEmpty
-                                        ? () => _previewDocument(title, url)
-                                        : null,
+                                    onTap:
+                                        hasDoc && url != null && url.isNotEmpty
+                                            ? () => _previewDocument(title, url)
+                                            : null,
                                     borderRadius: BorderRadius.circular(10),
                                     child: Container(
                                       width: 48,
@@ -416,14 +510,18 @@ class _WorkerVerificationStatusScreenState
                                               ? const Color(0xFF86EFAC)
                                               : const Color(0xFFE2E8F0),
                                         ),
-                                        image: hasDoc && url != null && url.isNotEmpty
+                                        image: hasDoc &&
+                                                url != null &&
+                                                url.isNotEmpty
                                             ? DecorationImage(
                                                 image: NetworkImage(url),
                                                 fit: BoxFit.cover,
                                               )
                                             : null,
                                       ),
-                                      child: (!hasDoc || url == null || url.isEmpty)
+                                      child: (!hasDoc ||
+                                              url == null ||
+                                              url.isEmpty)
                                           ? Icon(
                                               icon,
                                               color: AppColors.navy,
@@ -437,7 +535,8 @@ class _WorkerVerificationStatusScreenState
                                   // Title & Subtitle
                                   Expanded(
                                     child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
                                       children: [
                                         Row(
                                           children: [
@@ -453,16 +552,21 @@ class _WorkerVerificationStatusScreenState
                                                 ),
                                               ),
                                             ),
-                                            if (spec['required'] == true && !hasDoc)
+                                            if (spec['required'] == true &&
+                                                !hasDoc)
                                               Container(
-                                                margin: const EdgeInsets.only(left: 4),
-                                                padding: const EdgeInsets.symmetric(
+                                                margin: const EdgeInsets.only(
+                                                    left: 4),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
                                                   horizontal: 6,
                                                   vertical: 2,
                                                 ),
                                                 decoration: BoxDecoration(
-                                                  color: const Color(0xFFFEE2E2),
-                                                  borderRadius: BorderRadius.circular(4),
+                                                  color:
+                                                      const Color(0xFFFEE2E2),
+                                                  borderRadius:
+                                                      BorderRadius.circular(4),
                                                 ),
                                                 child: Text(
                                                   isUrdu ? 'لازمی' : 'Req',
@@ -492,7 +596,42 @@ class _WorkerVerificationStatusScreenState
                                   const SizedBox(width: 10),
 
                                   // Status Badge / Action Button
-                                  if (isUploading)
+                                  if (id == 'skill')
+                                    InkWell(
+                                      onTap: _openSkillCertification,
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 8,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.navy,
+                                          borderRadius:
+                                              BorderRadius.circular(8),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(
+                                              Icons.open_in_new_rounded,
+                                              size: 15,
+                                              color: Colors.white,
+                                            ),
+                                            const SizedBox(width: 4),
+                                            Text(
+                                              isUrdu ? 'کھولیں' : 'Open',
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    )
+                                  else if (isUploading)
                                     const SizedBox(
                                       width: 28,
                                       height: 28,
@@ -540,7 +679,8 @@ class _WorkerVerificationStatusScreenState
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFFEF3C7),
                                         borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(color: const Color(0xFFFDE68A)),
+                                        border: Border.all(
+                                            color: const Color(0xFFFDE68A)),
                                       ),
                                       child: Row(
                                         mainAxisSize: MainAxisSize.min,
@@ -552,7 +692,9 @@ class _WorkerVerificationStatusScreenState
                                           ),
                                           const SizedBox(width: 4),
                                           Text(
-                                            isUrdu ? 'جائزہ جاری ہے' : 'Under Review',
+                                            isUrdu
+                                                ? 'جائزہ جاری ہے'
+                                                : 'Under Review',
                                             style: const TextStyle(
                                               fontSize: 11.5,
                                               fontWeight: FontWeight.w700,
@@ -564,7 +706,8 @@ class _WorkerVerificationStatusScreenState
                                     )
                                   else if (isSlotRejected)
                                     InkWell(
-                                      onTap: () => _pickAndUploadDocument(id, title),
+                                      onTap: () =>
+                                          _pickAndUploadDocument(id, title),
                                       borderRadius: BorderRadius.circular(8),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
@@ -573,7 +716,8 @@ class _WorkerVerificationStatusScreenState
                                         ),
                                         decoration: BoxDecoration(
                                           color: const Color(0xFFDC2626),
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -585,7 +729,9 @@ class _WorkerVerificationStatusScreenState
                                             ),
                                             const SizedBox(width: 4),
                                             Text(
-                                              isUrdu ? 'دوبارہ اپلوڈ' : 'Re-upload',
+                                              isUrdu
+                                                  ? 'دوبارہ اپلوڈ'
+                                                  : 'Re-upload',
                                               style: const TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.w700,
@@ -599,7 +745,8 @@ class _WorkerVerificationStatusScreenState
                                   else
                                     // Muntazir (Pending) state + Upload button
                                     InkWell(
-                                      onTap: () => _pickAndUploadDocument(id, title),
+                                      onTap: () =>
+                                          _pickAndUploadDocument(id, title),
                                       borderRadius: BorderRadius.circular(8),
                                       child: Container(
                                         padding: const EdgeInsets.symmetric(
@@ -608,7 +755,8 @@ class _WorkerVerificationStatusScreenState
                                         ),
                                         decoration: BoxDecoration(
                                           color: AppColors.orange,
-                                          borderRadius: BorderRadius.circular(8),
+                                          borderRadius:
+                                              BorderRadius.circular(8),
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -645,7 +793,8 @@ class _WorkerVerificationStatusScreenState
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFFEF2F2),
                                     borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: const Color(0xFFFECACA)),
+                                    border: Border.all(
+                                        color: const Color(0xFFFECACA)),
                                   ),
                                   child: Row(
                                     children: [
@@ -682,10 +831,13 @@ class _WorkerVerificationStatusScreenState
                           width: double.infinity,
                           height: 52,
                           child: ElevatedButton.icon(
-                            onPressed: () => Navigator.maybePop(context),
-                            icon: const Icon(Icons.check_circle_outline_rounded),
+                            onPressed: _navigateToDashboard,
+                            icon:
+                                const Icon(Icons.check_circle_outline_rounded),
                             label: Text(
-                              isUrdu ? 'ڈیش بورڈ پر واپس جائیں' : 'Back to Dashboard',
+                              isUrdu
+                                  ? 'ڈیش بورڈ پر واپس جائیں'
+                                  : 'Back to Dashboard',
                               style: const TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
@@ -710,13 +862,16 @@ class _WorkerVerificationStatusScreenState
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => const WorkerVerificationRejectedScreen(),
+                                  builder: (_) =>
+                                      const WorkerVerificationRejectedScreen(),
                                 ),
                               );
                             },
                             icon: const Icon(Icons.error_outline_rounded),
                             label: Text(
-                              isUrdu ? 'مسترد ہونے کی وجوہات دیکھیں' : 'View Rejection Details',
+                              isUrdu
+                                  ? 'مسترد ہونے کی وجوہات دیکھیں'
+                                  : 'View Rejection Details',
                               style: const TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
@@ -739,10 +894,12 @@ class _WorkerVerificationStatusScreenState
                               width: double.infinity,
                               height: 52,
                               child: ElevatedButton.icon(
-                                onPressed: () => Navigator.maybePop(context),
+                                onPressed: _navigateToDashboard,
                                 icon: const Icon(Icons.arrow_back_rounded),
                                 label: Text(
-                                  isUrdu ? 'ڈیش بورڈ پر واپس جائیں' : 'Back to Dashboard',
+                                  isUrdu
+                                      ? 'ڈیش بورڈ پر واپس جائیں'
+                                      : 'Back to Dashboard',
                                   style: const TextStyle(
                                     fontSize: 15.5,
                                     fontWeight: FontWeight.w700,
@@ -761,13 +918,16 @@ class _WorkerVerificationStatusScreenState
                             if (verifState.isOver48Hours) ...[
                               const SizedBox(height: 10),
                               TextButton.icon(
-                                onPressed: () => _contactSupport(context, strings),
+                                onPressed: () =>
+                                    _contactSupport(context, strings),
                                 icon: const Icon(
                                   Icons.support_agent_rounded,
                                   color: AppColors.orange,
                                 ),
                                 label: Text(
-                                  isUrdu ? 'سپورٹ سے رابطہ کریں' : 'Contact Support',
+                                  isUrdu
+                                      ? 'سپورٹ سے رابطہ کریں'
+                                      : 'Contact Support',
                                   style: const TextStyle(
                                     color: AppColors.orange,
                                     fontWeight: FontWeight.w700,
@@ -779,26 +939,56 @@ class _WorkerVerificationStatusScreenState
                           ],
                         )
                       else
-                        // Draft state: Note that core 3 documents automatically trigger submission
-                        Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Center(
-                            child: Text(
-                              isUrdu
-                                  ? 'شناختی کارڈ (سامنے اور پیچھے) اور سیلفی اپلوڈ ہوتے ہی آپ کی تصدیق خودکار طریقے سے ایڈمن کو جمع ہو جائے گی۔'
-                                  : 'Uploading CNIC (Front & Back) and Selfie will automatically submit your account for verification.',
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                fontSize: 12.5,
-                                color: Color(0xFF475569),
-                                height: 1.35,
+                        // Draft state: Info note + Continue to Dashboard button
+                        Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF1F5F9),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  isUrdu
+                                      ? 'شناختی کارڈ (سامنے اور پیچھے) اور سیلفی اپلوڈ ہوتے ہی آپ کی تصدیق خودکار طریقے سے ایڈمن کو جمع ہو جائے گی۔'
+                                      : 'Uploading CNIC (Front & Back) and Selfie will automatically submit your account for verification.',
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: Color(0xFF475569),
+                                    height: 1.35,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 14),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: ElevatedButton.icon(
+                                onPressed: _navigateToDashboard,
+                                icon: const Icon(Icons.arrow_forward_rounded),
+                                label: Text(
+                                  isUrdu
+                                      ? 'ڈیش بورڈ پر جائیں'
+                                      : 'Continue to Dashboard',
+                                  style: const TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.splashBackground,
+                                  foregroundColor: Colors.white,
+                                  elevation: 0,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                     ],
                   ),
@@ -848,7 +1038,9 @@ class _WorkerVerificationStatusScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isUrdu ? 'اکاؤنٹ تصدیق شدہ ہے (Verified)' : 'Account Verified',
+                    isUrdu
+                        ? 'اکاؤنٹ تصدیق شدہ ہے (Verified)'
+                        : 'Account Verified',
                     style: const TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
@@ -951,14 +1143,16 @@ class _WorkerVerificationStatusScreenState
               const SizedBox(height: 12),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
                   color: const Color(0xFFFFEDD5),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.alarm_on_rounded, size: 16, color: Color(0xFFC2410C)),
+                    const Icon(Icons.alarm_on_rounded,
+                        size: 16, color: Color(0xFFC2410C)),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -1022,7 +1216,9 @@ class _WorkerVerificationStatusScreenState
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    isUrdu ? 'تصدیق مسترد ہو گئی (Rejected)' : 'Verification Rejected',
+                    isUrdu
+                        ? 'تصدیق مسترد ہو گئی (Rejected)'
+                        : 'Verification Rejected',
                     style: const TextStyle(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
@@ -1045,7 +1241,9 @@ class _WorkerVerificationStatusScreenState
                   InkWell(
                     onTap: onOpenRejectedScreen,
                     child: Text(
-                      isUrdu ? 'تفصیلات اور دوبارہ اپلوڈ دیکھیں' : 'View Details & Re-upload',
+                      isUrdu
+                          ? 'تفصیلات اور دوبارہ اپلوڈ دیکھیں'
+                          : 'View Details & Re-upload',
                       style: const TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
@@ -1090,7 +1288,9 @@ class _WorkerVerificationStatusScreenState
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  isUrdu ? 'تصدیق کے مراحل ($completedCount/$totalCount مکمل)' : 'Verification Steps ($completedCount/$totalCount Complete)',
+                  isUrdu
+                      ? 'تصدیق کے مراحل ($completedCount/$totalCount مکمل)'
+                      : 'Verification Steps ($completedCount/$totalCount Complete)',
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,

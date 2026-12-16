@@ -5,7 +5,9 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/models/business/dashbord.dart';
 import 'package:sahulatgher/theme/app_color.dart';
-import 'package:sahulatgher/views/business/profile_managment/business_alert.dart';
+import 'package:sahulatgher/viewmodels/business/business_badges_provider.dart';
+import 'package:sahulatgher/viewmodels/business/business_nav_provider.dart';
+import 'package:sahulatgher/views/business/jobs_post/meri_posts_sheet.dart';
 
 class BusinessDashboardHeader extends ConsumerWidget {
   final String companyName;
@@ -13,6 +15,7 @@ class BusinessDashboardHeader extends ConsumerWidget {
   final int activeStaff;
   final int openPosts;
   final String monthlySpend;
+  final bool isVerifiedApproved;
 
   const BusinessDashboardHeader({
     super.key,
@@ -21,11 +24,13 @@ class BusinessDashboardHeader extends ConsumerWidget {
     required this.activeStaff,
     required this.openPosts,
     required this.monthlySpend,
+    this.isVerifiedApproved = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final bellBadge = ref.watch(businessBellBadgeProvider);
 
     return Container(
       width: double.infinity,
@@ -41,9 +46,9 @@ class BusinessDashboardHeader extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        companyName,
-                        style: const TextStyle(
+                      const Text(
+                        'SahulatGhar Business',
+                        style: TextStyle(
                           color: AppColors.orange,
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
@@ -54,7 +59,7 @@ class BusinessDashboardHeader extends ConsumerWidget {
                         children: [
                           Flexible(
                             child: Text(
-                              businessName,
+                              companyName,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: Colors.white,
@@ -63,43 +68,64 @@ class BusinessDashboardHeader extends ConsumerWidget {
                               ),
                             ),
                           ),
-
-                          const SizedBox(width: 5),
-                          const Icon(
-                            Icons.verified,
-                            color: AppColors.green,
-                            size: 15,
-                          ),
+                          if (isVerifiedApproved) ...[
+                            const SizedBox(width: 5),
+                            const Icon(
+                              Icons.verified,
+                              color: AppColors.green,
+                              size: 15,
+                            ),
+                          ],
                         ],
                       ),
                     ],
                   ),
                 ),
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.10),
-                    shape: BoxShape.circle,
-                  ),
-                  child: IconButton(
-                    padding: EdgeInsets.zero,
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) {
-                            return BusinessAlertsScreen();
-                          },
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.10),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        onPressed: () {
+                          Navigator.pushNamed(
+                              context, AppRoutes.businessAlerts);
+                        },
+                        icon: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: Colors.white,
+                          size: 21,
                         ),
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: Colors.white,
-                      size: 21,
+                      ),
                     ),
-                  ),
+                    if (bellBadge > 0)
+                      Positioned(
+                        top: -2,
+                        right: -2,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 5, vertical: 1),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            '$bellBadge',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -109,7 +135,7 @@ class BusinessDashboardHeader extends ConsumerWidget {
                 Expanded(
                   child: InkWell(
                     onTap: () {
-                      Navigator.pushNamed(context, AppRoutes.businessStaff);
+                      ref.read(businessShellNavProvider).select(1);
                     },
                     borderRadius: BorderRadius.circular(8),
                     child: _HeaderStatCard(
@@ -120,10 +146,14 @@ class BusinessDashboardHeader extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: _HeaderStatCard(
-                    title: strings.openPosts,
-                    value: '$openPosts',
-                    valueColor: AppColors.orange,
+                  child: InkWell(
+                    onTap: () => showMeriPostsSheet(context),
+                    borderRadius: BorderRadius.circular(8),
+                    child: _HeaderStatCard(
+                      title: strings.openPosts,
+                      value: '$openPosts',
+                      valueColor: AppColors.orange,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -196,12 +226,26 @@ class _HeaderStatCard extends StatelessWidget {
 
 class BusinessStaffChartCard extends ConsumerWidget {
   final List<StaffChartItem> data;
+  final int attendancePresent;
+  final int attendanceMarked;
+  final List<BusinessSpendItem> spendItems;
+  final int totalSpendAmount;
 
-  const BusinessStaffChartCard({super.key, required this.data});
+  const BusinessStaffChartCard({
+    super.key,
+    required this.data,
+    this.attendancePresent = 0,
+    this.attendanceMarked = 0,
+    this.spendItems = const [],
+    this.totalSpendAmount = 0,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final formattedTotal = totalSpendAmount
+        .toString()
+        .replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
 
     return Container(
       padding: const EdgeInsets.all(15),
@@ -233,16 +277,17 @@ class BusinessStaffChartCard extends ConsumerWidget {
               ),
               InkWell(
                 onTap: () {
-                  Navigator.pushNamed(context, AppRoutes.businessStaff);
+                  ref.read(businessShellNavProvider).select(1);
                 },
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        strings.isUrdu ? 'عملہ دیکھیں' : 'View Staff',
+                        strings.isUrdu ? 'سب دیکھیں' : 'See All',
                         style: const TextStyle(
                           color: AppColors.green,
                           fontSize: 12.5,
@@ -278,21 +323,26 @@ class BusinessStaffChartCard extends ConsumerWidget {
             style: const TextStyle(color: AppColors.navy, fontSize: 11.5),
           ),
           const SizedBox(height: 10),
-          const BusinessAttendanceGauge(),
+          BusinessAttendanceGauge(
+            present: attendancePresent,
+            marked: attendanceMarked,
+          ),
           const SizedBox(height: 13),
           Text(
             strings.spendByCategory,
             style: const TextStyle(color: AppColors.navy, fontSize: 11.5),
           ),
           const SizedBox(height: 8),
-          BusinessSpendingBars(),
+          BusinessSpendingBars(items: spendItems),
           const SizedBox(height: 16),
           Text(
-            strings.totalSpend,
+            strings.isUrdu
+                ? 'کل ماہانہ خرچ: $formattedTotal روپے'
+                : 'Total Spend: Rs $formattedTotal',
             style: const TextStyle(
               color: AppColors.green,
               fontSize: 11.5,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -399,11 +449,20 @@ class StaffLineChartPainter extends CustomPainter {
 }
 
 class BusinessAttendanceGauge extends ConsumerWidget {
-  const BusinessAttendanceGauge({super.key});
+  final int present;
+  final int marked;
+
+  const BusinessAttendanceGauge({
+    super.key,
+    this.present = 0,
+    this.marked = 0,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final strings = ref.watch(appStringsProvider);
+    final pct =
+        marked <= 0 ? 0 : ((present * 100) / marked).round().clamp(0, 100);
+    final absentPct = marked <= 0 ? 0 : (100 - pct);
 
     return Row(
       children: [
@@ -411,13 +470,13 @@ class BusinessAttendanceGauge extends ConsumerWidget {
           width: 112,
           height: 62,
           child: CustomPaint(
-            painter: AttendanceGaugePainter(),
-            child: const Center(
+            painter: AttendanceGaugePainter(ratio: pct / 100),
+            child: Center(
               child: Padding(
-                padding: EdgeInsets.only(top: 17),
+                padding: const EdgeInsets.only(top: 17),
                 child: Text(
-                  '87%',
-                  style: TextStyle(
+                  '$pct%',
+                  style: const TextStyle(
                     color: AppColors.green,
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
@@ -433,13 +492,17 @@ class BusinessAttendanceGauge extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                strings.attendance,
-                style: const TextStyle(color: Color(0xFF7B8794), fontSize: 10.5),
+                '$present / $marked - $absentPct% absent',
+                style:
+                    const TextStyle(color: Color(0xFF7B8794), fontSize: 10.5),
               ),
               const SizedBox(height: 4),
               Text(
-                strings.absentStat,
-                style: const TextStyle(color: Color(0xFF7B8794), fontSize: 10.5),
+                marked == 0
+                    ? 'No attendance marked this month'
+                    : '$pct% Present',
+                style:
+                    const TextStyle(color: Color(0xFF7B8794), fontSize: 10.5),
               ),
             ],
           ),
@@ -450,6 +513,9 @@ class BusinessAttendanceGauge extends ConsumerWidget {
 }
 
 class AttendanceGaugePainter extends CustomPainter {
+  final double ratio;
+  AttendanceGaugePainter({this.ratio = 0.0});
+
   @override
   void paint(Canvas canvas, Size size) {
     const stroke = 10.0;
@@ -474,15 +540,19 @@ class AttendanceGaugePainter extends CustomPainter {
 
     canvas.drawArc(rect, math.pi, math.pi, false, backgroundPaint);
 
-    canvas.drawArc(rect, math.pi, math.pi * 0.87, false, valuePaint);
+    canvas.drawArc(
+        rect, math.pi, math.pi * ratio.clamp(0.0, 1.0), false, valuePaint);
   }
 
   @override
-  bool shouldRepaint(covariant AttendanceGaugePainter oldDelegate) => false;
+  bool shouldRepaint(covariant AttendanceGaugePainter oldDelegate) =>
+      oldDelegate.ratio != ratio;
 }
 
 class BusinessSpendingBars extends ConsumerWidget {
-  const BusinessSpendingBars({super.key});
+  final List<BusinessSpendItem> items;
+
+  const BusinessSpendingBars({super.key, this.items = const []});
 
   final List<Color> colors = const [
     Color(0xFF16365C),
@@ -494,47 +564,30 @@ class BusinessSpendingBars extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final strings = ref.watch(appStringsProvider);
-    final items = [
-      BusinessSpendItem(
-        category: strings.isUrdu ? 'صفائی' : 'Cleaning',
-        amount: strings.isUrdu ? '18 ہزار' : '18k',
-        value: 18000,
-      ),
-      BusinessSpendItem(
-        category: strings.isUrdu ? 'نل والا' : 'Plumber',
-        amount: strings.isUrdu ? '12 ہزار' : '12k',
-        value: 12000,
-      ),
-      BusinessSpendItem(
-        category: strings.isUrdu ? 'ڈرائیور' : 'Driver',
-        amount: strings.isUrdu ? '8 ہزار' : '8k',
-        value: 8000,
-      ),
-      BusinessSpendItem(
-        category: strings.isUrdu ? 'باورچی' : 'Cook',
-        amount: strings.isUrdu ? '4.5 ہزار' : '4.5k',
-        value: 4500,
-      ),
-      BusinessSpendItem(
-        category: strings.isUrdu ? 'چوکیدار' : 'Guard',
-        amount: strings.isUrdu ? '2.5 ہزار' : '2.5k',
-        value: 2500,
-      ),
-    ];
+    if (items.isEmpty) {
+      return const Text(
+        'No category spend this month yet',
+        style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
+      );
+    }
+
+    final maxVal = items.fold<double>(1, (m, e) => e.value > m ? e.value : m);
 
     return Column(
       children: List.generate(items.length, (index) {
         final item = items[index];
+        final color = colors[index % colors.length];
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 5),
           child: Row(
             children: [
               SizedBox(
-                width: 62,
+                width: 72,
                 child: Text(
                   item.category,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Color(0xFF7B8794),
                     fontSize: 9.5,
@@ -545,18 +598,19 @@ class BusinessSpendingBars extends ConsumerWidget {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(2),
                   child: LinearProgressIndicator(
-                    value: item.value / 18000,
+                    value: (item.value / maxVal).clamp(0.0, 1.0),
                     minHeight: 8,
                     backgroundColor: const Color(0xFFF0F1F3),
-                    valueColor: AlwaysStoppedAnimation<Color>(colors[index]),
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
                   ),
                 ),
               ),
               const SizedBox(width: 6),
               SizedBox(
-                width: 28,
+                width: 44,
                 child: Text(
                   item.amount,
+                  textAlign: TextAlign.right,
                   style: const TextStyle(color: AppColors.navy, fontSize: 9.5),
                 ),
               ),

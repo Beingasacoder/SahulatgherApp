@@ -4,8 +4,8 @@ class WorkerSubmitBidModel {
   final String duration;
 
   const WorkerSubmitBidModel({
-    this.price = 'Rs 3,200',
-    this.message = 'Share your experience and approach with the client...',
+    this.price = '',
+    this.message = '',
     this.duration = 'Same Day',
   });
 

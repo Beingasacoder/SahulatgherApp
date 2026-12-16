@@ -6,8 +6,25 @@ import 'package:sahulatgher/theme/app_color.dart';
 
 class BookingSummaryCard extends ConsumerWidget {
   final VoidCallback? onTap;
+  final String? serviceName;
+  final String? statusText;
+  final String? providerName;
+  final String? providerPhotoUrl;
+  final String? providerRole;
+  final String? providerRating;
+  final String? bookingDate;
 
-  const BookingSummaryCard({super.key, this.onTap});
+  const BookingSummaryCard({
+    super.key,
+    this.onTap,
+    this.serviceName,
+    this.statusText,
+    this.providerName,
+    this.providerPhotoUrl,
+    this.providerRole,
+    this.providerRating,
+    this.bookingDate,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -15,12 +32,28 @@ class BookingSummaryCard extends ConsumerWidget {
     final isUrdu = strings.isUrdu;
     final booking = bookingChangeData;
 
-    final serviceName = isUrdu ? booking.urduServiceName : booking.serviceName;
-    final statusText = isUrdu ? booking.urduStatus : booking.status;
-    final providerName =
-        isUrdu ? booking.urduProviderName : booking.providerName;
-    final roleText = isUrdu ? booking.urduProviderRole : booking.providerRole;
-    final dateText = isUrdu ? booking.urduBookingDate : booking.bookingDate;
+    final effectiveServiceName = serviceName ??
+        (isUrdu ? booking.urduServiceName : booking.serviceName);
+    final effectiveStatusText =
+        statusText ?? (isUrdu ? booking.urduStatus : booking.status);
+    final effectiveProviderName = providerName ??
+        (isUrdu ? booking.urduProviderName : booking.providerName);
+    final effectiveRoleText = providerRole ??
+        (isUrdu ? booking.urduProviderRole : booking.providerRole);
+    final effectiveRating = providerRating ?? booking.providerRating;
+    final effectiveDateText = bookingDate ??
+        (isUrdu ? booking.urduBookingDate : booking.bookingDate);
+
+    final parts = effectiveProviderName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final initials = parts.isEmpty
+        ? booking.providerInitials
+        : (parts.length == 1
+            ? parts.first[0].toUpperCase()
+            : '${parts.first[0]}${parts.last[0]}'.toUpperCase());
 
     return InkWell(
       onTap: onTap,
@@ -35,7 +68,7 @@ class BookingSummaryCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    serviceName,
+                    effectiveServiceName,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
@@ -53,7 +86,7 @@ class BookingSummaryCard extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    statusText,
+                    effectiveStatusText,
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 11,
@@ -69,14 +102,21 @@ class BookingSummaryCard extends ConsumerWidget {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: AppColors.navy,
-                  child: Text(
-                    booking.providerInitials,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                    ),
-                  ),
+                  backgroundImage: (providerPhotoUrl != null &&
+                          providerPhotoUrl!.isNotEmpty)
+                      ? NetworkImage(providerPhotoUrl!)
+                      : null,
+                  child: (providerPhotoUrl == null ||
+                          providerPhotoUrl!.isEmpty)
+                      ? Text(
+                          initials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        )
+                      : null,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
@@ -84,7 +124,7 @@ class BookingSummaryCard extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        providerName,
+                        effectiveProviderName,
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.bold,
@@ -93,7 +133,7 @@ class BookingSummaryCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '★ ${booking.providerRating} · $roleText',
+                        '★ $effectiveRating · $effectiveRoleText',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textGrey,
@@ -118,7 +158,7 @@ class BookingSummaryCard extends ConsumerWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    dateText,
+                    effectiveDateText,
                     style: const TextStyle(
                       fontSize: 13,
                       color: AppColors.textGrey,

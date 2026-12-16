@@ -9,6 +9,18 @@ import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provi
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/worker_dashbord.dart';
 import 'package:sahulatgher/views/widgets/worker_widgets/dashboard/availability_screen.dart';
 
+class _AvailabilitySavingNotifier extends AutoDisposeNotifier<bool> {
+  @override
+  bool build() => false;
+
+  void setSaving(bool value) => state = value;
+}
+
+final _availabilitySavingProvider =
+    NotifierProvider.autoDispose<_AvailabilitySavingNotifier, bool>(
+  _AvailabilitySavingNotifier.new,
+);
+
 class WorkerAvailabilityScheduleScreen extends ConsumerStatefulWidget {
   const WorkerAvailabilityScheduleScreen({super.key});
 
@@ -28,7 +40,42 @@ class _WorkerAvailabilityScheduleScreenState
     'Sat',
   ];
 
-  bool _isSaving = false;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final worker = ref.read(currentWorkerProfileProvider).value;
+      if (worker?.availability != null) {
+        ref
+            .read(workerAvailabilityProvider.notifier)
+            .setFromMap(worker!.availability!);
+      }
+    });
+  }
+
+  Future<void> _pickTime(
+    BuildContext context, {
+    required String current,
+    required ValueChanged<String> onSelected,
+  }) async {
+    TimeOfDay initial = const TimeOfDay(hour: 9, minute: 0);
+    final match = RegExp(r'^(\d{1,2}):(\d{2})\s*(AM|PM)?$', caseSensitive: false)
+        .firstMatch(current.trim());
+    if (match != null) {
+      var h = int.tryParse(match.group(1) ?? '') ?? 9;
+      final m = int.tryParse(match.group(2) ?? '') ?? 0;
+      final ampm = (match.group(3) ?? '').toUpperCase();
+      if (ampm == 'PM' && h < 12) h += 12;
+      if (ampm == 'AM' && h == 12) h = 0;
+      initial = TimeOfDay(hour: h.clamp(0, 23), minute: m.clamp(0, 59));
+    }
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null) return;
+    final h12 = picked.hour % 12 == 0 ? 12 : picked.hour % 12;
+    final minStr = picked.minute.toString().padLeft(2, '0');
+    final period = picked.hour >= 12 ? 'PM' : 'AM';
+    onSelected('${h12.toString().padLeft(2, '0')}:$minStr $period');
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +113,7 @@ class _WorkerAvailabilityScheduleScreenState
                             ? 'You are available to receive new job alerts'
                             : 'You are currently offline',
                         value: isOnline,
-                        isOnline: true,
+                        isOnline: isOnline,
                         onChanged: () {
                           ref.read(workerOnlineProvider.notifier).toggleOnline(!isOnline);
                         },
@@ -123,6 +170,11 @@ class _WorkerAvailabilityScheduleScreenState
                             child: WorkerAvailabilityTimeBox(
                               label: 'Start Time',
                               time: availability.startTime,
+                              onTap: () => _pickTime(
+                                context,
+                                current: availability.startTime,
+                                onSelected: notifier.updateStartTime,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -130,6 +182,11 @@ class _WorkerAvailabilityScheduleScreenState
                             child: WorkerAvailabilityTimeBox(
                               label: 'End Time',
                               time: availability.endTime,
+                              onTap: () => _pickTime(
+                                context,
+                                current: availability.endTime,
+                                onSelected: notifier.updateEndTime,
+                              ),
                             ),
                           ),
                         ],
@@ -150,6 +207,7 @@ class _WorkerAvailabilityScheduleScreenState
                         title: 'Emergency Jobs',
                         subtitle: 'Receive urgent job requests in your area',
                         value: availability.isEmergencyJobs,
+                        showUrgentBadge: true,
                         onChanged: notifier.toggleEmergencyJobs,
                       ),
 
@@ -157,19 +215,22 @@ class _WorkerAvailabilityScheduleScreenState
 
                       // Save Changes
                       WorkerAvailabilitySaveButton(
-                        onPressed: _isSaving
+                        onPressed: ref.watch(_availabilitySavingProvider)
                             ? () {}
                             : () async {
-                                setState(() => _isSaving = true);
+                                ref
+                                    .read(_availabilitySavingProvider.notifier)
+                                    .setSaving(true);
                                 try {
                                   final user = ref.read(firebaseUserProvider).value ??
                                       ref.read(authServiceProvider).currentUser;
                                   if (user != null) {
+                                    final currentOnline = ref.read(workerOnlineProvider);
                                     await ref
                                         .read(workerServiceProvider)
                                         .saveAvailabilitySchedule(
                                           uid: user.uid,
-                                          isOnline: availability.isOnline,
+                                          isOnline: currentOnline,
                                           days: availability.selectedDays.toList(),
                                           startTime: availability.startTime,
                                           endTime: availability.endTime,
@@ -201,7 +262,10 @@ class _WorkerAvailabilityScheduleScreenState
                                   }
                                 } finally {
                                   if (mounted) {
-                                    setState(() => _isSaving = false);
+                                    ref
+                                        .read(_availabilitySavingProvider
+                                            .notifier)
+                                        .setSaving(false);
                                   }
                                 }
                               },

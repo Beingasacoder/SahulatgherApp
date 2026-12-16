@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 class NotificationModel {
+  final String? id;
+  final String? type;
+  final String? refId;
   final String title;
   final String message;
   final String time;
@@ -13,6 +16,9 @@ class NotificationModel {
   final bool isUnread;
 
   const NotificationModel({
+    this.id,
+    this.type,
+    this.refId,
     required this.title,
     required this.message,
     required this.time,
@@ -26,6 +32,9 @@ class NotificationModel {
   });
 
   NotificationModel copyWith({
+    String? id,
+    String? type,
+    String? refId,
     String? title,
     String? message,
     String? time,
@@ -38,6 +47,9 @@ class NotificationModel {
     bool? isUnread,
   }) {
     return NotificationModel(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      refId: refId ?? this.refId,
       title: title ?? this.title,
       message: message ?? this.message,
       time: time ?? this.time,

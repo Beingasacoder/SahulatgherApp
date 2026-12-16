@@ -16,6 +16,7 @@ class WorkerJobDetailsModel {
   final bool isUrgent;
   final List<String> skills;
   final List<String>? urduSkills;
+  final List<String> photos;
 
   const WorkerJobDetailsModel({
     required this.id,
@@ -35,6 +36,7 @@ class WorkerJobDetailsModel {
     required this.isUrgent,
     required this.skills,
     this.urduSkills,
+    this.photos = const [],
   });
 
   String localizedTitle(bool isUrdu) =>

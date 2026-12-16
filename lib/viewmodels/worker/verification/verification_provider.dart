@@ -68,9 +68,11 @@ final workerVerificationStateProvider =
     if (!doc.exists) return const WorkerVerificationState();
     final data = doc.data() ?? {};
     final v = (data['verification'] as Map<String, dynamic>?) ?? {};
-    final rawStatus = (v['status'] as String?) ??
-        (data['verificationStatus'] as String?) ??
-        'draft';
+    final rawStatus = ((v['status'] as String?) ??
+            (data['verificationStatus'] as String?) ??
+            (data['status'] as String?) ??
+            'draft')
+        .toLowerCase();
     final submittedTimestamp = v['submittedAt'] as Timestamp?;
     final reviewedTimestamp = v['reviewedAt'] as Timestamp?;
 
@@ -81,14 +83,29 @@ final workerVerificationStateProvider =
       'skillVerified': badgesRaw['skillVerified'] == true,
     };
 
-    final isVerif = data['isVerified'] == true || rawStatus == 'approved';
+    final isVerif = data['isVerified'] == true ||
+        data['isVerified'] == 'true' ||
+        rawStatus == 'approved' ||
+        rawStatus == 'verified';
+
+    String? pickReason(dynamic val) {
+      final s = val?.toString().trim();
+      return (s != null && s.isNotEmpty) ? s : null;
+    }
+
+    final resolvedRejectReason = pickReason(v['rejectReason']) ??
+        pickReason(v['rejectionReason']) ??
+        pickReason(v['reason']) ??
+        pickReason(data['rejectReason']) ??
+        pickReason(data['rejectionReason']) ??
+        pickReason(data['verificationRejectReason']);
 
     return WorkerVerificationState(
       status: rawStatus,
       submittedAt: submittedTimestamp?.toDate(),
       reviewedAt: reviewedTimestamp?.toDate(),
       reviewedBy: v['reviewedBy'] as String?,
-      rejectReason: v['rejectReason'] as String?,
+      rejectReason: resolvedRejectReason,
       attempt: (v['attempt'] as num?)?.toInt() ?? 0,
       isVerified: isVerif,
       badges: badges,

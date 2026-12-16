@@ -9,15 +9,17 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 class WorkerChatDetailHeader extends StatelessWidget {
   final String clientName;
   final String jobTitle;
+  final String? clientPhotoUrl;
   final VoidCallback onBack;
-  final VoidCallback onCall;
+  final VoidCallback? onProfileTap;
 
   const WorkerChatDetailHeader({
     super.key,
     required this.clientName,
     required this.jobTitle,
+    this.clientPhotoUrl,
     required this.onBack,
-    required this.onCall,
+    this.onProfileTap,
   });
 
   @override
@@ -41,7 +43,7 @@ class WorkerChatDetailHeader extends StatelessWidget {
                 child: Row(
                   children: [
                     IconButton(
-                      onPressed: onBack,
+                       onPressed: onBack,
                       icon: const Icon(
                         Icons.arrow_back,
                         color: Colors.white,
@@ -51,49 +53,60 @@ class WorkerChatDetailHeader extends StatelessWidget {
                       constraints: const BoxConstraints(),
                     ),
                     const SizedBox(width: 12),
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Color(0xFF28486A),
-                      ),
-                      child: const Icon(
-                        Icons.person_rounded,
-                        color: Colors.white,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 10),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            clientName,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
-                            ),
+                      child: InkWell(
+                        onTap: onProfileTap,
+                        borderRadius: BorderRadius.circular(10),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            children: [
+                              ClipOval(
+                                child: (clientPhotoUrl != null &&
+                                        (clientPhotoUrl!.startsWith('http://') ||
+                                            clientPhotoUrl!
+                                                .startsWith('https://')))
+                                    ? Image.network(
+                                        clientPhotoUrl!,
+                                        width: 38,
+                                        height: 38,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) =>
+                                            _buildFallback(),
+                                      )
+                                    : _buildFallback(),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      clientName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      jobTitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF94A3B8),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            jobTitle,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF94A3B8),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: onCall,
-                      icon: const Icon(
-                        Icons.phone_outlined,
-                        color: Colors.white,
-                        size: 22,
+                        ),
                       ),
                     ),
                   ],
@@ -105,12 +118,43 @@ class WorkerChatDetailHeader extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildFallback() {
+    final initials = clientName.trim().isNotEmpty
+        ? (clientName.trim().length >= 2
+            ? clientName.trim().substring(0, 2)
+            : clientName.trim())
+            .toUpperCase()
+        : 'C';
+    return Container(
+      width: 38,
+      height: 38,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFF28486A),
+      ),
+      child: Text(
+        initials,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
 }
 
 class WorkerChatMessageBubble extends ConsumerWidget {
   final WorkerChatMessageModel message;
+  final VoidCallback? onLongPress;
 
-  const WorkerChatMessageBubble({super.key, required this.message});
+  const WorkerChatMessageBubble({
+    super.key,
+    required this.message,
+    this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -119,52 +163,55 @@ class WorkerChatMessageBubble extends ConsumerWidget {
 
     return Align(
       alignment: message.isMe ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: BoxConstraints(maxWidth: Responsive.wp(context, 75)),
-        decoration: BoxDecoration(
-          color: message.isMe ? AppColors.green : Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(14),
-            topRight: const Radius.circular(14),
-            bottomLeft: Radius.circular(message.isMe ? 14 : 2),
-            bottomRight: Radius.circular(message.isMe ? 2 : 14),
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          constraints: BoxConstraints(maxWidth: Responsive.wp(context, 75)),
+          decoration: BoxDecoration(
+            color: message.isMe ? AppColors.green : Colors.white,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(14),
+              topRight: const Radius.circular(14),
+              bottomLeft: Radius.circular(message.isMe ? 14 : 2),
+              bottomRight: Radius.circular(message.isMe ? 2 : 14),
+            ),
+            border: message.isMe
+                ? null
+                : Border.all(color: const Color(0xFFE2E8F0)),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x06000000),
+                blurRadius: 4,
+                offset: Offset(0, 1),
+              ),
+            ],
           ),
-          border: message.isMe
-              ? null
-              : Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x06000000),
-              blurRadius: 4,
-              offset: Offset(0, 1),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: message.isMe
-              ? CrossAxisAlignment.end
-              : CrossAxisAlignment.start,
-          children: [
-            Text(
-              message.localizedText(isUrdu),
-              style: TextStyle(
-                fontSize: Responsive.fontSize(context, 13.5),
-                color: message.isMe ? Colors.white : const Color(0xFF1E293B),
+          child: Column(
+            crossAxisAlignment: message.isMe
+                ? CrossAxisAlignment.end
+                : CrossAxisAlignment.start,
+            children: [
+              Text(
+                message.localizedText(isUrdu),
+                style: TextStyle(
+                  fontSize: Responsive.fontSize(context, 13.5),
+                  color: message.isMe ? Colors.white : const Color(0xFF1E293B),
+                ),
               ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              message.localizedTime(isUrdu),
-              style: TextStyle(
-                fontSize: 10.5,
-                color: message.isMe
-                    ? const Color(0xFFD1FAE5)
-                    : const Color(0xFF94A3B8),
+              const SizedBox(height: 3),
+              Text(
+                message.localizedTime(isUrdu),
+                style: TextStyle(
+                  fontSize: 10.5,
+                  color: message.isMe
+                      ? const Color(0xFFD1FAE5)
+                      : const Color(0xFF94A3B8),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

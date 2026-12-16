@@ -37,13 +37,19 @@ class ElectricianCard extends ConsumerWidget {
               CircleAvatar(
                 radius: Responsive.wp(context, 6),
                 backgroundColor: AppColors.greenLight,
-                child: Text(
-                  person.initial,
-                  style: const TextStyle(
-                    color: AppColors.navy,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                backgroundImage:
+                    (person.photoUrl != null && person.photoUrl!.isNotEmpty)
+                        ? NetworkImage(person.photoUrl!)
+                        : null,
+                child: (person.photoUrl == null || person.photoUrl!.isEmpty)
+                    ? Text(
+                        person.initial,
+                        style: const TextStyle(
+                          color: AppColors.navy,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      )
+                    : null,
               ),
 
               const SizedBox(width: 12),

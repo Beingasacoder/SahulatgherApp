@@ -5,11 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/location_native_service.dart';
 import 'package:sahulatgher/core/services/verification_repository.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/geohash_helper.dart';
+import 'package:sahulatgher/core/utils/household_category_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/models/worker/onboarding/step1.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/viewmodels/worker/home_nav/certifecate.dart';
 
 class CnicInputFormatter extends TextInputFormatter {
   @override
@@ -36,6 +40,36 @@ class CnicInputFormatter extends TextInputFormatter {
   }
 }
 
+class _WorkerStep2UiState {
+  final bool isLoading;
+  final bool isUnskilled;
+
+  const _WorkerStep2UiState({
+    this.isLoading = false,
+    this.isUnskilled = false,
+  });
+
+  _WorkerStep2UiState copyWith({bool? isLoading, bool? isUnskilled}) {
+    return _WorkerStep2UiState(
+      isLoading: isLoading ?? this.isLoading,
+      isUnskilled: isUnskilled ?? this.isUnskilled,
+    );
+  }
+}
+
+class _WorkerStep2Notifier extends AutoDisposeNotifier<_WorkerStep2UiState> {
+  @override
+  _WorkerStep2UiState build() => const _WorkerStep2UiState();
+
+  void setLoading(bool value) => state = state.copyWith(isLoading: value);
+  void setUnskilled(bool value) => state = state.copyWith(isUnskilled: value);
+}
+
+final _workerStep2StateProvider =
+    NotifierProvider.autoDispose<_WorkerStep2Notifier, _WorkerStep2UiState>(
+  _WorkerStep2Notifier.new,
+);
+
 class WorkerOnboardingStep2Screen extends ConsumerStatefulWidget {
   const WorkerOnboardingStep2Screen({super.key});
 
@@ -56,17 +90,15 @@ class _WorkerOnboardingStep2ScreenState
   late final TextEditingController _rateController;
   late final TextEditingController _bioController;
 
-  bool _isLoading = false;
-
   @override
   void initState() {
     super.initState();
     _nameController = TextEditingController();
     _cnicController = TextEditingController();
-    _cityController = TextEditingController(text: 'Lahore');
-    _workAreaController = TextEditingController(text: 'Gulberg III');
-    _experienceController = TextEditingController(text: '3');
-    _rateController = TextEditingController(text: '1500');
+    _cityController = TextEditingController();
+    _workAreaController = TextEditingController();
+    _experienceController = TextEditingController();
+    _rateController = TextEditingController();
     _bioController = TextEditingController();
 
     _loadExistingWorkerData();
@@ -79,20 +111,23 @@ class _WorkerOnboardingStep2ScreenState
     try {
       final worker = await ref.read(workerServiceProvider).getWorker(user.uid);
       if (worker != null && mounted) {
-        setState(() {
-          if (worker.name.isNotEmpty) _nameController.text = worker.name;
-          if (worker.city.isNotEmpty) _cityController.text = worker.city;
-          if (worker.workArea.isNotEmpty) _workAreaController.text = worker.workArea;
-          if (worker.experienceYears > 0) {
-            _experienceController.text = worker.experienceYears.toString();
-          }
-          if (worker.dailyRate > 0) {
-            _rateController.text = worker.dailyRate.toInt().toString();
-          }
-          if (worker.bio != null && worker.bio!.isNotEmpty) {
-            _bioController.text = worker.bio!;
-          }
-        });
+        final unskilled = worker.type == 'unskilled' ||
+            isHouseholdCategory(worker.primaryCategoryId);
+        ref.read(_workerStep2StateProvider.notifier).setUnskilled(unskilled);
+        if (worker.name.isNotEmpty) _nameController.text = worker.name;
+        if (worker.city.isNotEmpty) _cityController.text = worker.city;
+        if (worker.workArea.isNotEmpty) _workAreaController.text = worker.workArea;
+        if (worker.experienceYears > 0) {
+          _experienceController.text = worker.experienceYears.toString();
+        }
+        if (unskilled && (worker.monthlyRate ?? 0) > 0) {
+          _rateController.text = worker.monthlyRate!.toInt().toString();
+        } else if (worker.dailyRate > 0) {
+          _rateController.text = worker.dailyRate.toInt().toString();
+        }
+        if (worker.bio != null && worker.bio!.isNotEmpty) {
+          _bioController.text = worker.bio!;
+        }
       }
 
       // Check private identity document for CNIC
@@ -102,9 +137,30 @@ class _WorkerOnboardingStep2ScreenState
       if (identitySnap.exists && mounted) {
         final rawCnic = identitySnap.data()?['cnicNumber'] as String?;
         if (rawCnic != null && rawCnic.isNotEmpty && _cnicController.text.isEmpty) {
-          setState(() {
-            _cnicController.text = rawCnic;
-          });
+          _cnicController.text = rawCnic;
+        }
+      }
+
+      if (_cityController.text.trim().isEmpty ||
+          _workAreaController.text.trim().isEmpty) {
+        final gps = await LocationNativeService.requestLocation();
+        if (mounted &&
+            gps.granted &&
+            gps.latitude != null &&
+            gps.longitude != null) {
+          final geo = await LocationNativeService.reverseGeocode(
+            gps.latitude!,
+            gps.longitude!,
+          );
+          if (mounted && geo != null) {
+            if (_cityController.text.trim().isEmpty && geo.city.isNotEmpty) {
+              _cityController.text = geo.city;
+            }
+            if (_workAreaController.text.trim().isEmpty &&
+                geo.area.isNotEmpty) {
+              _workAreaController.text = geo.area;
+            }
+          }
         }
       }
     } catch (_) {}
@@ -142,7 +198,7 @@ class _WorkerOnboardingStep2ScreenState
       return;
     }
 
-    setState(() => _isLoading = true);
+    ref.read(_workerStep2StateProvider.notifier).setLoading(true);
 
     try {
       final name = _nameController.text.trim();
@@ -162,7 +218,7 @@ class _WorkerOnboardingStep2ScreenState
             backgroundColor: Colors.red.shade700,
           ),
         );
-        setState(() => _isLoading = false);
+        ref.read(_workerStep2StateProvider.notifier).setLoading(false);
         return;
       }
 
@@ -173,7 +229,10 @@ class _WorkerOnboardingStep2ScreenState
       final geohash = GeohashHelper.encode(lat, lng, precision: 9);
 
       final expYears = int.tryParse(_experienceController.text.trim()) ?? 3;
-      final dailyRate = double.tryParse(_rateController.text.trim()) ?? 1500.0;
+      final enteredRate = double.tryParse(_rateController.text.trim()) ?? 1500.0;
+      final isUnskilled = existingWorker?.type == 'unskilled' ||
+          isHouseholdCategory(existingWorker?.primaryCategoryId ?? '');
+      final dailyRate = isUnskilled ? (enteredRate / 26).roundToDouble() : enteredRate;
       final visitFee = (dailyRate * 0.3).roundToDouble();
 
       final skillsList = existingWorker?.skills.isNotEmpty == true
@@ -196,6 +255,9 @@ class _WorkerOnboardingStep2ScreenState
           experienceYears: expYears,
           dailyRate: dailyRate,
           visitFee: visitFee,
+          monthlyRate: isUnskilled ? enteredRate : null,
+          workerType: isUnskilled ? 'unskilled' : 'skilled',
+          initializeEmployedByNull: existingWorker == null,
           about: bio,
           skills: skillsList,
           phone: user.phoneNumber ?? '',
@@ -206,7 +268,7 @@ class _WorkerOnboardingStep2ScreenState
           },
         );
       } on VerificationException catch (e) {
-        setState(() => _isLoading = false);
+        ref.read(_workerStep2StateProvider.notifier).setLoading(false);
         if (mounted) {
           final isAlreadyReg = e.error == VerificationError.alreadyRegistered ||
               (e.message != null && e.message!.contains('registered'));
@@ -249,7 +311,7 @@ class _WorkerOnboardingStep2ScreenState
       );
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        ref.read(_workerStep2StateProvider.notifier).setLoading(false);
       }
     }
   }
@@ -259,6 +321,16 @@ class _WorkerOnboardingStep2ScreenState
     final strings = ref.watch(appStringsProvider);
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
+    final selectedCat = ref.watch(workerCategoryProvider);
+    final allCats = ref.watch(workerCategoriesListProvider).value ?? const [];
+    final matchedCat = allCats
+        .cast<WorkerCategoryModel?>()
+        .firstWhere((c) => c?.label == selectedCat, orElse: () => null);
+    final uiState = ref.watch(_workerStep2StateProvider);
+    final isUnskilled = uiState.isUnskilled ||
+        (matchedCat != null && !matchedCat.isSkilled) ||
+        isHouseholdCategory(selectedCat);
+    final isLoading = uiState.isLoading;
 
     return Scaffold(
       backgroundColor: Colors.white,
@@ -482,7 +554,15 @@ class _WorkerOnboardingStep2ScreenState
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildFieldLabel(strings.isUrdu ? 'یومیہ ریٹ (روپے)' : 'Daily Rate (PKR)'),
+                            _buildFieldLabel(
+                              isUnskilled
+                                  ? (strings.isUrdu
+                                      ? 'ماہانہ ریٹ (روپے)'
+                                      : 'Monthly Rate (PKR)')
+                                  : (strings.isUrdu
+                                      ? 'یومیہ ریٹ (روپے)'
+                                      : 'Daily Rate (PKR)'),
+                            ),
                             const SizedBox(height: 8),
                             TextFormField(
                               controller: _rateController,
@@ -494,7 +574,9 @@ class _WorkerOnboardingStep2ScreenState
                                 fontWeight: FontWeight.w500,
                                 color: Colors.black87,
                               ),
-                              decoration: _inputDecoration(hint: '1500'),
+                              decoration: _inputDecoration(
+                                hint: isUnskilled ? '25000' : '1500',
+                              ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
                                   return strings.pleaseFillAllFields;
@@ -548,7 +630,7 @@ class _WorkerOnboardingStep2ScreenState
                     width: double.infinity,
                     height: 52,
                     child: ElevatedButton(
-                      onPressed: _isLoading ? null : _submitWorkerRegistration,
+                      onPressed: isLoading ? null : _submitWorkerRegistration,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.green,
                         foregroundColor: Colors.white,
@@ -557,7 +639,7 @@ class _WorkerOnboardingStep2ScreenState
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: _isLoading
+                      child: isLoading
                           ? const SizedBox(
                               width: 22,
                               height: 22,

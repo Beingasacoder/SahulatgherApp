@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/viewmodels/worker/home_nav/bottom_nav/dashbord_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
@@ -63,11 +64,84 @@ class WorkerNotificationsScreen extends ConsumerWidget {
                           itemBuilder: (context, index) {
                             final notification = notifications[index];
 
-                            return WorkerNotificationCard(
-                              notification: notification,
-                              onTap: () {
-                                notifier.markAsRead(notification.id);
+                            return Dismissible(
+                              key: Key(notification.id.isNotEmpty
+                                  ? notification.id
+                                  : 'notif_$index'),
+                              direction: DismissDirection.endToStart,
+                              onDismissed: (_) {
+                                notifier.removeNotification(notification.id);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      strings.isUrdu
+                                          ? 'نوٹیفکیشن ہٹا دیا گیا'
+                                          : 'Notification removed',
+                                    ),
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
                               },
+                              background: Container(
+                                alignment: Alignment.centerRight,
+                                padding: const EdgeInsets.only(right: 20),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFEF4444),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.white,
+                                  size: 24,
+                                ),
+                              ),
+                              child: WorkerNotificationCard(
+                                notification: notification,
+                                onTap: () {
+                                  notifier.markAsRead(notification.id);
+                                  final t =
+                                      (notification.type ?? '').toLowerCase();
+                                  if (t == 'applicationshortlisted' ||
+                                      t == 'applicationinterview') {
+                                    Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.workerBids,
+                                    );
+                                  } else if (t == 'hired' ||
+                                      t == 'employmentended') {
+                                    Navigator.of(context, rootNavigator: true)
+                                        .pushNamedAndRemoveUntil(
+                                      AppRoutes.workerMainShell,
+                                      (r) => false,
+                                    );
+                                  } else if (t == 'paymentreceived' ||
+                                      t.contains('payment') ||
+                                      t.contains('release')) {
+                                    Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.workerEarnings,
+                                    );
+                                  } else if (t.contains('booking') ||
+                                      t.contains('bid') ||
+                                      t.contains('dispute')) {
+                                    Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.workerMeriActiveJobs,
+                                    );
+                                  } else if (t.contains('message') ||
+                                      t.contains('chat')) {
+                                    Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.workerMessages,
+                                    );
+                                  } else if (t.contains('review')) {
+                                    Navigator.pushNamed(
+                                      context,
+                                      AppRoutes.workerReviews,
+                                    );
+                                  }
+                                },
+                              ),
                             );
                           },
                         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/viewmodels/home/provider.dart';
 
 import 'package:sahulatgher/theme/app_color.dart';
@@ -7,26 +8,27 @@ import 'package:sahulatgher/theme/app_color.dart';
 class RatingStars extends ConsumerWidget {
   const RatingStars({super.key});
 
-  String getRatingText(int rating) {
+  String getRatingText(int rating, bool isUrdu) {
     switch (rating) {
       case 1:
-        return 'Bohat bura!';
+        return isUrdu ? 'بہت برا!' : 'Very Poor!';
       case 2:
-        return 'Bura!';
+        return isUrdu ? 'برا!' : 'Poor!';
       case 3:
-        return 'Theek tha!';
+        return isUrdu ? 'ٹھیک تھا!' : 'Okay!';
       case 4:
-        return 'Bohat acha!';
+        return isUrdu ? 'بہت اچھا!' : 'Very Good!';
       case 5:
-        return 'Excellent!';
+        return isUrdu ? 'شاندار!' : 'Excellent!';
       default:
-        return 'Apni rating select karein';
+        return isUrdu ? 'اپنی ریٹنگ منتخب کریں' : 'Select your rating';
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rating = ref.watch(reviewProvider);
+    final isUrdu = ref.watch(appStringsProvider).isUrdu;
 
     return Column(
       children: [
@@ -56,7 +58,7 @@ class RatingStars extends ConsumerWidget {
         const SizedBox(height: 8),
 
         Text(
-          getRatingText(rating),
+          getRatingText(rating, isUrdu),
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -114,7 +116,7 @@ class ReviewHeader extends StatelessWidget {
 }
 
 
-class ReviewTextField extends StatelessWidget {
+class ReviewTextField extends ConsumerWidget {
   final TextEditingController controller;
 
   const ReviewTextField({
@@ -123,7 +125,8 @@ class ReviewTextField extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isUrdu = ref.watch(appStringsProvider).isUrdu;
     return TextField(
       controller: controller,
       maxLines: 4,
@@ -134,7 +137,9 @@ class ReviewTextField extends StatelessWidget {
         color: AppColors.navy,
       ),
       decoration: InputDecoration(
-        hintText: 'Apni tajurba likhein (optional)...',
+        hintText: isUrdu
+            ? 'اپنا تجربہ لکھیں (اختیاری)...'
+            : 'Write about your experience (optional)...',
         hintStyle: const TextStyle(
           fontSize: 12,
           color: Color(0xFF9CA3AF),

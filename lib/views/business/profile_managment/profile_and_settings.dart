@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/services/business_service.dart';
+import 'package:sahulatgher/viewmodels/business/business_badges_provider.dart';
 import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
+import 'package:sahulatgher/views/business/profile_managment/business_help_support.dart';
 import 'package:sahulatgher/views/widgets/business_widgets/profile_and_settings.dart';
 
 class BusinessProfileSettingsScreen extends ConsumerWidget {
@@ -23,18 +25,23 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
     final whatsappEnabled = ref.watch(businessWhatsAppAlertProvider);
     final currentLang = ref.watch(languageProvider);
     final strings = ref.watch(appStringsProvider);
-    final businessProfile = ref.watch(currentBusinessProfileProvider).value;
+    final biz = ref.watch(currentBusinessModelProvider).value;
+    final uid = ref.watch(firebaseUserProvider).value?.uid ?? '';
 
-    final companyName =
-        (businessProfile?['companyName'] as String?)?.trim().isNotEmpty == true
-            ? (businessProfile!['companyName'] as String).trim()
-            : 'Al-Noor Enterprises';
-    final contactPerson =
-        (businessProfile?['contactPerson'] as String?)?.trim().isNotEmpty ==
-                true
-            ? (businessProfile!['contactPerson'] as String).trim()
-            : 'Admin';
-    final city = (businessProfile?['city'] as String?) ?? 'Lahore';
+    final companyName = (biz?.companyName.trim().isNotEmpty == true)
+        ? biz!.companyName.trim()
+        : (strings.isUrdu ? 'کاروباری پروفائل' : 'Business Profile');
+    final contactPerson = (biz?.contactPerson.trim().isNotEmpty == true)
+        ? biz!.contactPerson.trim()
+        : '';
+    final city = (biz?.city.trim().isNotEmpty == true) ? biz!.city.trim() : '';
+    final subtitleText = [
+      if (contactPerson.isNotEmpty) contactPerson,
+      if (city.isNotEmpty) city,
+    ].join(' • ');
+
+    final isVerified =
+        biz?.isVerified == true || biz?.verification.status == 'approved';
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -42,51 +49,69 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
         child: BusinessAccountContainer(
           child: Column(
             children: [
-              BusinessAccountHeader(title: strings.profileAndSettings),
-              Container(
-                width: double.infinity,
-                color: AppColors.navy,
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      strings.verifiedPartner,
-                      style: const TextStyle(
-                        color: AppColors.orange,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+              BusinessAccountHeader(
+                title: strings.profileAndSettings,
+                showBack: false,
+              ),
+              InkWell(
+                onTap: isVerified
+                    ? null
+                    : () => Navigator.of(context, rootNavigator: true)
+                        .pushNamed(AppRoutes.businessVerification),
+                child: Container(
+                  width: double.infinity,
+                  color: AppColors.navy,
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isVerified
+                            ? strings.verifiedPartner
+                            : (strings.isUrdu
+                                ? 'تصدیق باقی ہے'
+                                : 'Verification Pending'),
+                        style: TextStyle(
+                          color: isVerified ? AppColors.orange : Colors.amber,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            companyName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              companyName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 5),
-                        const Icon(Icons.verified,
-                            color: Colors.green, size: 17),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '$contactPerson • $city',
-                      style: const TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 12.5,
+                          const SizedBox(width: 5),
+                          Icon(
+                            isVerified ? Icons.verified : Icons.pending_outlined,
+                            color: isVerified ? Colors.green : Colors.amber,
+                            size: 17,
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      if (subtitleText.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitleText,
+                          style: const TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               Expanded(
@@ -145,6 +170,13 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                           ref
                               .read(businessWhatsAppAlertProvider.notifier)
                               .state = value;
+                          if (uid.isNotEmpty) {
+                            ref
+                                .read(businessServiceProvider)
+                                .updateBusinessSettings(uid, {
+                              'whatsappAlerts': value,
+                            });
+                          }
                         },
                       ),
                     ),
@@ -184,6 +216,20 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                         },
                       ),
                     ),
+                    BusinessSettingsTile(
+                      icon: Icons.support_agent_outlined,
+                      title: strings.helpAndSupport,
+                      subtitle: strings.isUrdu
+                          ? 'ایپ مسائل کی رپورٹ اور سپورٹ چیٹ'
+                          : 'Report app issues & chat with support',
+                      onTap: () {
+                        Navigator.of(context, rootNavigator: true).push(
+                          MaterialPageRoute(
+                            builder: (_) => const BusinessHelpSupportScreen(),
+                          ),
+                        );
+                      },
+                    ),
                     const SizedBox(height: 7),
                     InkWell(
                       onTap: () {
@@ -203,12 +249,17 @@ class BusinessProfileSettingsScreen extends ConsumerWidget {
                               TextButton(
                                 onPressed: () async {
                                   Navigator.pop(context);
+                                  ref.invalidate(
+                                      businessNotificationsStreamProvider);
+                                  ref.invalidate(
+                                      currentBusinessProfileProvider);
+                                  ref.invalidate(currentBusinessModelProvider);
                                   await ref
                                       .read(authViewModelProvider.notifier)
                                       .signOut();
                                   if (!context.mounted) return;
-                                  Navigator.pushNamedAndRemoveUntil(
-                                    context,
+                                  Navigator.of(context, rootNavigator: true)
+                                      .pushNamedAndRemoveUntil(
                                     AppRoutes.phoneLogin,
                                     (route) => false,
                                   );

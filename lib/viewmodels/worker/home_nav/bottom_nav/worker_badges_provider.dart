@@ -9,27 +9,7 @@ final workerNotificationsStreamProvider =
     StreamProvider<List<NotificationModel>>((ref) {
   final user = ref.watch(firebaseUserProvider).value;
   if (user == null) {
-    // Mock / offline fallback: 1 bid notification, 2 other notifications
-    return Stream.value([
-      NotificationModel(
-        id: 'mock_notif_1',
-        title: 'Bid Accepted!',
-        body: 'Your bid for Electrical Repair has been accepted.',
-        type: 'bidAccepted',
-        isRead: false,
-        payload: 'job_106',
-        createdAt: Timestamp.now(),
-      ),
-      NotificationModel(
-        id: 'mock_notif_2',
-        title: 'New Job in DHA',
-        body: 'A client posted an electrical repair job nearby.',
-        type: 'newJobNearby',
-        isRead: false,
-        payload: 'job_101',
-        createdAt: Timestamp.now(),
-      ),
-    ]);
+    return Stream.value(const []);
   }
 
   return FirebaseFirestore.instance

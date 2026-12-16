@@ -1,35 +1,44 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:sahulatgher/viewmodels/business/business_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
-import 'package:sahulatgher/models/business/chat_screen.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 
 class ChatAppBar extends ConsumerWidget {
   final VoidCallback onTap;
   final String? name;
   final String? role;
+  final String? photoUrl;
+  final String? statusText;
+  final bool isOnline;
 
   const ChatAppBar({
     super.key,
     required this.onTap,
     this.name,
     this.role,
+    this.photoUrl,
+    this.statusText,
+    this.isOnline = false,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final strings = ref.watch(appStringsProvider);
-    final effectiveName = name ?? (strings.isUrdu ? 'عمران شیخ' : 'Imran Sheikh');
-    final effectiveRole = role ?? (strings.isUrdu ? 'الیکٹریشن' : 'Electrician');
+    final effectiveName =
+        (name != null && name!.trim().isNotEmpty) ? name!.trim() : 'Worker';
+    final effectiveRole =
+        (role != null && role!.trim().isNotEmpty) ? role!.trim() : '';
 
-    String initials = 'IS';
-    final parts = effectiveName.trim().split(' ');
+    String initials = 'W';
+    final parts =
+        effectiveName.split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
     if (parts.length >= 2) {
       initials = '${parts.first[0]}${parts.last[0]}'.toUpperCase();
-    } else if (parts.isNotEmpty && parts.first.isNotEmpty) {
+    } else if (parts.isNotEmpty) {
       initials = parts.first[0].toUpperCase();
     }
+
+    final titleLine =
+        effectiveRole.isNotEmpty ? '$effectiveName — $effectiveRole' : effectiveName;
 
     return Container(
       height: 64,
@@ -44,27 +53,28 @@ class ChatAppBar extends ConsumerWidget {
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.arrow_back, color: AppColors.navy, size: 22),
           ),
-
           const SizedBox(width: 6),
-
           GestureDetector(
             onTap: onTap,
             child: CircleAvatar(
               radius: 16,
               backgroundColor: AppColors.navy,
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              backgroundImage: (photoUrl != null && photoUrl!.isNotEmpty)
+                  ? NetworkImage(photoUrl!)
+                  : null,
+              child: (photoUrl == null || photoUrl!.isEmpty)
+                  ? Text(
+                      initials,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    )
+                  : null,
             ),
           ),
-
           const SizedBox(width: 12),
-
           Expanded(
             child: GestureDetector(
               onTap: onTap,
@@ -73,7 +83,7 @@ class ChatAppBar extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$effectiveName — $effectiveRole',
+                    titleLine,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -83,9 +93,33 @@ class ChatAppBar extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
-                    strings.isUrdu ? 'آخری بار دیکھا گیا 2:30 PM' : 'Last seen 2:30 PM',
-                    style: const TextStyle(fontSize: 11, color: AppColors.textGrey),
+                  Row(
+                    children: [
+                      if (isOnline) ...[
+                        Container(
+                          width: 7,
+                          height: 7,
+                          margin: const EdgeInsets.only(right: 5),
+                          decoration: const BoxDecoration(
+                            color: AppColors.green,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ],
+                      Flexible(
+                        child: Text(
+                          statusText ?? 'Offline',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: isOnline
+                                ? AppColors.green
+                                : AppColors.textGrey,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -98,20 +132,27 @@ class ChatAppBar extends ConsumerWidget {
 }
 
 class MessageBubble extends StatelessWidget {
-  final ChatMessage message;
+  final String text;
+  final String? imageUrl;
+  final DateTime time;
+  final bool isMe;
 
-  const MessageBubble({super.key, required this.message});
+  const MessageBubble({
+    super.key,
+    required this.text,
+    this.imageUrl,
+    required this.time,
+    required this.isMe,
+  });
 
-  String formatTime(DateTime time) {
-    final hour = time.hour % 12 == 0 ? 12 : time.hour % 12;
-    final minute = time.minute.toString().padLeft(2, '0');
-    return '$hour:$minute ${time.hour >= 12 ? 'PM' : 'AM'}';
+  String formatTime(DateTime t) {
+    final hour = t.hour % 12 == 0 ? 12 : t.hour % 12;
+    final minute = t.minute.toString().padLeft(2, '0');
+    return '$hour:$minute ${t.hour >= 12 ? 'PM' : 'AM'}';
   }
 
   @override
   Widget build(BuildContext context) {
-    final isMe = message.isMe;
-
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -132,19 +173,35 @@ class MessageBubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              message.message,
-              style: TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: isMe ? Colors.white : AppColors.navy,
+            if (imageUrl != null && imageUrl!.isNotEmpty) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.network(
+                  imageUrl!,
+                  width: 200,
+                  height: 160,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Icon(
+                    Icons.broken_image_outlined,
+                    size: 40,
+                    color: Colors.grey,
+                  ),
+                ),
               ),
-            ),
-
+              if (text.isNotEmpty) const SizedBox(height: 6),
+            ],
+            if (text.isNotEmpty)
+              Text(
+                text,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: isMe ? Colors.white : AppColors.navy,
+                ),
+              ),
             const SizedBox(height: 4),
-
             Text(
-              formatTime(message.time),
+              formatTime(time),
               style: TextStyle(
                 fontSize: 10,
                 color: isMe ? Colors.white70 : AppColors.textGrey,
@@ -160,8 +217,16 @@ class MessageBubble extends StatelessWidget {
 class ChatInput extends ConsumerWidget {
   final TextEditingController controller;
   final VoidCallback onSend;
+  final VoidCallback? onAttachImage;
+  final bool isSending;
 
-  const ChatInput({super.key, required this.controller, required this.onSend});
+  const ChatInput({
+    super.key,
+    required this.controller,
+    required this.onSend,
+    this.onAttachImage,
+    this.isSending = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -173,6 +238,16 @@ class ChatInput extends ConsumerWidget {
         top: false,
         child: Row(
           children: [
+            if (onAttachImage != null) ...[
+              IconButton(
+                onPressed: isSending ? null : onAttachImage,
+                icon: const Icon(
+                  Icons.image_outlined,
+                  color: AppColors.navy,
+                  size: 22,
+                ),
+              ),
+            ],
             Expanded(
               child: Container(
                 constraints: const BoxConstraints(minHeight: 42),
@@ -203,11 +278,9 @@ class ChatInput extends ConsumerWidget {
                 ),
               ),
             ),
-
             const SizedBox(width: 8),
-
             GestureDetector(
-              onTap: onSend,
+              onTap: isSending ? null : onSend,
               child: Container(
                 width: 38,
                 height: 38,
@@ -215,11 +288,19 @@ class ChatInput extends ConsumerWidget {
                   color: AppColors.navy,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.send_rounded,
-                  color: Colors.white,
-                  size: 20,
-                ),
+                child: isSending
+                    ? const Padding(
+                        padding: EdgeInsets.all(10),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(
+                        Icons.send_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
               ),
             ),
           ],
@@ -230,11 +311,29 @@ class ChatInput extends ConsumerWidget {
 }
 
 class ContactModal extends ConsumerWidget {
-  const ContactModal({super.key});
+  final String name;
+  final String role;
+  final String? photoUrl;
+  final String lastSeenText;
+  final bool isOnline;
+
+  const ContactModal({
+    super.key,
+    required this.name,
+    required this.role,
+    this.photoUrl,
+    required this.lastSeenText,
+    this.isOnline = false,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty).toList();
+    final initials = parts.length >= 2
+        ? '${parts.first[0]}${parts.last[0]}'.toUpperCase()
+        : (parts.isNotEmpty ? parts.first[0].toUpperCase() : 'W');
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 15, 24, 30),
       child: Column(
@@ -248,67 +347,64 @@ class ContactModal extends ConsumerWidget {
               borderRadius: BorderRadius.circular(10),
             ),
           ),
-
           const SizedBox(height: 25),
-
-          const CircleAvatar(
+          CircleAvatar(
             radius: 38,
             backgroundColor: AppColors.navy,
-            child: Text(
-              'IS',
-              style: TextStyle(
-                fontSize: 24,
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            backgroundImage: (photoUrl != null && photoUrl!.isNotEmpty)
+                ? NetworkImage(photoUrl!)
+                : null,
+            child: (photoUrl == null || photoUrl!.isEmpty)
+                ? Text(
+                    initials,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  )
+                : null,
           ),
-
           const SizedBox(height: 14),
-
           Text(
-            strings.isUrdu ? 'عمران شیخ' : 'Imran Sheikh',
+            name,
             style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
               color: AppColors.navy,
             ),
           ),
-
-          const SizedBox(height: 5),
-
-          Text(
-            strings.isUrdu ? 'الیکٹریشن' : 'Electrician',
-            style: const TextStyle(color: AppColors.textGrey, fontSize: 14),
-          ),
-
+          if (role.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Text(
+              role,
+              style: const TextStyle(color: AppColors.textGrey, fontSize: 14),
+            ),
+          ],
           const SizedBox(height: 22),
-
           const Divider(),
-
+          if (role.isNotEmpty)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.work_outline, color: AppColors.green),
+              title: Text(strings.serviceProvider),
+              subtitle: Text(role),
+            ),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.work_outline, color: AppColors.green),
-            title: Text(strings.serviceProvider),
-            subtitle: Text(strings.isUrdu ? 'الیکٹریشن' : 'Electrician'),
-          ),
-
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.circle, color: AppColors.green, size: 12),
+            leading: Icon(
+              Icons.circle,
+              color: isOnline ? AppColors.green : Colors.grey,
+              size: 12,
+            ),
             title: Text(strings.lastSeen),
-            subtitle: const Text('2:30 PM'),
+            subtitle: Text(lastSeenText),
           ),
-
           const SizedBox(height: 15),
-
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(
-              onPressed: () {
-                ref.read(chatModalProvider.notifier).close();
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(context),
               child: Text(strings.close),
             ),
           ),

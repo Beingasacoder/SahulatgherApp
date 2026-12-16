@@ -70,7 +70,7 @@ const BookingTrackingModel demoTracking = BookingTrackingModel(
   workerCategory: 'Bijli Mistri (Electrician)',
   workerUrduCategory: 'بجلی مستری (الیکٹریشن)',
   workerRating: '4.8',
-  workerImage: 'assets/images/Profile/profile.png',
+  workerImage: '',
   workerPhone: '+923001234567',
   workerLocation: LatLng(31.5204, 74.3587),
   customerLocation: LatLng(31.5100, 74.3440),

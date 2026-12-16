@@ -12,7 +12,11 @@ class MapWorkerModel {
   final bool isOnline;
   final double relativeX; // Normalized X coordinate on map (0.0 to 1.0)
   final double relativeY; // Normalized Y coordinate on map (0.0 to 1.0)
+  final double? lat;
+  final double? lng;
   final String? phone;
+  final String? photoUrl;
+  final List<String> categoryKeywords;
 
   const MapWorkerModel({
     required this.id,
@@ -28,10 +32,17 @@ class MapWorkerModel {
     this.isOnline = true,
     required this.relativeX,
     required this.relativeY,
+    this.lat,
+    this.lng,
     this.phone,
+    this.photoUrl,
+    this.categoryKeywords = const [],
   });
 
   String formattedDistance(bool isUrdu) {
+    if (distanceKm >= 999) {
+      return isUrdu ? 'فاصلہ دستیاب نہیں' : 'Distance N/A';
+    }
     return isUrdu ? '$distanceKm کلومیٹر دور' : '$distanceKm km away';
   }
 

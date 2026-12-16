@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/bids/worker_booking_detail.dart';
 import 'package:sahulatgher/models/booking/assigning_model.dart';
 import 'package:sahulatgher/models/booking/bids_model.dart';
@@ -11,7 +12,7 @@ final allBidsProvider = NotifierProvider<AllBidsNotifier, List<AllBidModel>>(
 class AllBidsNotifier extends Notifier<List<AllBidModel>> {
   @override
   List<AllBidModel> build() {
-    return demoBids;
+    return const [];
   }
 
   void updateBidStatus(int index, String status) {
@@ -25,7 +26,19 @@ class AllBidsNotifier extends Notifier<List<AllBidModel>> {
 // BookTracking Provider
 
 final bookingTrackingProvider = Provider<BookingTrackingModel>((ref) {
-  return demoTracking;
+  return const BookingTrackingModel(
+    bookingId: '',
+    workerName: '',
+    workerCategory: '',
+    workerUrduCategory: '',
+    workerRating: '0.0',
+    workerImage: '',
+    workerPhone: '',
+    workerLocation: LatLng(31.5204, 74.3587),
+    customerLocation: LatLng(31.5204, 74.3587),
+    currentStep: 0,
+    estimatedTime: '20 mins',
+  );
 });
 
 // WorkerasignProvider

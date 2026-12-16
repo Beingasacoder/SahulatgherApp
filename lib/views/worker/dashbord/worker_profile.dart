@@ -5,8 +5,10 @@ import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
 import 'package:sahulatgher/core/services/worker_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/core/utils/suspension_helper.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
+import 'package:sahulatgher/views/widgets/common/network_photo_gallery.dart';
 import 'package:sahulatgher/views/worker/dashbord/profile/profile_edit.dart';
 import 'package:sahulatgher/viewmodels/worker/verification/verification_provider.dart';
 
@@ -28,24 +30,22 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
             ? workerProfileName
             : (profileName != null && profileName.isNotEmpty
                 ? profileName
-                : (isUrdu ? 'محمد آصف' : 'Muhammad Asif'));
+                : (isUrdu ? 'کاریگر' : 'Worker'));
 
     final workerProf = worker?.profession.trim();
     final workerProfession = (workerProf != null && workerProf.isNotEmpty)
         ? workerProf
-        : 'Electrician';
+        : (isUrdu ? 'کاریگر' : 'Worker');
 
-    final professionSubtitle = isUrdu
-        ? '$workerProfession · بجلی والا'
-        : '$workerProfession · Bijli wala';
+    final professionSubtitle = workerProfession;
 
-    final experienceYears = (worker != null && worker.experienceYears > 0)
-        ? worker.experienceYears
-        : 7;
+    final experienceYears = worker?.experienceYears ?? 0;
 
-    final visitFee = (worker != null && worker.dailyRate > 0)
-        ? worker.dailyRate.toInt()
-        : 800;
+    final visitFee = (worker != null && worker.visitFee > 0)
+        ? worker.visitFee.toInt()
+        : (worker != null && worker.dailyRate > 0
+            ? worker.dailyRate.toInt()
+            : 0);
 
     final profileCity = userProfile?.city?.trim();
     final workerCity = worker?.city.trim();
@@ -53,25 +53,17 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
         ? workerCity
         : (profileCity != null && profileCity.isNotEmpty
             ? profileCity
-            : 'Lahore');
+            : (isUrdu ? 'شہر دستیاب نہیں' : 'City not set'));
 
     final workerBio = worker?.bio?.trim();
     final bio = (workerBio != null && workerBio.isNotEmpty)
         ? workerBio
-        : (isUrdu
-            ? 'گھر کا کوئی بھی بجلی کا کام ہو، شارٹ سرکٹ تبدیل کرنا، سیفٹی بریکر لگانا، یا نئی وائرنگ۔ تسلی بخش اور گارنٹی شدہ کام۔'
-            : 'Ghar ka koi bhi bijli ka kaam ho, short circuit tabdeel karna, safety breaker lagana, ya nayi wiring. Tasalli bakhsh aur guarantee shuda kaam.');
+        : (isUrdu ? 'ابھی کوئی تعارف شامل نہیں' : 'No bio added yet');
 
     final workerSkills = worker?.skills;
     final skills = (workerSkills != null && workerSkills.isNotEmpty)
         ? workerSkills
-        : [
-            'Home Wiring',
-            'UPS Fixing',
-            'AC Installation',
-            'Ceiling Fan',
-            'Breaker Repair',
-          ];
+        : (worker?.categoryIds ?? const <String>[]);
 
     final workerPic = worker?.profilePicUrl?.trim();
     final userPic = userProfile?.photoUrl?.trim();
@@ -81,32 +73,50 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
     final hasProfilePic = profilePic != null && profilePic.isNotEmpty;
 
     final verifState = ref.watch(workerVerificationStateProvider).value;
-    final verificationStatus = verifState?.status ?? worker?.verificationStatus ?? 'unverified';
-    final isVerified = verifState?.isApproved == true ||
-        worker?.isVerified == true ||
-        verificationStatus.toLowerCase() == 'verified' ||
-        verificationStatus.toLowerCase() == 'approved';
-    final isPending = !isVerified &&
+    final verificationStatus =
+        verifState?.status ?? worker?.verificationStatus ?? 'unverified';
+    final isSuspended = isAccountSuspended(
+      userStatus: userProfile?.status,
+      workerStatus: worker?.status,
+    );
+    final isVerified = !isSuspended &&
+        (verifState?.isApproved == true ||
+            worker?.isVerified == true ||
+            verificationStatus.toLowerCase() == 'verified' ||
+            verificationStatus.toLowerCase() == 'approved');
+    final isPending = !isSuspended &&
+        !isVerified &&
         (verifState?.isSubmittedOrInReview == true ||
             verificationStatus.toLowerCase() == 'submitted' ||
             verificationStatus.toLowerCase() == 'inreview' ||
             verificationStatus.toLowerCase() == 'pending' ||
             verificationStatus.toLowerCase() == 'under_review');
-    final isRejected = !isVerified && !isPending && (verificationStatus.toLowerCase() == 'rejected');
+    final isRejected = !isSuspended &&
+        !isVerified &&
+        !isPending &&
+        (verificationStatus.toLowerCase() == 'rejected');
 
-    final Color badgeColor = isVerified
-        ? const Color(0xFF15803D)
-        : (isPending
-            ? const Color(0xFFD97706)
-            : (isRejected ? const Color(0xFFDC2626) : const Color(0xFF64748B)));
+    final Color badgeColor = isSuspended
+        ? const Color(0xFFB91C1C)
+        : (isVerified
+            ? const Color(0xFF15803D)
+            : (isPending
+                ? const Color(0xFFD97706)
+                : (isRejected
+                    ? const Color(0xFFDC2626)
+                    : const Color(0xFF64748B))));
 
-    final String badgeText = isVerified
-        ? (isUrdu ? 'تصدیق شدہ' : 'Verified')
-        : (isPending
-            ? (isUrdu ? 'زیر جائزہ' : 'Under Review')
-            : (isRejected
-                ? (isUrdu ? 'مسترد شدہ (دوبارہ بھیجیں)' : 'Rejected (Re-upload)')
-                : (isUrdu ? 'غیر تصدیق شدہ' : 'Not Verified')));
+    final String badgeText = isSuspended
+        ? (isUrdu ? 'مستقل طور پر معطل' : 'Permanently Suspended')
+        : (isVerified
+            ? (isUrdu ? 'تصدیق شدہ' : 'Verified')
+            : (isPending
+                ? (isUrdu ? 'زیر جائزہ' : 'Under Review')
+                : (isRejected
+                    ? (isUrdu
+                        ? 'مسترد شدہ (دوبارہ بھیجیں)'
+                        : 'Rejected (Re-upload)')
+                    : (isUrdu ? 'غیر تصدیق شدہ' : 'Not Verified'))));
 
     final maxWidth = Responsive.contentMaxWidth(context);
     final horizontalPadding = Responsive.horizontalPadding(context);
@@ -186,10 +196,17 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                                 : null,
                           ),
                           child: !hasProfilePic
-                              ? const Icon(
-                                  Icons.person_rounded,
-                                  color: Colors.white,
-                                  size: 50,
+                              ? Center(
+                                  child: Text(
+                                    workerName.trim().isNotEmpty
+                                        ? workerName.trim()[0].toUpperCase()
+                                        : 'W',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 34,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
                                 )
                               : null,
                         ),
@@ -242,12 +259,14 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                   Material(
                     color: Colors.transparent,
                     child: InkWell(
-                      onTap: () {
-                        Navigator.pushNamed(
-                          context,
-                          AppRoutes.workerVerification,
-                        );
-                      },
+                      onTap: isSuspended
+                          ? null
+                          : () {
+                              Navigator.pushNamed(
+                                context,
+                                AppRoutes.workerVerification,
+                              );
+                            },
                       borderRadius: BorderRadius.circular(20),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -408,7 +427,46 @@ class WorkerMeraProfileScreen extends ConsumerWidget {
                         }).toList(),
                       ),
 
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 24),
+
+                      // Work Portfolio Section
+                      Text(
+                        isUrdu ? 'کام کا پورٹ فولیو' : 'Work Portfolio',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.navy,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Builder(
+                        builder: (context) {
+                          final portfolioUrls = (worker?.portfolio ?? const [])
+                              .map((item) =>
+                                  (item['url'] ?? item['imageUrl'] ?? '')
+                                      .toString()
+                                      .trim())
+                              .where((u) => u.isNotEmpty)
+                              .toList();
+                          if (portfolioUrls.isEmpty) {
+                            return Text(
+                              isUrdu
+                                  ? 'ابھی کوئی پورٹ فولیو تصویر شامل نہیں کی گئی۔'
+                                  : 'No portfolio photos added yet.',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: AppColors.textGrey,
+                              ),
+                            );
+                          }
+                          return NetworkPhotoGallery(
+                            urls: portfolioUrls,
+                            itemSize: 88,
+                          );
+                        },
+                      ),
+
+                      const SizedBox(height: 28),
 
                       // Profile Tabdeel Karein (Edit Profile) Button
                       SizedBox(

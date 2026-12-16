@@ -7,6 +7,18 @@ import 'package:sahulatgher/views/worker/dashbord/worker_big.dart';
 import 'package:sahulatgher/views/worker/dashbord/worker_dashbord.dart';
 import 'package:sahulatgher/views/worker/navtab.dart';
 
+class _WorkerShellTabNotifier extends AutoDisposeFamilyNotifier<int, int> {
+  @override
+  int build(int initialIndex) => initialIndex.clamp(0, 3).toInt();
+
+  void setIndex(int index) => state = index;
+}
+
+final _workerShellTabProvider =
+    NotifierProvider.autoDispose.family<_WorkerShellTabNotifier, int, int>(
+  _WorkerShellTabNotifier.new,
+);
+
 class WorkerMainShell extends ConsumerStatefulWidget {
   final int initialIndex;
 
@@ -17,16 +29,13 @@ class WorkerMainShell extends ConsumerStatefulWidget {
 }
 
 class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
-  late int _currentIndex;
   late final PageController _pageController;
 
   @override
   void initState() {
     super.initState();
-
-    _currentIndex = widget.initialIndex.clamp(0, 3).toInt();
-
-    _pageController = PageController(initialPage: _currentIndex);
+    final initial = widget.initialIndex.clamp(0, 3).toInt();
+    _pageController = PageController(initialPage: initial);
   }
 
   @override
@@ -36,11 +45,10 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
   }
 
   void _onTabTapped(int index) {
-    if (index == _currentIndex) return;
+    final current = ref.read(_workerShellTabProvider(widget.initialIndex));
+    if (index == current) return;
 
-    setState(() {
-      _currentIndex = index;
-    });
+    ref.read(_workerShellTabProvider(widget.initialIndex).notifier).setIndex(index);
 
     _pageController.jumpToPage(index);
   }
@@ -48,15 +56,16 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
   @override
   Widget build(BuildContext context) {
     final navItems = ref.watch(workerNavItemsProvider);
+    final currentIndex = ref.watch(_workerShellTabProvider(widget.initialIndex));
 
     return Scaffold(
       body: PageView(
         controller: _pageController,
         physics: const NeverScrollableScrollPhysics(),
         onPageChanged: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+          ref
+              .read(_workerShellTabProvider(widget.initialIndex).notifier)
+              .setIndex(index);
         },
         children: [
           WorkerDashboardScreen(onNavigateToBids: () => _onTabTapped(1)),
@@ -78,7 +87,7 @@ class _WorkerMainShellState extends ConsumerState<WorkerMainShell> {
             svgPath: item.svgPath,
             fallbackIcon: item.fallbackIcon,
 
-            selected: index == _currentIndex,
+            selected: index == currentIndex,
             onTap: () => _onTabTapped(index),
           );
         }),

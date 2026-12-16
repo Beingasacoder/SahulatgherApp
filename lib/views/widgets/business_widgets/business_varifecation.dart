@@ -85,16 +85,18 @@ class VerificationInfoBanner extends ConsumerWidget {
 class VerificationDocumentCard extends ConsumerWidget {
   final String title;
   final String description;
-  final bool isUploaded;
+  final String docStatus; // none | uploaded | approved | rejected
+  final String? rejectReason;
   final String? subtitleDetail;
   final bool isUploading;
-  final VoidCallback onUpload;
+  final VoidCallback? onUpload;
 
   const VerificationDocumentCard({
     super.key,
     required this.title,
     required this.description,
-    required this.isUploaded,
+    this.docStatus = 'none',
+    this.rejectReason,
     this.subtitleDetail,
     this.isUploading = false,
     required this.onUpload,
@@ -103,6 +105,56 @@ class VerificationDocumentCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final isApproved = docStatus == 'approved';
+    final isUploaded = docStatus == 'uploaded' || isApproved;
+    final isRejected = docStatus == 'rejected';
+
+    final borderColor = isApproved
+        ? const Color(0xFF86EFAC)
+        : (isRejected
+            ? const Color(0xFFFCA5A5)
+            : (isUploaded ? const Color(0xFF93C5FD) : const Color(0xFFE0E5EB)));
+
+    final iconBg = isApproved
+        ? const Color(0xFFDCFCE7)
+        : (isRejected
+            ? const Color(0xFFFEE2E2)
+            : (isUploaded ? const Color(0xFFDBEAFE) : const Color(0xFFF1F4F7)));
+
+    final iconData = isApproved
+        ? Icons.verified
+        : (isRejected
+            ? Icons.error_outline
+            : (isUploaded ? Icons.hourglass_top : Icons.upload_file));
+
+    final iconColor = isApproved
+        ? AppColors.green
+        : (isRejected
+            ? const Color(0xFFDC2626)
+            : (isUploaded ? const Color(0xFF2563EB) : AppColors.navy));
+
+    final badgeText = isApproved
+        ? 'Verified'
+        : (isRejected
+            ? (strings.isUrdu
+                ? 'مسترد · دوبارہ اپلوڈ کریں'
+                : 'Rejected · Re-upload')
+            : (isUploaded
+                ? (strings.isUrdu ? 'جائزہ جاری ہے' : 'Under Review')
+                : (strings.isUrdu ? 'جمع نہیں کیا گیا' : 'Not Submitted')));
+
+    final badgeBg = isApproved
+        ? const Color(0xFFE7F5EC)
+        : (isRejected
+            ? const Color(0xFFFEE2E2)
+            : (isUploaded ? const Color(0xFFDBEAFE) : const Color(0xFFF0F2F5)));
+
+    final badgeTextColor = isApproved
+        ? AppColors.green
+        : (isRejected
+            ? const Color(0xFFDC2626)
+            : (isUploaded ? const Color(0xFF1D4ED8) : Colors.blueGrey));
+
     return Container(
       margin: const EdgeInsets.only(bottom: 9),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
@@ -110,22 +162,20 @@ class VerificationDocumentCard extends ConsumerWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: isUploaded ? const Color(0xFF86EFAC) : const Color(0xFFE0E5EB),
+          color: borderColor,
           style: BorderStyle.solid,
         ),
       ),
       child: Row(
         children: [
           InkWell(
-            onTap: isUploading ? null : onUpload,
+            onTap: (isUploading || isApproved) ? null : onUpload,
             borderRadius: BorderRadius.circular(8),
             child: Container(
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: isUploaded
-                    ? const Color(0xFFDCFCE7)
-                    : const Color(0xFFF1F4F7),
+                color: iconBg,
                 borderRadius: BorderRadius.circular(8),
               ),
               child: isUploading
@@ -137,8 +187,8 @@ class VerificationDocumentCard extends ConsumerWidget {
                       ),
                     )
                   : Icon(
-                      isUploaded ? Icons.check_circle : Icons.upload_file,
-                      color: isUploaded ? AppColors.green : AppColors.navy,
+                      iconData,
+                      color: iconColor,
                       size: 20,
                     ),
             ),
@@ -163,7 +213,19 @@ class VerificationDocumentCard extends ConsumerWidget {
                   description,
                   style: const TextStyle(color: Colors.blueGrey, fontSize: 11),
                 ),
-                if (subtitleDetail != null) ...[
+                if (isRejected &&
+                    rejectReason != null &&
+                    rejectReason!.trim().isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'Reason: ${rejectReason!.trim()}',
+                    style: const TextStyle(
+                      color: Color(0xFFDC2626),
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ] else if (subtitleDetail != null) ...[
                   const SizedBox(height: 3),
                   Row(
                     children: [
@@ -193,22 +255,20 @@ class VerificationDocumentCard extends ConsumerWidget {
           ),
           const SizedBox(width: 6),
           InkWell(
-            onTap: isUploading ? null : onUpload,
+            onTap: (isUploading || isApproved) ? null : onUpload,
             borderRadius: BorderRadius.circular(6),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: isUploaded
-                    ? const Color(0xFFE7F5EC)
-                    : const Color(0xFFF0F2F5),
+                color: badgeBg,
                 borderRadius: BorderRadius.circular(6),
               ),
               child: Text(
-                isUploaded ? strings.uploaded : strings.notUploaded,
+                badgeText,
                 style: TextStyle(
                   fontSize: 10.5,
                   fontWeight: FontWeight.w700,
-                  color: isUploaded ? AppColors.green : Colors.blueGrey,
+                  color: badgeTextColor,
                 ),
               ),
             ),

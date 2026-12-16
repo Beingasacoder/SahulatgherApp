@@ -5,13 +5,64 @@ import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/profile/profile_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
+import 'package:sahulatgher/core/services/address_service.dart';
 import 'package:sahulatgher/core/services/firestore_service.dart';
 import 'package:sahulatgher/core/services/storage_service.dart';
 import 'package:sahulatgher/core/utils/image_picker_helper.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
+import 'package:sahulatgher/core/utils/suspension_helper.dart';
 import 'package:sahulatgher/models/profile/profile_edit.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/profile_nav_widget/profile_edit.dart';
+
+class _ClientProfileUiState {
+  final File? profileImage;
+  final String? existingProfilePicUrl;
+  final bool isExistingProfile;
+  final bool isLoading;
+
+  const _ClientProfileUiState({
+    this.profileImage,
+    this.existingProfilePicUrl,
+    this.isExistingProfile = false,
+    this.isLoading = false,
+  });
+
+  _ClientProfileUiState copyWith({
+    File? profileImage,
+    String? existingProfilePicUrl,
+    bool? isExistingProfile,
+    bool? isLoading,
+  }) {
+    return _ClientProfileUiState(
+      profileImage: profileImage ?? this.profileImage,
+      existingProfilePicUrl:
+          existingProfilePicUrl ?? this.existingProfilePicUrl,
+      isExistingProfile: isExistingProfile ?? this.isExistingProfile,
+      isLoading: isLoading ?? this.isLoading,
+    );
+  }
+}
+
+class _ClientProfileNotifier extends AutoDisposeNotifier<_ClientProfileUiState> {
+  @override
+  _ClientProfileUiState build() => const _ClientProfileUiState();
+
+  void setLoaded({required bool isExisting, String? picUrl}) =>
+      state = state.copyWith(
+        isExistingProfile: isExisting,
+        existingProfilePicUrl: picUrl,
+      );
+
+  void setProfileImage(File? file) =>
+      state = state.copyWith(profileImage: file);
+  void setLoading(bool value) => state = state.copyWith(isLoading: value);
+}
+
+final _clientProfileUiProvider = NotifierProvider.autoDispose<
+    _ClientProfileNotifier, _ClientProfileUiState>(
+  _ClientProfileNotifier.new,
+);
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -22,10 +73,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _formKey = GlobalKey<FormState>();
-  File? _profileImage;
-  String? _existingProfilePicUrl;
-  bool _isExistingProfile = false;
-  bool _isLoading = false;
 
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -50,18 +97,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             final email = doc['email'] as String?;
             final phone = doc['phone'] as String?;
             final city = doc['city'] as String?;
-            final pic = doc['profilePicUrl'] as String?;
+            final pic = (doc['photoUrl'] as String?) ??
+                (doc['profilePicUrl'] as String?);
 
             if (name != null && name.trim().isNotEmpty) {
-              setState(() {
-                _isExistingProfile = true;
-                _nameController.text = name;
-                if (email != null) _emailController.text = email;
-                if (phone != null && phone.isNotEmpty) {
-                  _phoneController.text = phone;
-                }
-                _existingProfilePicUrl = pic;
-              });
+              _nameController.text = name;
+              if (email != null) _emailController.text = email;
+              if (phone != null && phone.isNotEmpty) {
+                _phoneController.text = phone;
+              }
+              ref.read(_clientProfileUiProvider.notifier).setLoaded(
+                    isExisting: true,
+                    picUrl: pic,
+                  );
               if (city != null && profileCities.contains(city)) {
                 ref.read(selectedCityProvider.notifier).changeCity(city);
               }
@@ -83,9 +131,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    ref.read(_clientProfileUiProvider.notifier).setLoading(true);
 
     try {
       final user = ref.read(authServiceProvider).currentUser;
@@ -93,17 +142,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         throw Exception('User is not logged in');
       }
 
-      String? profilePicUrl = _existingProfilePicUrl;
-      if (_profileImage != null) {
-        try {
-          final storageService = StorageService();
-          profilePicUrl = await storageService.uploadProfilePicture(
-            user.uid,
-            _profileImage!,
-          );
-        } catch (storageError) {
-          debugPrint('Storage error uploading profile picture: $storageError');
-        }
+      final uiState = ref.read(_clientProfileUiProvider);
+      String? profilePicUrl = uiState.existingProfilePicUrl;
+      if (uiState.profileImage != null) {
+        final uploadRes = await ref
+            .read(cloudinaryServiceProvider)
+            .uploadImage(uiState.profileImage!, folder: 'users/profile');
+        profilePicUrl = uploadRes.url;
       }
 
       final firestoreService = FirestoreService();
@@ -122,23 +167,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            ref.read(appStringsProvider).isUrdu
-                ? 'پروفائل کامیابی سے محفوظ ہو گئی!'
-                : 'Profile updated successfully!',
+      if (ref.read(_clientProfileUiProvider).isExistingProfile &&
+          Navigator.canPop(context)) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ref.read(appStringsProvider).isUrdu
+                  ? 'پروفائل کامیابی سے محفوظ ہو گئی!'
+                  : 'Profile updated successfully!',
+            ),
+            backgroundColor: AppColors.green,
+            behavior: SnackBarBehavior.floating,
           ),
-          backgroundColor: AppColors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-
-      if (_isExistingProfile && Navigator.canPop(context)) {
+        );
         Navigator.pop(context);
       } else {
-        Navigator.pushNamedAndRemoveUntil(
-          context,
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        if (!mounted) return;
+        Navigator.of(context, rootNavigator: true).pushNamedAndRemoveUntil(
           AppRoutes.clientMainShell,
           (route) => false,
         );
@@ -154,7 +200,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
     } finally {
       if (mounted) {
-        setState(() => _isLoading = false);
+        ref.read(_clientProfileUiProvider.notifier).setLoading(false);
       }
     }
   }
@@ -163,11 +209,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final selectedCity = ref.watch(selectedCityProvider);
     final strings = ref.watch(appStringsProvider);
+    final uiState = ref.watch(_clientProfileUiProvider);
+    final isExistingProfile = uiState.isExistingProfile;
 
     final title =
-        _isExistingProfile ? strings.editProfile : strings.createProfile;
+        isExistingProfile ? strings.editProfile : strings.createProfile;
     final buttonLabel =
-        _isExistingProfile ? strings.saveProfile : strings.createProfile;
+        isExistingProfile ? strings.saveProfile : strings.createProfile;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -209,14 +257,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           ProfileSetupAvatar(
-                            imageFile: _profileImage,
-                            networkImageUrl: _existingProfilePicUrl,
+                            imageFile: uiState.profileImage,
+                            networkImageUrl: uiState.existingProfilePicUrl,
                             onTap: () async {
+                              final userProfile =
+                                  ref.read(currentUserProfileProvider).value;
+                              if (isAccountSuspended(
+                                  userStatus: userProfile?.status)) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      strings.isUrdu
+                                          ? 'آپ کا اکاؤنٹ مستقل طور پر معطل ہے۔ آپ تصویر اپلوڈ نہیں کر سکتے۔'
+                                          : 'Your account is permanently suspended. Image upload is disabled.',
+                                    ),
+                                    backgroundColor: const Color(0xFFB91C1C),
+                                  ),
+                                );
+                                return;
+                              }
                               final file =
                                   await ImagePickerHelper.pickImageWithDialog(
                                       context);
                               if (file != null) {
-                                setState(() => _profileImage = file);
+                                ref
+                                    .read(_clientProfileUiProvider.notifier)
+                                    .setProfileImage(file);
                               }
                             },
                           ),
@@ -230,7 +296,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           ProfileTextField(
                             label: strings.emailAddressOptional,
                             controller: _emailController,
-                            hintText: 'ali@example.com',
                             keyboardType: TextInputType.emailAddress,
                           ),
                           const SizedBox(height: 22),
@@ -240,6 +305,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             hintText: '+92 300 1234567',
                             keyboardType: TextInputType.phone,
                             isRequired: true,
+                            readOnly: true,
                           ),
                           const SizedBox(height: 26),
                           ProfileCityDropdown(
@@ -253,6 +319,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               }
                             },
                           ),
+                          if (isExistingProfile) ...[
+                            const SizedBox(height: 26),
+                            Text(
+                              strings.myAddresses,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                            const SizedBox(height: 10),
+                            ...(ref.watch(clientAddressesProvider).value ??
+                                    const [])
+                                .map((addr) => Card(
+                                      margin: const EdgeInsets.only(bottom: 8),
+                                      child: ListTile(
+                                        leading: const Icon(
+                                          Icons.location_on_outlined,
+                                          color: AppColors.navy,
+                                        ),
+                                        title: Text(addr.label,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w600)),
+                                        subtitle: Text(addr.fullAddress),
+                                        trailing: IconButton(
+                                          icon: const Icon(Icons.edit_outlined,
+                                              color: AppColors.orange),
+                                          onPressed: () {
+                                            Navigator.of(context,
+                                                    rootNavigator: true)
+                                                .pushNamed(
+                                              AppRoutes.addAddress,
+                                              arguments: addr,
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    )),
+                          ],
                         ],
                       ),
                     ),
@@ -277,8 +378,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      onPressed: _isLoading ? null : _saveProfile,
-                      child: _isLoading
+                      onPressed: uiState.isLoading ? null : _saveProfile,
+                      child: uiState.isLoading
                           ? const SizedBox(
                               width: 22,
                               height: 22,

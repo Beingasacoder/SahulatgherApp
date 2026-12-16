@@ -123,6 +123,7 @@ class AppStrings {
   String get navProfile => isUrdu ? 'پروفائل' : 'Profile';
   String get navJobs => isUrdu ? 'کام' : 'Jobs';
   String get navBids => isUrdu ? 'بولیاں' : 'My Bids';
+  String get navMyJobs => isUrdu ? 'میری جابز' : 'My Jobs';
   String get navEarnings => isUrdu ? 'آمدنی' : 'Earnings';
   String get navStaff => isUrdu ? 'عملہ' : 'Staff';
   String get navPostJob => isUrdu ? 'ملازمت' : 'Post Job';
@@ -633,10 +634,13 @@ class AppStrings {
   String get cityLabelWithSub =>
       isUrdu ? 'آپ کا شہر (City)' : 'Aapka Shehar (City)';
   String get cityPlaceholder => isUrdu ? 'لاہور' : 'Lahore';
-  String get workAreaLabelWithSub => isUrdu ? 'کام کا علاقہ (Work Area)' : 'Work Area (Service Area)';
-  String get workAreaPlaceholder => isUrdu ? 'مثلاً گلبرگ، ڈی ایچ اے، ماڈل ٹاؤن' : 'e.g. Gulberg, DHA, Model Town';
+  String get workAreaLabelWithSub =>
+      isUrdu ? 'کام کا علاقہ (Work Area)' : 'Work Area (Service Area)';
+  String get workAreaPlaceholder => isUrdu
+      ? 'مثلاً گلبرگ، ڈی ایچ اے، ماڈل ٹاؤن'
+      : 'e.g. Gulberg, DHA, Model Town';
   String get selectSkillsLabelWithSub =>
-      isUrdu ? 'ہنر / شعبہ منتخب کریں' : 'Hunar / Skill Select Karein';
+      isUrdu ? 'ہنر / شعبہ منتخب کریں' : 'Select Skill / Category';
   String get experienceYearsLabelWithSub =>
       isUrdu ? 'تجربہ (سال)' : 'Tajurba (Years)';
   String get experienceYearsPlaceholder => isUrdu ? '5 سال' : '5 Saal';
@@ -707,7 +711,7 @@ class AppStrings {
   String get cancelBookingAction =>
       isUrdu ? 'بکنگ منسوخ کریں' : 'Cancel Booking';
   String get electricianBijliMistri =>
-      isUrdu ? 'بجلی مستری (Electrician)' : 'Bijli Mistri (Electrician)';
+      isUrdu ? 'بجلی مستری (الیکٹریشن)' : 'Electrician';
 
   // Business - Staff & Contracts Screen
   String get staffAndContracts =>

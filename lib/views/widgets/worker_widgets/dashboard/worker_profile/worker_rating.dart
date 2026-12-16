@@ -58,12 +58,37 @@ class WorkerRateClientHeader extends ConsumerWidget {
 }
 
 class WorkerRateClientInfoCard extends ConsumerWidget {
-  const WorkerRateClientInfoCard({super.key});
+  final String? clientName;
+  final String? photoUrl;
+  final String? subtitle;
+
+  const WorkerRateClientInfoCard({
+    super.key,
+    this.clientName,
+    this.photoUrl,
+    this.subtitle,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
+
+    final displayName = (clientName != null && clientName!.trim().isNotEmpty)
+        ? clientName!.trim()
+        : (isUrdu ? 'کلائنٹ' : 'Client');
+    final parts = displayName
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    final initials = parts.isEmpty
+        ? 'C'
+        : (parts.length >= 2
+            ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+            : parts[0].substring(0, 1).toUpperCase());
+    final displaySub = (subtitle != null && subtitle!.trim().isNotEmpty)
+        ? subtitle!.trim()
+        : (isUrdu ? 'سروس مکمل' : 'Service completed');
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -74,32 +99,31 @@ class WorkerRateClientInfoCard extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: AppColors.splashBackground,
-            ),
-            child: const Center(
-              child: Text(
-                'HM',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+          CircleAvatar(
+            radius: 24,
+            backgroundColor: AppColors.splashBackground,
+            backgroundImage: (photoUrl != null && photoUrl!.isNotEmpty)
+                ? NetworkImage(photoUrl!)
+                : null,
+            child: (photoUrl == null || photoUrl!.isEmpty)
+                ? Text(
+                    initials,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                : null,
           ),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Hamza Malik',
-                  style: TextStyle(
+                Text(
+                  displayName,
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: AppColors.navy,
@@ -107,9 +131,7 @@ class WorkerRateClientInfoCard extends ConsumerWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  isUrdu
-                      ? 'وائرنگ کی مرمت — گلبرگ، لاہور'
-                      : 'Wiring Repair — Gulberg, Lahore',
+                  displaySub,
                   style: const TextStyle(
                     fontSize: 12.5,
                     color: Color(0xFF6B7280),

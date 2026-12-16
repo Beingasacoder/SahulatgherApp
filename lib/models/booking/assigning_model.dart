@@ -7,6 +7,8 @@ class WorkerAssignedModel {
   final String startDate;
   final String salary;
   final String workingHours;
+  final String workDays;
+  final String trialEndDate;
   final String coordinatorInitials;
   final String coordinatorName;
 
@@ -19,6 +21,8 @@ class WorkerAssignedModel {
     required this.startDate,
     required this.salary,
     required this.workingHours,
+    this.workDays = '',
+    this.trialEndDate = '',
     required this.coordinatorInitials,
     required this.coordinatorName,
   });

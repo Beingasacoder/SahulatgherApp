@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sahulatgher/core/services/booking_service.dart';
+import 'package:sahulatgher/core/services/worker_service.dart';
+import 'package:sahulatgher/models/firebase/worker_model.dart';
+import 'package:sahulatgher/viewmodels/auth/auth_viewmodel.dart';
 import 'package:sahulatgher/viewmodels/booking/booking_change_provider.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/core/routes/app_routes.dart';
@@ -7,6 +11,12 @@ import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/booking/booking_change_model.dart';
 import 'package:sahulatgher/theme/app_color.dart';
 import 'package:sahulatgher/views/widgets/booking_nav_widget/booking_change.dart';
+
+final _changeBookingWorkerProvider =
+    StreamProvider.autoDispose.family<WorkerModel?, String>((ref, workerId) {
+  if (workerId.isEmpty) return Stream.value(null);
+  return ref.read(workerServiceProvider).workerStream(workerId);
+});
 
 class BookingChangeScreen extends ConsumerWidget {
   const BookingChangeScreen({super.key});
@@ -98,18 +108,50 @@ class BookingChangeScreen extends ConsumerWidget {
     );
   }
 
-  void _submit(BuildContext context, BookingChangeState state, bool isUrdu) {
+  Future<void> _submit(
+    BuildContext context,
+    WidgetRef ref,
+    BookingChangeState state,
+    bool isUrdu,
+    String? bookingId,
+  ) async {
+    final user = ref.read(firebaseUserProvider).value;
+
     if (state.cancelSelected) {
+      final reasons = isUrdu ? urduCancellationReasons : cancellationReasons;
+      final reasonText =
+          (state.selectedReason >= 0 && state.selectedReason < reasons.length)
+              ? reasons[state.selectedReason]
+              : 'Client cancelled';
+
+      if (bookingId != null && bookingId.isNotEmpty && user != null) {
+        try {
+          await ref.read(bookingServiceProvider).cancelBookingByClient(
+                bookingId: bookingId,
+                clientId: user.uid,
+                reason: reasonText,
+              );
+        } catch (e) {
+          if (context.mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(e.toString().replaceFirst('Exception: ', '')),
+                backgroundColor: Colors.red.shade700,
+              ),
+            );
+          }
+          return;
+        }
+      }
+      if (!context.mounted) return;
       _showMessage(
         context,
         isUrdu
-            ? 'بکنگ منسوخی کی درخواست جمع کر دی گئی۔'
-            : 'Booking cancellation request submitted.',
+            ? 'بکنگ منسوخ کر دی گئی۔'
+            : 'Booking cancelled successfully.',
       );
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
-      } else {
-        Navigator.of(context).pushReplacementNamed(AppRoutes.clientJobDetail);
       }
       return;
     }
@@ -128,25 +170,73 @@ class BookingChangeScreen extends ConsumerWidget {
       return;
     }
 
+    final newDt = DateTime(
+      state.selectedDate!.year,
+      state.selectedDate!.month,
+      state.selectedDate!.day,
+      state.selectedTime!.hour,
+      state.selectedTime!.minute,
+    );
+
+    if (bookingId != null && bookingId.isNotEmpty && user != null) {
+      final booking = await ref.read(bookingServiceProvider).getBooking(bookingId);
+      await ref.read(bookingServiceProvider).submitRescheduleRequest(
+            bookingId: bookingId,
+            newScheduledAt: newDt,
+            clientId: user.uid,
+            workerId: booking?.workerId,
+          );
+    }
+
+    if (!context.mounted) return;
     _showMessage(
       context,
       isUrdu
-          ? 'شیڈول کی تبدیلی کامیابی سے جمع کر دی گئی۔'
-          : 'Reschedule request submitted successfully.',
+          ? 'ری شیڈول کی درخواست بھیج دی گئی — ورکر کے جواب کا انتظار کریں۔'
+          : 'Reschedule request sent — waiting for worker response.',
     );
     if (Navigator.canPop(context)) {
       Navigator.pop(context);
-    } else {
-      Navigator.of(context).pushReplacementNamed(AppRoutes.clientJobDetail);
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final routeArgs = ModalRoute.of(context)?.settings.arguments;
+    final bookingId = routeArgs is String ? routeArgs : null;
     final state = ref.watch(bookingChangeProvider);
     final notifier = ref.read(bookingChangeProvider.notifier);
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
+
+    final liveBooking = (bookingId != null && bookingId.isNotEmpty)
+        ? ref.watch(singleBookingStreamProvider(bookingId)).value
+        : null;
+    final workerId = liveBooking?.workerId ?? '';
+    final liveWorker = workerId.isNotEmpty
+        ? ref.watch(_changeBookingWorkerProvider(workerId)).value
+        : null;
+
+    final liveServiceName = liveBooking != null
+        ? (liveBooking.serviceTitle.isNotEmpty
+            ? liveBooking.serviceTitle
+            : liveBooking.service)
+        : null;
+    final liveStatusText = liveBooking?.rawStatus;
+    final liveProviderName = liveWorker?.fullName.isNotEmpty == true
+        ? liveWorker!.fullName
+        : liveBooking?.workerName;
+    final liveProviderPhoto = liveWorker?.photoUrl;
+    final liveProviderRole = liveWorker?.primaryCategoryId.isNotEmpty == true
+        ? liveWorker!.primaryCategoryId
+        : (liveBooking?.service ?? '');
+    final liveRating = (liveWorker != null && liveWorker.rating > 0)
+        ? liveWorker.rating.toStringAsFixed(1)
+        : '0.0';
+    final liveSchedDt = liveBooking?.scheduledAt?.toDate();
+    final liveBookingDate = liveSchedDt != null
+        ? '${_formatDate(liveSchedDt, isUrdu)} • ${_formatTime(TimeOfDay.fromDateTime(liveSchedDt))}'
+        : null;
 
     final selectedDate = state.selectedDate == null
         ? ''
@@ -197,8 +287,21 @@ class BookingChangeScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   BookingSummaryCard(
+                    serviceName: liveServiceName,
+                    statusText: liveStatusText,
+                    providerName: liveProviderName,
+                    providerPhotoUrl: liveProviderPhoto,
+                    providerRole: liveProviderRole,
+                    providerRating: liveRating,
+                    bookingDate: liveBookingDate,
                     onTap: () {
-                      Navigator.of(context).pushNamed(AppRoutes.clientJobDetail);
+                      if (liveBooking?.jobId != null &&
+                          liveBooking!.jobId!.isNotEmpty) {
+                        Navigator.of(context).pushNamed(
+                          AppRoutes.clientJobDetail,
+                          arguments: liveBooking.jobId,
+                        );
+                      }
                     },
                   ),
                   const SizedBox(height: 16),
@@ -278,7 +381,7 @@ class BookingChangeScreen extends ConsumerWidget {
             width: double.infinity,
             height: Responsive.buttonHeight(context),
             child: ElevatedButton(
-              onPressed: () => _submit(context, state, isUrdu),
+              onPressed: () => _submit(context, ref, state, isUrdu, bookingId),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.green,
                 foregroundColor: Colors.white,

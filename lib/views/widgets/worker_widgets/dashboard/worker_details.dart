@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
 import 'package:sahulatgher/models/worker/onboarding/dashboard/worker_detail.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/views/widgets/common/network_photo_gallery.dart';
 
 class WorkerJobDetailsHeader extends ConsumerWidget {
   final VoidCallback onBack;
@@ -286,6 +287,14 @@ class WorkerJobDetailsContent extends ConsumerWidget {
             height: 1.5,
           ),
         ),
+        if (job.photos.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          WorkerJobSectionTitle(
+            title: isUrdu ? 'کام کی تصاویر' : 'Job Photos',
+          ),
+          const SizedBox(height: 10),
+          NetworkPhotoGallery(urls: job.photos, itemSize: 84),
+        ],
         const SizedBox(height: 24),
         WorkerJobSectionTitle(title: strings.requiredSkills),
         const SizedBox(height: 12),
@@ -298,29 +307,47 @@ class WorkerJobDetailsContent extends ConsumerWidget {
 
 class WorkerJobActionButtons extends ConsumerWidget {
   final VoidCallback onSubmitBid;
+  final bool hasSubmittedBid;
+  final VoidCallback? onCancelBid;
+  final VoidCallback? onUpdateBid;
 
-  const WorkerJobActionButtons({super.key, required this.onSubmitBid});
+  const WorkerJobActionButtons({
+    super.key,
+    required this.onSubmitBid,
+    this.hasSubmittedBid = false,
+    this.onCancelBid,
+    this.onUpdateBid,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
+    final isUrdu = strings.isUrdu;
 
     return Row(
       children: [
         Expanded(
           flex: 5,
           child: OutlinedButton(
-            onPressed: onSubmitBid,
+            onPressed: hasSubmittedBid ? onCancelBid : onSubmitBid,
             style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.orange,
-              side: const BorderSide(color: AppColors.orange, width: 1.5),
+              foregroundColor:
+                  hasSubmittedBid ? const Color(0xFFDC2626) : AppColors.orange,
+              side: BorderSide(
+                color: hasSubmittedBid
+                    ? const Color(0xFFDC2626)
+                    : AppColors.orange,
+                width: 1.5,
+              ),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
             child: Text(
-              strings.submitBid,
+              hasSubmittedBid
+                  ? (isUrdu ? 'بولی منسوخ کریں' : 'Cancel Bid')
+                  : strings.submitBid,
               style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
@@ -329,9 +356,10 @@ class WorkerJobActionButtons extends ConsumerWidget {
         Expanded(
           flex: 6,
           child: ElevatedButton(
-            onPressed: onSubmitBid,
+            onPressed: hasSubmittedBid ? onUpdateBid : onSubmitBid,
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.green,
+              backgroundColor:
+                  hasSubmittedBid ? AppColors.navy : AppColors.green,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -340,7 +368,9 @@ class WorkerJobActionButtons extends ConsumerWidget {
               ),
             ),
             child: Text(
-              strings.applyNow,
+              hasSubmittedBid
+                  ? (isUrdu ? 'بولی اپڈیٹ کریں' : 'Update Bid')
+                  : strings.applyNow,
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
             ),
           ),

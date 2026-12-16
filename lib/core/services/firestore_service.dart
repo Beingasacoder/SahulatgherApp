@@ -38,12 +38,14 @@ class FirestoreService {
         'phone': phone,
         'role': role ?? 'client',
         'name': name ?? '',
+        'nameLower': (name ?? '').trim().toLowerCase(),
         'photoUrl': effectivePhotoUrl,
         'profilePicUrl': effectivePhotoUrl,
         'city': city ?? '',
         'language': language ?? 'en',
         'fcmTokens': fcmTokens ?? <String>[],
         'status': status ?? 'active',
+        'dueAmount': 0,
         'createdAt': now,
         'updatedAt': now,
       };
@@ -58,7 +60,10 @@ class FirestoreService {
       };
 
       if (role != null) updateData['role'] = role;
-      if (name != null) updateData['name'] = name;
+      if (name != null) {
+        updateData['name'] = name;
+        updateData['nameLower'] = name.trim().toLowerCase();
+      }
       if (effectivePhotoUrl != null) {
         updateData['photoUrl'] = effectivePhotoUrl;
         updateData['profilePicUrl'] = effectivePhotoUrl;
@@ -105,6 +110,7 @@ class FirestoreService {
     final Map<String, dynamic> updateData = {
       'uid': uid,
       'name': name,
+      'nameLower': name.trim().toLowerCase(),
       if (email != null && email.isNotEmpty) 'email': email,
       'phone': phone,
       'city': city,
@@ -116,6 +122,7 @@ class FirestoreService {
       if (language != null) 'language': language,
       if (status != null) 'status': status,
       if (fcmTokens != null) 'fcmTokens': fcmTokens,
+      'lastSeenAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
 
@@ -184,5 +191,33 @@ class FirestoreService {
       if (!doc.exists) return null;
       return UserModel.fromFirestore(doc);
     });
+  }
+
+  DateTime? _lastSeenWrittenAt;
+
+  /// Updates arbitrary fields on users/{uid} with updatedAt serverTimestamp.
+  Future<void> updateUserFields(String uid, Map<String, dynamic> fields) async {
+    await _db.collection('users').doc(uid).set(
+      {
+        ...fields,
+        'updatedAt': FieldValue.serverTimestamp(),
+      },
+      SetOptions(merge: true),
+    );
+  }
+
+  /// Updates users/{uid}.lastSeenAt at most once every 5 minutes.
+  Future<void> updateLastSeenIfNeeded(String uid) async {
+    final now = DateTime.now();
+    if (_lastSeenWrittenAt != null &&
+        now.difference(_lastSeenWrittenAt!) < const Duration(minutes: 5)) {
+      return;
+    }
+    _lastSeenWrittenAt = now;
+    try {
+      await _db.collection('users').doc(uid).update({
+        'lastSeenAt': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {}
   }
 }

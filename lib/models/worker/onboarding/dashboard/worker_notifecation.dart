@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 class WorkerNotificationModel {
   final String id;
+  final String? type;
+  final String? refId;
   final String title;
   final String? urduTitle;
   final String message;
@@ -14,6 +16,8 @@ class WorkerNotificationModel {
 
   const WorkerNotificationModel({
     required this.id,
+    this.type,
+    this.refId,
     required this.title,
     this.urduTitle,
     required this.message,
@@ -30,6 +34,8 @@ class WorkerNotificationModel {
   }) {
     return WorkerNotificationModel(
       id: id,
+      type: type,
+      refId: refId,
       title: title,
       urduTitle: urduTitle,
       message: message,

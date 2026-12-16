@@ -372,9 +372,11 @@ class WorkerCompleteJobButton extends ConsumerWidget {
   const WorkerCompleteJobButton({
     super.key,
     required this.onPressed,
+    this.isLoading = false,
   });
 
   final VoidCallback onPressed;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -383,7 +385,7 @@ class WorkerCompleteJobButton extends ConsumerWidget {
       width: double.infinity,
       height: 50,
       child: ElevatedButton(
-        onPressed: onPressed,
+        onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.green,
           foregroundColor: Colors.white,
@@ -392,13 +394,22 @@ class WorkerCompleteJobButton extends ConsumerWidget {
             borderRadius: BorderRadius.circular(10),
           ),
         ),
-        child: Text(
-          strings.submitCompletedJob,
-          style: const TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        child: isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              )
+            : Text(
+                strings.submitCompletedJob,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
       ),
     );
   }

@@ -84,40 +84,45 @@ class WorkerChatSearchBar extends ConsumerWidget {
 class WorkerChatListTile extends ConsumerWidget {
   final WorkerChatListModel chat;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   const WorkerChatListTile({
     super.key,
     required this.chat,
     required this.onTap,
+    this.onLongPress,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final strings = ref.watch(appStringsProvider);
     final hasUnread = chat.unreadCount > 0;
+    final trimmedName = chat.name.trim();
+    final initials = trimmedName.isEmpty
+        ? '?'
+        : (trimmedName.length >= 2
+            ? trimmedName.substring(0, 2)
+            : trimmedName)
+            .toUpperCase();
 
     return ListTile(
       onTap: onTap,
+      onLongPress: onLongPress,
       contentPadding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
       leading: Stack(
         children: [
-          Container(
-            width: 48,
-            height: 48,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color(0xFFE2E8F0),
-            ),
-            child: Center(
-              child: Text(
-                chat.name.substring(0, 2).toUpperCase(),
-                style: const TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.navy,
-                  fontSize: 16,
-                ),
-              ),
-            ),
+          ClipOval(
+            child: (chat.photoUrl != null &&
+                    (chat.photoUrl!.startsWith('http://') ||
+                        chat.photoUrl!.startsWith('https://')))
+                ? Image.network(
+                    chat.photoUrl!,
+                    width: 48,
+                    height: 48,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _buildFallbackAvatar(initials),
+                  )
+                : _buildFallbackAvatar(initials),
           ),
           if (chat.isOnline)
             Positioned(
@@ -184,6 +189,27 @@ class WorkerChatListTile extends ConsumerWidget {
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildFallbackAvatar(String initials) {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        color: Color(0xFFE2E8F0),
+      ),
+      child: Center(
+        child: Text(
+          initials,
+          style: const TextStyle(
+            fontWeight: FontWeight.w700,
+            color: AppColors.navy,
+            fontSize: 16,
+          ),
+        ),
       ),
     );
   }

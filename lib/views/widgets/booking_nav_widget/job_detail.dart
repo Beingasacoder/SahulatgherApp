@@ -1,10 +1,11 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sahulatgher/core/localization/app_strings.dart';
+import 'package:sahulatgher/core/services/job_service.dart';
 import 'package:sahulatgher/core/utils/resonsive/utils.dart';
 import 'package:sahulatgher/models/booking/job_detail.dart';
 import 'package:sahulatgher/theme/app_color.dart';
+import 'package:sahulatgher/views/widgets/common/network_photo_gallery.dart';
 
 class JobInfoCard extends ConsumerWidget {
   final JobDetailsModel job;
@@ -16,14 +17,19 @@ class JobInfoCard extends ConsumerWidget {
     final strings = ref.watch(appStringsProvider);
     final isUrdu = strings.isUrdu;
 
-    final title = isUrdu ? 'گھر کی مکمل وائرنگ' : job.title;
-    final status = isUrdu ? 'زیر التواء' : job.status;
-    final postedTime = isUrdu ? 'پوسٹ کیا گیا: 2 گھنٹے پہلے' : job.postedTime;
-    final description = isUrdu
-        ? '3 کمروں اور کچن کی مکمل وائرنگ درکار ہے۔ نئے بورڈ لگانے ہیں اور شارٹ سرکٹ کا مسئلہ حل کرنا ہے۔ کام جلد از جلد شروع ہونا چاہیے۔'
-        : job.description;
-    final budget = isUrdu ? '3,000 – 4,000 روپے' : job.budget;
-    final location = isUrdu ? 'ڈی ایچ اے فیز 5، لاہور' : job.location;
+    final title = job.title.isNotEmpty
+        ? job.title
+        : (isUrdu ? 'مطلوبہ کام' : 'Required Job');
+    final status = isUrdu ? 'اوپن جاب' : job.status;
+    final postedTime = job.postedTime.isNotEmpty
+        ? job.postedTime
+        : (isUrdu ? 'ابھی پوسٹ کیا گیا' : 'Recently posted');
+    final description = job.description.isNotEmpty
+        ? job.description
+        : (isUrdu ? 'تفصیل دستیاب نہیں ہے۔' : 'No description provided.');
+    final budget = JobService.formatBudget(job.budget, isUrdu);
+    final location =
+        job.location.isNotEmpty ? job.location : (isUrdu ? 'لاہور' : 'Lahore');
 
     return Container(
       width: double.infinity,
@@ -97,6 +103,18 @@ class JobInfoCard extends ConsumerWidget {
             title: strings.location,
             value: location,
           ),
+          if (job.photos.isNotEmpty) ...[
+            const SizedBox(height: 15),
+            Text(
+              isUrdu ? 'کام کی تصاویر' : 'Job Photos',
+              style: const TextStyle(
+                color: AppColors.textGrey,
+                fontSize: 12,
+              ),
+            ),
+            const SizedBox(height: 8),
+            NetworkPhotoGallery(urls: job.photos, itemSize: 82),
+          ],
         ],
       ),
     );
@@ -193,8 +211,9 @@ class JobBidsHeading extends ConsumerWidget {
 
 class JobBidCard extends ConsumerWidget {
   final JobBidModel bid;
+  final VoidCallback? onTap;
 
-  const JobBidCard({super.key, required this.bid});
+  const JobBidCard({super.key, required this.bid, this.onTap});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -207,20 +226,33 @@ class JobBidCard extends ConsumerWidget {
       if (bid.time == 'Tomorrow Morning') timeText = 'کل صبح';
     }
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(11),
-      decoration: jobCardDecoration(),
-      child: Row(
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(11),
+        decoration: jobCardDecoration(),
+        child: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 18,
-            backgroundColor: Color(0xFFF0F4F8),
-            child: Icon(
-              Icons.person_outline,
-              color: AppColors.navy,
-              size: 20,
-            ),
+            backgroundColor: const Color(0xFFF0F4F8),
+            backgroundImage: (bid.photoUrl != null && bid.photoUrl!.isNotEmpty)
+                ? NetworkImage(bid.photoUrl!)
+                : null,
+            child: (bid.photoUrl == null || bid.photoUrl!.isEmpty)
+                ? Text(
+                    bid.name.trim().isNotEmpty
+                        ? bid.name.trim()[0].toUpperCase()
+                        : 'W',
+                    style: const TextStyle(
+                      color: AppColors.navy,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  )
+                : null,
           ),
           const SizedBox(width: 9),
           Expanded(
@@ -284,6 +316,7 @@ class JobBidCard extends ConsumerWidget {
             ],
           ),
         ],
+      ),
       ),
     );
   }

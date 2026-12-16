@@ -16,39 +16,52 @@ class WorkerModel {
   final List<String> workAreas;
   final List<Map<String, dynamic>> portfolio;
   final Map<String, dynamic>? location; // {lat, lng, geohash}
-  final Map<String, dynamic>? availability; // {online, days, startTime, endTime, radiusKm, emergency}
+  final Map<String, dynamic>?
+      availability; // {online, days, startTime, endTime, radiusKm, emergency}
   final Map<String, dynamic>? ratingData; // {sum, count, avg}
   final int jobsCompleted;
-  final Map<String, dynamic>? verification; // {status, submittedAt, reviewedAt, reviewedBy, rejectReason, attempt}
-  final Map<String, dynamic>? badges; // {cnicVerified, policeVerified, skillVerified}
+  final Map<String, dynamic>?
+      verification; // {status, submittedAt, reviewedAt, reviewedBy, rejectReason, attempt}
+  final Map<String, dynamic>?
+      badges; // {cnicVerified, policeVerified, skillVerified}
   final bool isVerified;
-  final Map<String, dynamic>? onboarding; // {step: registration|category|description|portfolio|preview|verification|done}
+  final Map<String, dynamic>?
+      onboarding; // {step: registration|category|description|portfolio|preview|verification|done}
+  final String? employedBy;
+  final String? contractId;
+  final String? type; // skilled | unskilled
+  final String status; // active | suspended | blocked | delete_requested
+  final double? monthlyRate;
   final Timestamp? lastJobsSeenAt;
   final Timestamp? createdAt;
   final Timestamp? updatedAt;
 
   // Backwards-compatibility getters
   String get name => fullName;
-  String get profession => primaryCategoryId.isNotEmpty ? primaryCategoryId : 'Worker';
+  String get profession =>
+      primaryCategoryId.isNotEmpty ? primaryCategoryId : 'Worker';
   String? get profilePicUrl => photoUrl;
   String? get bio => about;
   String get workArea => workAreas.isNotEmpty ? workAreas.first : '';
   int get totalJobs => jobsCompleted;
   String get verificationStatus =>
-      (verification?['status'] as String?) ?? (isVerified ? 'approved' : 'draft');
-  double get rating =>
-      (ratingData?['avg'] as num?)?.toDouble() ?? 0.0;
+      (verification?['status'] as String?) ??
+      (isVerified ? 'approved' : 'draft');
+  double get rating => (ratingData?['avg'] as num?)?.toDouble() ?? 0.0;
   bool get isAvailable {
     if (availability != null) {
-      if (availability!['online'] is bool) return availability!['online'] as bool;
-      if (availability!['isOnline'] is bool) return availability!['isOnline'] as bool;
+      if (availability!['online'] is bool)
+        return availability!['online'] as bool;
+      if (availability!['isOnline'] is bool)
+        return availability!['isOnline'] as bool;
     }
     return true;
   }
+
   double? get lat => (location?['lat'] as num?)?.toDouble();
   double? get lng => (location?['lng'] as num?)?.toDouble();
   String? get geohash => location?['geohash'] as String?;
-  String get phone => '';
+  final String phone;
   String get cnic => '';
   String? get cnicUrl => null;
   String? get certificateUrl => null;
@@ -59,6 +72,7 @@ class WorkerModel {
     required this.fullName,
     required this.nameLower,
     this.photoUrl,
+    this.phone = '',
     this.city = '',
     this.categoryIds = const [],
     this.primaryCategoryId = '',
@@ -77,6 +91,11 @@ class WorkerModel {
     this.badges,
     this.isVerified = false,
     this.onboarding,
+    this.employedBy,
+    this.contractId,
+    this.type,
+    this.status = 'active',
+    this.monthlyRate,
     this.lastJobsSeenAt,
     this.createdAt,
     this.updatedAt,
@@ -118,6 +137,11 @@ class WorkerModel {
     Map<String, dynamic>? badges,
     bool isVerified = false,
     Map<String, dynamic>? onboarding,
+    String? employedBy,
+    String? contractId,
+    String? type,
+    String status = 'active',
+    double? monthlyRate,
     Timestamp? lastJobsSeenAt,
     Timestamp? createdAt,
     Timestamp? updatedAt,
@@ -129,13 +153,18 @@ class WorkerModel {
     Map<String, dynamic>? verificationDocuments,
   }) {
     final resolvedName = fullName ?? name ?? '';
-    final resolvedLower = nameLower ?? (resolvedName.isNotEmpty ? resolvedName.toLowerCase() : '');
+    final resolvedLower = nameLower ??
+        (resolvedName.isNotEmpty ? resolvedName.toLowerCase() : '');
     final resolvedPhoto = photoUrl ?? profilePicUrl;
     final resolvedAbout = about ?? bio;
-    final resolvedPrimaryCat = primaryCategoryId ?? profession ?? (categoryIds.isNotEmpty ? categoryIds.first : '');
+    final resolvedPrimaryCat = primaryCategoryId ??
+        profession ??
+        (categoryIds.isNotEmpty ? categoryIds.first : '');
     final resolvedAreas = workAreas.isNotEmpty
         ? workAreas
-        : (workArea != null && workArea.isNotEmpty ? [workArea] : const <String>[]);
+        : (workArea != null && workArea.isNotEmpty
+            ? [workArea]
+            : const <String>[]);
     final resolvedJobs = jobsCompleted > 0 ? jobsCompleted : (totalJobs ?? 0);
 
     Map<String, dynamic>? resolvedLoc = location;
@@ -193,7 +222,13 @@ class WorkerModel {
       verification: resolvedVerif,
       badges: badges,
       isVerified: isVerified,
+      phone: phone ?? '',
       onboarding: onboarding,
+      employedBy: employedBy,
+      contractId: contractId,
+      type: type,
+      status: status,
+      monthlyRate: monthlyRate,
       lastJobsSeenAt: lastJobsSeenAt,
       createdAt: createdAt,
       updatedAt: updatedAt,
@@ -220,13 +255,20 @@ class WorkerModel {
         : rawLoc;
 
     final rawVerif = data['verification'] as Map<String, dynamic>?;
-    final verifStatus = (rawVerif?['status'] as String?) ??
-        (data['verificationStatus'] as String?) ??
-        'draft';
-    final isVerif = data['isVerified'] == true || verifStatus == 'approved';
+    final verifStatus = ((rawVerif?['status'] as String?) ??
+            (data['verificationStatus'] as String?) ??
+            (data['status'] as String?) ??
+            'draft')
+        .toLowerCase();
+    final isVerif = data['isVerified'] == true ||
+        data['isVerified'] == 'true' ||
+        verifStatus == 'approved' ||
+        verifStatus == 'verified';
 
-    final fName = (data['fullName'] as String?) ?? (data['name'] as String?) ?? '';
-    final fPhoto = (data['photoUrl'] as String?) ?? (data['profilePicUrl'] as String?);
+    final fName =
+        (data['fullName'] as String?) ?? (data['name'] as String?) ?? '';
+    final fPhoto =
+        (data['photoUrl'] as String?) ?? (data['profilePicUrl'] as String?);
     final fAbout = (data['about'] as String?) ?? (data['bio'] as String?);
 
     // Categories
@@ -242,7 +284,8 @@ class WorkerModel {
     List<String> areas = [];
     if (data['workAreas'] is List) {
       areas = List<String>.from(data['workAreas'] as List);
-    } else if (data['workArea'] is String && (data['workArea'] as String).isNotEmpty) {
+    } else if (data['workArea'] is String &&
+        (data['workArea'] as String).isNotEmpty) {
       areas = [data['workArea'] as String];
     }
 
@@ -289,7 +332,13 @@ class WorkerModel {
       verification: rawVerif,
       badges: data['badges'] as Map<String, dynamic>?,
       isVerified: isVerif,
+      phone: (data['phone'] as String?) ?? (data['mobile'] as String?) ?? '',
       onboarding: data['onboarding'] as Map<String, dynamic>?,
+      employedBy: data['employedBy']?.toString(),
+      contractId: data['contractId']?.toString(),
+      type: data['type']?.toString(),
+      status: data['status']?.toString() ?? 'active',
+      monthlyRate: (data['monthlyRate'] as num?)?.toDouble(),
       lastJobsSeenAt: data['lastJobsSeenAt'] as Timestamp?,
       createdAt: data['createdAt'] as Timestamp?,
       updatedAt: data['updatedAt'] as Timestamp?,
@@ -297,39 +346,46 @@ class WorkerModel {
   }
 
   Map<String, dynamic> toFirestore() => {
-    'fullName': fullName,
-    'nameLower': nameLower.isNotEmpty ? nameLower : fullName.toLowerCase(),
-    if (photoUrl != null) 'photoUrl': photoUrl,
-    if (photoUrl != null) 'profilePicUrl': photoUrl, // backwards compatibility
-    'city': city,
-    'categoryIds': categoryIds,
-    'primaryCategoryId': primaryCategoryId,
-    'profession': primaryCategoryId, // backwards compatibility
-    'skills': skills,
-    'experienceYears': experienceYears,
-    'dailyRate': dailyRate,
-    'visitFee': visitFee,
-    if (about != null) 'about': about,
-    if (about != null) 'bio': about, // backwards compatibility
-    'workAreas': workAreas,
-    if (workAreas.isNotEmpty) 'workArea': workAreas.first, // backwards compatibility
-    'portfolio': portfolio,
-    if (location != null) 'location': location,
-    if (lat != null) 'lat': lat,
-    if (lng != null) 'lng': lng,
-    if (geohash != null) 'geohash': geohash,
-    if (availability != null) 'availability': availability,
-    if (ratingData != null) 'rating': ratingData,
-    'jobsCompleted': jobsCompleted,
-    'totalJobs': jobsCompleted, // backwards compatibility
-    'isVerified': isVerified,
-    if (verification != null) 'verification': verification,
-    if (badges != null) 'badges': badges,
-    if (onboarding != null) 'onboarding': onboarding,
-    if (lastJobsSeenAt != null) 'lastJobsSeenAt': lastJobsSeenAt,
-    if (createdAt != null) 'createdAt': createdAt,
-    'updatedAt': FieldValue.serverTimestamp(),
-  };
+        'fullName': fullName,
+        'nameLower': nameLower.isNotEmpty ? nameLower : fullName.toLowerCase(),
+        if (phone.isNotEmpty) 'phone': phone,
+        if (photoUrl != null) 'photoUrl': photoUrl,
+        if (photoUrl != null)
+          'profilePicUrl': photoUrl, // backwards compatibility
+        'city': city,
+        'categoryIds': categoryIds,
+        'primaryCategoryId': primaryCategoryId,
+        'profession': primaryCategoryId, // backwards compatibility
+        'skills': skills,
+        'experienceYears': experienceYears,
+        'dailyRate': dailyRate,
+        'visitFee': visitFee,
+        if (about != null) 'about': about,
+        if (about != null) 'bio': about, // backwards compatibility
+        'workAreas': workAreas,
+        if (workAreas.isNotEmpty)
+          'workArea': workAreas.first, // backwards compatibility
+        'portfolio': portfolio,
+        if (location != null) 'location': location,
+        if (lat != null) 'lat': lat,
+        if (lng != null) 'lng': lng,
+        if (geohash != null) 'geohash': geohash,
+        if (availability != null) 'availability': availability,
+        if (ratingData != null) 'rating': ratingData,
+        'jobsCompleted': jobsCompleted,
+        'totalJobs': jobsCompleted, // backwards compatibility
+        'isVerified': isVerified,
+        if (verification != null) 'verification': verification,
+        if (badges != null) 'badges': badges,
+        if (onboarding != null) 'onboarding': onboarding,
+        'employedBy': employedBy,
+        if (contractId != null) 'contractId': contractId,
+        if (type != null) 'type': type,
+        if (monthlyRate != null) 'monthlyRate': monthlyRate,
+        if (lastJobsSeenAt != null) 'lastJobsSeenAt': lastJobsSeenAt,
+        if (createdAt != null) 'createdAt': createdAt,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
 
   WorkerModel copyWith({
     String? uid,
@@ -353,7 +409,13 @@ class WorkerModel {
     Map<String, dynamic>? verification,
     Map<String, dynamic>? badges,
     bool? isVerified,
+    String? phone,
     Map<String, dynamic>? onboarding,
+    String? employedBy,
+    String? contractId,
+    String? type,
+    String status = 'active',
+    double? monthlyRate,
     Timestamp? lastJobsSeenAt,
     Timestamp? createdAt,
     Timestamp? updatedAt,
@@ -380,7 +442,10 @@ class WorkerModel {
       verification: verification ?? this.verification,
       badges: badges ?? this.badges,
       isVerified: isVerified ?? this.isVerified,
+      phone: phone ?? this.phone,
       onboarding: onboarding ?? this.onboarding,
+      employedBy: employedBy ?? this.employedBy,
+      contractId: contractId ?? this.contractId,
       lastJobsSeenAt: lastJobsSeenAt ?? this.lastJobsSeenAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,

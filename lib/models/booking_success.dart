@@ -11,11 +11,3 @@ class BookingSuccessModel {
     required this.message,
   });
 }
-
-const bookingSuccessData = BookingSuccessModel(
-  workerName: 'Muhammad Asif',
-  dateTime: '5 Sep · 10:00 AM',
-  bookingId: '#SG-48213',
-  message:
-      'Your booking is confirmed. Muhammad Asif is scheduled to arrive on 5 Sep at 10:00 AM.',
-);
